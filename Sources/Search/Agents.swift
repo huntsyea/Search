@@ -282,8 +282,8 @@ final class Agents: ObservableObject {
     /// finished. One that isn't there any more starts by failing with
     /// "\(name) isn't on this Mac any more." — the name kept with the chat
     /// when there is one.
-    func chatAgent(_ id: String, name: String? = nil, signIn method: String? = nil) -> ChatAgent {
-        if id == "pi" { return .pi() }
+    func chatAgent(_ id: String, name: String? = nil, signIn method: String? = nil, profile: UUID = Profile.personalID) -> ChatAgent {
+        if id == "pi" { return .pi(profile: profile) }
         let called = name ?? Agents.keptName(id) ?? id
         return ChatAgent(name: called, start: { [weak self] chat, session, hear in
             // A saved chat is opened at startup, while the first look may
@@ -301,7 +301,7 @@ final class Agents: ObservableObject {
             var signed = try Agents.prepared(spec)
             signed.signIn = method ?? Agents.signIn(for: id)
             do {
-                let link = try await ChatAgent.acp(signed).start(chat, session, hear)
+                let link = try await ChatAgent.acp(signed, profile: profile).start(chat, session, hear)
                 self.note(.ready, for: id)
                 // A method that worked is remembered now, so one the agent
                 // rejects is never kept to trap the next start.

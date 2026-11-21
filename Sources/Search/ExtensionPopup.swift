@@ -66,7 +66,7 @@ final class ExtensionPopup: NSObject, WKUIDelegate, WKNavigationDelegate, NSPopo
         return ["id": "popup", "url": url.absoluteString, "visible": isUp, "focused": isUp && web?.window?.isKeyWindow == true]
     }
 
-    func show(_ url: URL, for context: WKWebExtensionContext, from anchor: NSView?) {
+    func show(_ url: URL, for context: WKWebExtensionContext, from anchor: NSView?, in browser: Browser? = nil) {
         close()
         guard let configuration = context.webViewConfiguration else { return }
         // Sized the way Chrome sizes a popup (see preferred), unseen, while
@@ -94,32 +94,40 @@ final class ExtensionPopup: NSObject, WKUIDelegate, WKNavigationDelegate, NSPopo
         popover.contentViewController = host
         popover.contentSize = stage.frame.size
         popover.behavior = .transient
-        popover.animates = true
+        popover.animates = !Motion.instant
         popover.delegate = self
 
         self.web = web
         self.popover = popover
         extensionID = context.uniqueIdentifier
-        button = anchor != nil && anchor === Extensions.shared.anchors[context.uniqueIdentifier]?.view ? anchor : nil
-        let page = PopupPage(web: web)
+        button = anchor != nil && Extensions.shared.isOwnButton(anchor, for: context.uniqueIdentifier) ? anchor : nil
+        let targetBrowser = browser ?? anchor?.window.flatMap(Browsers.browser(for:))
+        let page = PopupPage(web: web, browser: targetBrowser)
         self.page = page
         Extensions.shared.controller.didOpenTab(page)
 
         shown = false
+        placement = anchor.map(ExtensionPopup.describe) ?? ["from": "window"]
         if let anchor, anchor.window != nil {
-            popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxY)
-        } else if let content = (NSApp.mainWindow ?? NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain && $0.frame.minX > -10_000 }))?.contentView {
+            // Above or under the button, its arrow kept clear of the
+            // popover's corners near the screen's sides (PopoverSide).
+            PopoverSide.show(popover, relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxY)
+        } else if let content = (targetBrowser?.window ?? NSApp.mainWindow ?? NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain && $0.frame.minX > -10_000 }))?.contentView {
             // No button to hang from — the column or the strip folded away:
             // where the buttons would be, the column's foot or the strip's
             // far end. The window's content is SwiftUI's, a flipped view,
             // whose top is at minY: measured from maxY, "the top right" was
             // the bottom right, across the window from the column's buttons.
+            // The column's foot is on the side the column is on, and the
+            // popup hangs inward from it.
             let bounds = content.bounds, flipped = content.isFlipped
-            let column = Extensions.shared.browser?.prefs.sidebar == true
+            let prefs = (targetBrowser ?? Extensions.shared.browser)?.prefs
+            let column = prefs?.sidebar == true, right = prefs?.sidePosition == .right
             let spot = column
-                ? NSRect(x: bounds.minX + 24, y: flipped ? bounds.maxY - 24 : bounds.minY + 24, width: 1, height: 1)
+                ? NSRect(x: right ? bounds.maxX - 24 : bounds.minX + 24, y: flipped ? bounds.maxY - 24 : bounds.minY + 24, width: 1, height: 1)
                 : NSRect(x: bounds.maxX - 60, y: flipped ? bounds.minY + 40 : bounds.maxY - 40, width: 1, height: 1)
-            popover.show(relativeTo: spot, of: content, preferredEdge: column ? .maxX : (flipped ? .maxY : .minY))
+            let edge: NSRectEdge = column ? (right ? .minX : .maxX) : (flipped ? .maxY : .minY)
+            PopoverSide.show(popover, relativeTo: spot, of: content, preferredEdge: edge)
         }
         // Sized once loaded — or after a moment regardless, for a page that
         // never finishes loading.
@@ -137,6 +145,21 @@ final class ExtensionPopup: NSObject, WKUIDelegate, WKNavigationDelegate, NSPopo
         }
     }
 
+    /// Where the last popup was hung from, for the bench.
+    private(set) var placement: [String: Any] = [:]
+
+    static func describe(_ view: NSView) -> [String: Any] {
+        guard let window = view.window, let content = window.contentView else { return ["from": "view", "inWindow": false] }
+        let r = view.convert(view.bounds, to: nil)
+        var alpha = view.alphaValue
+        var up = view.superview
+        while let v = up { alpha *= v.alphaValue; up = v.superview }
+        return ["from": "view", "inWindow": true, "hidden": view.isHiddenOrHasHiddenAncestor, "alpha": Double(alpha),
+                "rect": [Int(r.minX), Int(r.minY), Int(r.width), Int(r.height)],
+                "content": [Int(content.bounds.width), Int(content.bounds.height)],
+                "onWindow": content.convert(content.bounds, to: nil).intersects(r)]
+    }
+
     /// Each extension's popup size, so the next opening starts there.
     private static var lastSize: [String: NSSize] = [:]
     private var shown = false
@@ -148,7 +171,7 @@ final class ExtensionPopup: NSObject, WKUIDelegate, WKNavigationDelegate, NSPopo
         web.frame = NSRect(origin: .zero, size: popover?.contentSize ?? stage.bounds.size)
         web.autoresizingMask = [.width, .height]
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.12
+            context.duration = Motion.seconds(0.12)
             web.animator().alphaValue = 1
         }
     }
@@ -206,26 +229,27 @@ final class ExtensionPopup: NSObject, WKUIDelegate, WKNavigationDelegate, NSPopo
     /// the height it names or spans. Nothing of it is left on the page.
     static let preferred = """
     () => {
-      const d = document.documentElement;
-      if (!d) return null;
+      const d = document.documentElement, v = document.compatMode === "BackCompat" ? document.body : d;
+      if (!v) return null;
       const m = window.__searchSizing || (window.__searchSizing = {});
       const saved = d.getAttribute("style");
       const back = () => saved === null ? d.removeAttribute("style") : d.setAttribute("style", saved);
       const box = d.getBoundingClientRect();
       // A width the page sets for itself shows as one the view doesn't
-      // have; one equal to the view is either filling it or the width it
-      // was given last time, remembered.
+      // have, excluding its scrollbar; one equal to the view is either
+      // filling it or the width it was given last time, remembered.
       let w;
-      if (Math.abs(box.width - innerWidth) > 1) w = m.w = box.width;
-      else if (m.w && Math.abs(m.w - innerWidth) <= 1) w = m.w;
+      if (Math.abs(box.width - v.clientWidth) > 1) w = m.w = box.width;
+      else if (m.w && Math.abs(m.w - v.clientWidth) <= 1) w = m.w;
       else {
         d.style.setProperty("width", "min-content", "important");
         const narrowest = d.getBoundingClientRect().width;
         back();
         w = narrowest >= 100 ? narrowest : Math.max(narrowest, d.scrollWidth);
       }
-      w = Math.min(800, Math.max(25, Math.ceil(w)));
-      d.style.setProperty("width", w + "px", "important");
+      const gutter = innerWidth - v.clientWidth;
+      w = Math.min(800, Math.max(25, Math.ceil(w + gutter)));
+      d.style.setProperty("width", (w - gutter) + "px", "important");
       let h = d.getBoundingClientRect().height;
       if (Math.abs(h - innerHeight) > 1) m.h = h;
       else if (m.h && Math.abs(m.h - innerHeight) <= 1) h = m.h;
@@ -235,7 +259,7 @@ final class ExtensionPopup: NSObject, WKUIDelegate, WKNavigationDelegate, NSPopo
         h = d.getBoundingClientRect().height;
       }
       back();
-      return [w, Math.min(600, Math.max(25, Math.ceil(h)))];
+      return [w, Math.min(600, Math.max(25, Math.ceil(h + innerHeight - v.clientHeight)))];
     }
     """
 
@@ -285,16 +309,16 @@ final class ExtensionPopup: NSObject, WKUIDelegate, WKNavigationDelegate, NSPopo
     /// Height: all it spans.
     static let reach = """
     ((key) => {
-      const d = document.documentElement;
-      if (!d) return null;
+      const d = document.documentElement, v = document.compatMode === "BackCompat" ? document.body : d;
+      if (!v) return null;
       if (key === "height") return d.scrollHeight;
-      const own = d.getBoundingClientRect().width;
-      if (own > innerWidth + 1) return own;
+      const own = d.getBoundingClientRect().width, gutter = innerWidth - v.clientWidth;
+      if (own > v.clientWidth + 1) return own + gutter;
       const saved = d.getAttribute("style");
       d.style.setProperty("width", "min-content", "important");
       const narrowest = d.getBoundingClientRect().width;
       saved === null ? d.removeAttribute("style") : d.setAttribute("style", saved);
-      return narrowest >= 100 ? narrowest : Math.max(narrowest, d.scrollWidth);
+      return (narrowest >= 100 ? narrowest : Math.max(narrowest, d.scrollWidth)) + gutter;
     })
     """
 
@@ -321,7 +345,7 @@ final class ExtensionPopup: NSObject, WKUIDelegate, WKNavigationDelegate, NSPopo
         if ticks > 24, ticks % 4 != 0 { return }
         // a width the page names for itself, remembered as the first measure does, is followed both ways:
         // Bitwarden's narrow setting shrinks it.
-        web.evaluateJavaScript("[\(ExtensionPopup.reach)('width'), (() => { const d = document.documentElement; return d && d.scrollHeight > d.clientHeight ? d.scrollHeight : 0; })(), (() => { const m = window.__searchSizing || (window.__searchSizing = {}), w = document.documentElement.getBoundingClientRect().width; if (Math.abs(w - innerWidth) > 1) return m.w = w; return m.w && Math.abs(m.w - innerWidth) <= 1 ? m.w : 0; })()]") { value, _ in
+        web.evaluateJavaScript("[\(ExtensionPopup.reach)('width'), (() => { const d = document.documentElement; return d && d.scrollHeight > d.clientHeight ? d.scrollHeight : 0; })(), (() => { const m = window.__searchSizing || (window.__searchSizing = {}), d = document.documentElement, v = document.compatMode === 'BackCompat' ? document.body : d, w = d.getBoundingClientRect().width, gutter = innerWidth - v.clientWidth; if (Math.abs(w - v.clientWidth) > 1) return (m.w = w) + gutter; return m.w && Math.abs(m.w - v.clientWidth) <= 1 ? m.w + gutter : 0; })()]") { value, _ in
             MainActor.assumeIsolated {
                 guard let pair = value as? [Double], pair.count == 3 else { return }
                 let now = popover.contentSize
@@ -376,10 +400,16 @@ final class ExtensionPopup: NSObject, WKUIDelegate, WKNavigationDelegate, NSPopo
 @MainActor
 final class PopupPage: NSObject, WKWebExtensionTab {
     weak var web: WKWebView?
+    weak var browser: Browser?
 
-    init(web: WKWebView) { self.web = web }
+    init(web: WKWebView, browser: Browser? = nil) {
+        self.web = web
+        self.browser = browser
+    }
 
-    func window(for context: WKWebExtensionContext) -> (any WKWebExtensionWindow)? { Extensions.shared.window }
+    func window(for context: WKWebExtensionContext) -> (any WKWebExtensionWindow)? {
+        (browser ?? Extensions.shared.browser).map(Extensions.shared.window(of:))
+    }
     func indexInWindow(for context: WKWebExtensionContext) -> Int { NSNotFound }
     func webView(for context: WKWebExtensionContext) -> WKWebView? { web }
     func title(for context: WKWebExtensionContext) -> String? { web?.title }

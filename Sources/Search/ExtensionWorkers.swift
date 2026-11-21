@@ -64,6 +64,8 @@ final class ExtensionWorkers {
         await clearing?.value
     }
 
+    func waitForClearing() async { await clearing?.value }
+
     /// An extension just loaded into the controller (every load: launch,
     /// enable, install, reload, update, a revive's).
     func loaded(_ context: WKWebExtensionContext) {
@@ -86,9 +88,8 @@ final class ExtensionWorkers {
         errorWatchers[id] = NotificationCenter.default.addObserver(forName: WKWebExtensionContext.errorsDidUpdateNotification, object: context, queue: .main) { [weak self, weak context] _ in
             MainActor.assumeIsolated {
                 guard let self, let context, self.contexts[id] === context else { return }
-                let failed = context.errors.contains { error in
-                    let e = error as NSError
-                    return e.domain == WKWebExtensionContext.errorDomain && e.code == WKWebExtensionContext.Error.backgroundContentFailedToLoad.rawValue
+                let failed = Extensions.errors(of: context).contains { e in
+                    e.domain == WKWebExtensionContext.errorDomain && e.code == WKWebExtensionContext.Error.backgroundContentFailedToLoad.rawValue
                 }
                 guard failed else { return }
                 // A worker that failed to start isn't running, whatever it

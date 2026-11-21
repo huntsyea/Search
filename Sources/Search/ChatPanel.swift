@@ -9,20 +9,10 @@ import SwiftUI
 
 struct ChatPanel: View {
     @ObservedObject var browser: Browser
-    /// The panel is on the window's left: its hide icon says so.
-    var onLeft = false
-
     var body: some View {
-        let chat = browser.chat ?? fresh
-        ChatBody(browser: browser, chat: chat, onLeft: onLeft)
-            .id(chat.id)
-    }
-
-    /// The chat the panel opens on: the last one, or a new one.
-    private var fresh: Chat {
-        let chat = Chats.all.first ?? Chats.make()
-        DispatchQueue.main.async { if browser.chat == nil { browser.chat = chat } }
-        return chat
+        if let chat = browser.chat {
+            ChatBody(browser: browser, chat: chat).id(chat.id)
+        }
     }
 }
 
@@ -30,7 +20,6 @@ private struct ChatBody: View {
     @ObservedObject var browser: Browser
     @ObservedObject var chat: Chat
     @ObservedObject private var agents = Agents.shared
-    let onLeft: Bool
     @State private var draft = ""
     @FocusState private var writing: Bool
 
@@ -55,26 +44,15 @@ private struct ChatBody: View {
         HStack(spacing: 4) {
             Menu {
                 Section("Chats") {
-                    ForEach(Chats.all.prefix(30)) { other in
+                    ForEach(Chats.available(in: browser).prefix(30)) { other in
                         Button(chatLabel(other)) { browser.chat = other }
                     }
                 }
-                if Chats.all.contains(where: { $0 === chat }) {
+                if Chats.available(in: browser).contains(where: { $0 === chat }) {
                     Divider()
                     Button("Delete This Chat", role: .destructive) {
                         Chats.delete(chat)
-                        browser.chat = Chats.make()
-                    }
-                }
-                // The panel's other panes — extensions' side panels — once
-                // the chat's bar became the panel's head.
-                let panels = browser.utilityPanes.filter { $0 != .chat }
-                if !panels.isEmpty {
-                    Divider()
-                    Section("Side Panels") {
-                        ForEach(panels, id: \.self) { pane in
-                            Button(browser.utilityName(pane)) { browser.showUtility(pane) }
-                        }
+                        browser.chat = Chats.make(in: browser.profileID)
                     }
                 }
             } label: {
@@ -96,9 +74,9 @@ private struct ChatBody: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .layoutPriority(-1)
             Door(icon: "square.and.pencil", help: "New chat") {
-                browser.chat = Chats.make()
+                browser.chat = Chats.make(in: browser.profileID)
             }
-            UtilityHide(browser: browser, onLeft: onLeft)
+            Door(icon: "xmark", help: "Close chat") { browser.closeSidePanel() }
         }
         .padding(.leading, 12)
         .padding(.trailing, 6)
@@ -351,7 +329,7 @@ private struct ChatBody: View {
 
     private func send() {
         guard sendable, !chat.busy else { return }
-        chat.browser = browser
+        guard chat.browser === browser else { return }
         chat.send(draft)
         draft = ""
     }
@@ -359,7 +337,7 @@ private struct ChatBody: View {
     /// A pill's words, sent as if typed.
     private func send(_ text: String) {
         guard !chat.busy else { return }
-        chat.browser = browser
+        guard chat.browser === browser else { return }
         chat.send(text)
     }
 }

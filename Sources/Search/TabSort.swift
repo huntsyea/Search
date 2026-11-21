@@ -15,12 +15,12 @@ final class TabSorter: ObservableObject {
     /// Windows being sorted now.
     @Published private(set) var working: Set<ObjectIdentifier> = []
 
-    /// What the last sort in each window did, for Undo and the bench.
-    struct Result {
-        let groups: [(name: String, tabs: [String])]
-        let before: TabRow
+    struct Snapshot {
+        let space: UUID
+        let order: [Tab.ID]
+        let movedTo: [Tab.ID: UUID]
+        let createdGroups: Set<UUID>
     }
-    private(set) var last: [ObjectIdentifier: Result] = [:]
 
     func isSorting(_ browser: Browser) -> Bool { working.contains(ObjectIdentifier(browser)) }
 
@@ -42,15 +42,21 @@ final class TabSorter: ObservableObject {
             browser.announce(tabs.isEmpty ? "No tabs to sort" : "One tab is nothing to sort")
             return
         }
+        let space = browser.spaceID
         working.insert(key)
         // Short names for the tabs, so pi needn't copy ids back.
-        let names = Dictionary(uniqueKeysWithValues: tabs.enumerated().map { ("t\($0.offset + 1)", $0.element) })
+        let items = tabs.enumerated().map { index, tab in
+            Item(name: "t\(index + 1)", title: tab.label, url: tab.pageAddress)
+        }
+        let names = Dictionary(uniqueKeysWithValues: zip(items.map(\.name), tabs.map(\.id)))
         let existing = browser.tabGroups.map { group in
             (name: group.name, titles: browser.tabs(in: group.id).prefix(5).map(\.label))
         }
-        Task {
-            let answer = await Self.ask(tabs: names, existing: existing)
+        Task { [weak browser] in
+            let raw = await Self.answer(items, existing: existing, model: nil).groups
+            let answer = raw.map { Self.resolved($0, items: items, existing: existing.map(\.name)) }
             working.remove(key)
+            guard let browser, !browser.retired, browser.spaceID == space else { return }
             guard let answer else {
                 browser.announce("Couldn't sort the tabs — pi didn't answer")
                 return
@@ -61,24 +67,29 @@ final class TabSorter: ObservableObject {
 
     /// pi's groups put in place: tabs into groups of yours by name, or into
     /// new ones of two tabs or more.
-    private func apply(_ answer: [(name: String, tabs: [String])], names: [String: Tab], in browser: Browser) {
-        let before = browser.row
+    private func apply(_ answer: [(name: String, tabs: [String])], names: [String: Tab.ID], in browser: Browser) {
+        let order = browser.tabs.map(\.id)
+        let originalGroups = Set(browser.tabGroups.map(\.id))
+        let ungrouped = browser.tabs.filter { $0.groupID == nil }
+        let loose = Dictionary(uniqueKeysWithValues: Self.loose(in: browser).map { ($0.id, $0) })
         var placed = Set<String>()
         var done: [(name: String, tabs: [String])] = []
         for group in answer {
             // Each tab once, still loose, still open.
             let members = group.tabs.filter { placed.insert($0).inserted }
                 .compactMap { names[$0] }
-                .filter { tab in browser.tabs.contains { $0.id == tab.id } && browser.group(of: tab) == nil }
+                .compactMap { loose[$0] }
+                .filter { browser.group(of: $0) == nil }
             let name = group.name.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !members.isEmpty, !name.isEmpty else { continue }
+            let id: UUID
             if let mine = browser.tabGroups.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
-                for tab in members { browser.move(tab, toGroup: mine.id) }
+                id = mine.id
             } else {
-                // A group made by Sort Tabs: named already, nothing to type.
-                guard members.count >= 2,
-                      browser.addTabGroup(named: name, containing: members) != nil else { continue }
+                guard members.count >= 2 else { continue }
+                id = browser.addSortedGroup(named: name)
             }
+            for tab in members { browser.move(tab, toGroup: id) }
             done.append((name, members.map(\.label)))
         }
         let moved = done.reduce(0) { $0 + $1.tabs.count }
@@ -86,7 +97,9 @@ final class TabSorter: ObservableObject {
             browser.announce("pi found nothing to group")
             return
         }
-        last[ObjectIdentifier(browser)] = Result(groups: done, before: before)
+        let movedTo = ungrouped.reduce(into: [Tab.ID: UUID]()) { $0[$1.id] = $1.groupID }
+        browser.lastSort = Snapshot(space: browser.spaceID, order: order, movedTo: movedTo,
+                                    createdGroups: Set(browser.tabGroups.map(\.id)).subtracting(originalGroups))
         browser.announce("Sorted \(moved) tabs into \(done.count) \(done.count == 1 ? "group" : "groups")",
                          undo: { [weak self, weak browser] in
                              guard let self, let browser else { return }
@@ -97,8 +110,9 @@ final class TabSorter: ObservableObject {
     /// The row as it was before the last sort. Tabs opened since stay, at
     /// the end; tabs closed since stay closed.
     func undo(_ browser: Browser) {
-        guard let result = last.removeValue(forKey: ObjectIdentifier(browser)) else { return }
-        browser.restoreGroups(result.before)
+        guard let before = browser.lastSort, before.space == browser.spaceID else { return }
+        browser.lastSort = nil
+        browser.restoreGroups(before)
         browser.announce("Tabs put back")
     }
 
@@ -187,13 +201,6 @@ final class TabSorter: ObservableObject {
         return groups.map { (group($0.name), $0.tabs.compactMap(tab)) }
     }
 
-    private static func ask(tabs: [String: Tab], existing: [(name: String, titles: [String])]) async -> Groups? {
-        let items = tabs.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
-            .map { Item(name: $0, title: tabs[$0]!.label, url: tabs[$0]!.pageAddress) }
-        return await answer(items, existing: existing, model: nil).groups
-            .map { resolved($0, items: items, existing: existing.map(\.name)) }
-    }
-
     /// pi asked, with its whole answer, for the bench's checks.
     static func answer(_ items: [Item], existing: [(name: String, titles: [String])], model: String?,
                        agent: String? = nil) async -> (answer: String?, groups: Groups?) {
@@ -201,6 +208,15 @@ final class TabSorter: ObservableObject {
                                               model: model ?? Store.settings.string(forKey: Chats.sortModelKey),
                                               agent: agent)
         return (answer, answer.flatMap(parseGroups))
+    }
+}
+
+extension Browser {
+    /// A group made by Sort Tabs: named already, nothing to type.
+    func addSortedGroup(named name: String) -> UUID {
+        let id = UUID()
+        tabGroups.append(TabGroup(id: id, name: name, collapsed: false))
+        return id
     }
 }
 

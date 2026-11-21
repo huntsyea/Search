@@ -324,9 +324,9 @@ enum ACPTimeouts {
 
 extension ChatAgent {
     /// An ACP agent as a chat's agent.
-    static func acp(_ spec: ACPSpec) -> ChatAgent {
+    static func acp(_ spec: ACPSpec, profile: UUID = Profile.personalID) -> ChatAgent {
         ChatAgent(name: spec.name, start: { chat, session, hear in
-            try await ACPAgent.start(spec, chat, session, hear)
+            try await ACPAgent.start(spec, chat, session, profile, hear)
         }, title: { words, page in
             await PiOnce.title(for: words, on: page)
         })
@@ -354,6 +354,7 @@ private final class ACPAgent: AgentLink {
     }
 
     private let spec: ACPSpec
+    private let profile: UUID
     private let hear: (AgentSays) -> Void
     /// This agent's own, so one started again can't name an item an earlier one named.
     private let run = String(UUID().uuidString.prefix(8))
@@ -379,13 +380,14 @@ private final class ACPAgent: AgentLink {
     /// ("mode", say) included: a start option may name one of those.
     private var configOptionIDs: Set<String> = []
 
-    private init(_ spec: ACPSpec, _ hear: @escaping (AgentSays) -> Void) {
+    private init(_ spec: ACPSpec, _ profile: UUID, _ hear: @escaping (AgentSays) -> Void) {
         self.spec = spec
+        self.profile = profile
         self.hear = hear
     }
 
-    static func start(_ spec: ACPSpec, _ chat: UUID, _ session: String?, _ hear: @escaping (AgentSays) -> Void) async throws -> AgentLink {
-        let agent = ACPAgent(spec, hear)
+    static func start(_ spec: ACPSpec, _ chat: UUID, _ session: String?, _ profile: UUID, _ hear: @escaping (AgentSays) -> Void) async throws -> AgentLink {
+        let agent = ACPAgent(spec, profile, hear)
         // Agents run in an empty folder of the chat's own, the same each time:
         // an agent keeps its sessions by folder, and an empty one gives its
         // own tools nothing of the person's.
@@ -457,7 +459,7 @@ private final class ACPAgent: AgentLink {
                 // The session being loaded is known before its updates come,
                 // so they are taken for it.
                 agent.session = session
-                agent.keptSteps = ACPAgent.readSteps(session)
+                agent.keptSteps = agent.readSteps(session)
                 sessionParams["sessionId"] = session
                 let result = try await connection.request("session/load", sessionParams, timeout: ACPTimeouts.session)
                 agent.flushedUser()
@@ -644,8 +646,8 @@ private final class ACPAgent: AgentLink {
         return name + "|" + (String(data: data, encoding: .utf8) ?? "")
     }
 
-    private static func readSteps(_ session: String) -> [String: String] {
-        guard let data = try? Data(contentsOf: Chats.stepsFile(session)),
+    private func readSteps(_ session: String) -> [String: String] {
+        guard let data = try? Data(contentsOf: Chats.stepsFile(session, in: profile)),
               let steps = try? JSONDecoder().decode([String: String].self, from: data) else { return [:] }
         return steps
     }
@@ -657,7 +659,7 @@ private final class ACPAgent: AgentLink {
         guard let session else { return }
         keptSteps[id] = summary
         let snapshot = keptSteps
-        Disk.write(Chats.stepsFile(session)) { try? JSONEncoder().encode(snapshot) }
+        Disk.write(Chats.stepsFile(session, in: profile)) { try? JSONEncoder().encode(snapshot) }
     }
 
     /// The browser's tool name an update names, if any: a structurally

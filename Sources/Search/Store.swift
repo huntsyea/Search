@@ -71,10 +71,25 @@ enum Store {
     /// The switch through a name outside the public framework — Safari's
     /// "Prevent cross-site tracking" is the same one.
     @MainActor static func followSignIns(_ store: WKWebsiteDataStore) {
+        followCookies(store)
         let set = NSSelectorFromString("_setResourceLoadStatisticsEnabled:")
         guard store.responds(to: set) else { return }
         typealias Setter = @convention(c) (AnyObject, Selector, Bool) -> Void
         unsafeBitCast(store.method(for: set), to: Setter.self)(store, set, !keepsSignIns)
+    }
+
+    /// Off, the store's cookie policy is Always too: left as it was, it took
+    /// cookies only from the page's own site, and a site framed in another —
+    /// a Kaltura video in a Brightspace course — still got none. WebKit keeps
+    /// the policy with the store, so it is set back when the switch is on, and
+    /// at launch for every store, which an earlier run may have left at Always.
+    @MainActor static func followCookies(_ store: WKWebsiteDataStore) {
+        let jar = store.httpCookieStore
+        let policy = NSSelectorFromString("_setCookieAcceptPolicy:completionHandler:")
+        guard jar.responds(to: policy) else { return }
+        typealias Policy = @convention(c) (AnyObject, Selector, UInt, @escaping @convention(block) () -> Void) -> Void
+        let accept: HTTPCookie.AcceptPolicy = keepsSignIns ? .always : .onlyFromMainDocumentDomain
+        unsafeBitCast(jar.method(for: policy), to: Policy.self)(jar, policy, accept.rawValue) {}
     }
 
     /// A test copy of the app under a bundle id of its own has a WebKit
@@ -189,16 +204,44 @@ enum Disk {
         let turn = count
         newest[file] = turn
         lock.unlock()
-        let put: @Sendable () -> Void = {
-            guard let data = encode() else { return }
+        // Overtaken: something newer of this file was asked for since.
+        let current: @Sendable () -> Bool = {
             lock.lock()
             defer { lock.unlock() }
-            // Overtaken: something newer of this file was asked for since.
-            guard newest[file] == turn else { return }
-            try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? data.write(to: file, options: .atomic)
+            return newest[file] == turn
+        }
+        let put: @Sendable () -> Void = {
+            guard current(), let data = encode() else { return }
+            // Written beside it with no lock held, and only put in its place
+            // under the lock: held for the whole write, a write at once on the
+            // main thread waited for whatever was being written in the
+            // background — the whole history, say.
+            let folder = file.deletingLastPathComponent()
+            let aside = folder.appendingPathComponent(".\(file.lastPathComponent).\(turn).writing")
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            guard (try? data.write(to: aside)) != nil else { return }
+            lock.lock()
+            defer { lock.unlock() }
+            if newest[file] == turn, rename(aside.path, file.path) == 0 { return }
+            try? FileManager.default.removeItem(at: aside)
         }
         if now { put() } else { queue.async(execute: put) }
+    }
+
+    /// The file gone, after any write of it already asked for — and none
+    /// asked for before this lands it again.
+    static func remove(_ file: URL) {
+        lock.lock()
+        count += 1
+        let turn = count
+        newest[file] = turn
+        lock.unlock()
+        queue.async {
+            lock.lock()
+            defer { lock.unlock() }
+            guard newest[file] == turn else { return }
+            try? FileManager.default.removeItem(at: file)
+        }
     }
 
     /// Everything asked for so far, written — for the way out.

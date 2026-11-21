@@ -43,24 +43,63 @@ final class ImageRelay: NSObject, WKScriptMessageHandler {
         if (!e.isTrusted) return;
         var el = e.target;
         while (el && el.tagName !== 'IMG') el = el.parentElement;
-        if (!el || !el.currentSrc || el.naturalWidth < 2) return;
-        // Only an address this menu will act on takes WebKit's own menu
-        // away; any other scheme keeps it, rather than getting nothing.
-        if (!/^(https?|data|blob):/i.test(el.currentSrc)) return;
+        if (!el) return;
         // WebKit's own menu only steps aside when there is a way to ask for
         // this one — otherwise a right-click shows nothing at all.
         var relay = window.webkit && webkit.messageHandlers && webkit.messageHandlers.officeImages;
         if (!relay) return;
-        e.preventDefault();
-        relay.postMessage({ src: el.currentSrc });
+        // Only an address this menu will act on takes WebKit's own menu
+        // away; any other scheme keeps it, rather than getting nothing.
+        var src = el.currentSrc && el.naturalWidth >= 2 && /^(https?|data|blob):/i.test(el.currentSrc) ? el.currentSrc : '';
+        // A picture that is also a link keeps WebKit's own menu, which has
+        // the link's items as well as the picture's: a grid of posts is all
+        // pictures, and every one of them a link to open in a new tab. Its
+        // Copy Image and Download Image are told which picture they are for,
+        // to be this app's (PageView), or that there is none.
+        // An extension with right-click items keeps WebKit's menu too: its
+        // items for a picture are only ever in WebKit's (see keepMenu).
+        if (src && !linked(e) && !window.__officeImagesKeep) {
+          e.preventDefault();
+          relay.postMessage({ src: src });
+        } else {
+          relay.postMessage({ src: src, kept: true });
+        }
       }, true);
+      // As the middle button finds a link (MiddleRelay): on the path, so one
+      // in a shadow root counts, and an <area> or an SVG <a> too.
+      function linked(e) {
+        var path = e.composedPath();
+        for (var i = 0; i < path.length; i++) {
+          var tag = path[i].tagName ? path[i].tagName.toLowerCase() : '';
+          if ((tag === 'a' || tag === 'area') && path[i].hasAttribute('href')) return true;
+        }
+        return false;
+      }
     })();
     """
+
+    /// Set ahead of `watch` while an extension may put items in a page's
+    /// right-click menu (contextMenus): WebKit adds them to its own menu
+    /// only, and this app's picture menu would leave them out.
+    static let keepMenu = "window.__officeImagesKeep = true;"
 
     func userContentController(
         _ controller: WKUserContentController,
         didReceive message: WKScriptMessage
     ) {
+        // WebKit's own menu, over a picture it keeps it for (see watch): the
+        // picture its Copy Image and Download Image are to act on, or none.
+        if let body = message.body as? [String: Any], body["kept"] as? Bool == true {
+            let url = (body["src"] as? String).flatMap(URL.init(string:)).flatMap {
+                ["http", "https", "data", "blob"].contains($0.scheme?.lowercased() ?? "") ? $0 : nil
+            }
+            MainActor.assumeIsolated { [weak self] in
+                guard let self, let tab else { return }
+                frame = message.frameInfo
+                tab.built?.keptImage = url
+            }
+            return
+        }
         guard let body = message.body as? [String: Any],
               let src = body["src"] as? String,
               let url = URL(string: src),
@@ -81,15 +120,21 @@ final class ImageRelay: NSObject, WKScriptMessageHandler {
 extension Browser {
     /// For Copy Image: no cookies at all — not kept, not sent, not shared
     /// between a normal tab's copy and a private one's — nothing cached.
-    static let fetcher: URLSession = {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.httpCookieStorage = nil
-        configuration.httpShouldSetCookies = false
-        configuration.urlCache = nil
-        configuration.urlCredentialStorage = nil
-        configuration.timeoutIntervalForRequest = 30
-        return URLSession(configuration: configuration)
-    }()
+    /// Kept by Proxy.swift rather than here: a session holds the proxy it
+    /// was born with, so one made once would copy pictures directly for the
+    /// rest of the run after a proxy was turned on.
+    static var fetcher: URLSession {
+        ProxyNetwork.kept("copy-image") {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.httpCookieStorage = nil
+            configuration.httpShouldSetCookies = false
+            configuration.urlCache = nil
+            configuration.urlCredentialStorage = nil
+            configuration.timeoutIntervalForRequest = 30
+            ProxyNetwork.stamp(configuration)
+            return URLSession(configuration: configuration)
+        }
+    }
 
     /// The most a copied picture may weigh, and the most pixels it may
     /// unpack to: a small file can claim to be enormous, and it is this
@@ -150,19 +195,7 @@ extension Browser {
     /// the frame it was right-clicked in (idea 179).
     func imageData(at url: URL, in tab: Tab) async -> Data? {
         guard url.scheme?.lowercased() == "blob" else {
-            // Read as it comes, and let go past the limit.
-            guard let (bytes, response) = try? await Browser.fetcher.bytes(from: url),
-                  (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? true,
-                  response.expectedContentLength <= Int64(Browser.largestImage)
-            else { return nil }
-            var data = Data()
-            do {
-                for try await byte in bytes {
-                    data.append(byte)
-                    if data.count > Browser.largestImage { return nil }
-                }
-            } catch { return nil }
-            return data
+            return await ImageFetch(url, limit: Browser.largestImage).data(over: Browser.fetcher)
         }
         guard let web = tab.built else { return nil }
         let read = """
@@ -219,4 +252,50 @@ private final class ImageMenuItem: NSMenuItem {
     required init(coder: NSCoder) { fatalError() }
 
     @objc private func run() { act() }
+}
+
+/// One picture's bytes, read as they come in and let go of past the limit.
+/// Taken in the pieces the network hands over: reading them a byte at a time
+/// (URLSession's `bytes`) took twenty seconds for a 3 MB picture, which is
+/// what Copy Image waited on.
+private final class ImageFetch: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    private let url: URL
+    private let limit: Int
+    private var received = Data()
+    private var done: CheckedContinuation<Data?, Never>?
+
+    init(_ url: URL, limit: Int) {
+        self.url = url
+        self.limit = limit
+    }
+
+    func data(over session: URLSession) async -> Data? {
+        await withCheckedContinuation { continuation in
+            done = continuation
+            let task = session.dataTask(with: url)
+            task.delegate = self
+            task.resume()
+        }
+    }
+
+    func urlSession(
+        _ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+        completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
+    ) {
+        let fine = (response as? HTTPURLResponse).map { (200..<300).contains($0.statusCode) } ?? true
+        completionHandler(fine && response.expectedContentLength <= Int64(limit) ? .allow : .cancel)
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        received.append(data)
+        if received.count > limit {
+            received = Data()
+            dataTask.cancel()
+        }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        done?.resume(returning: error == nil && !received.isEmpty ? received : nil)
+        done = nil
+    }
 }

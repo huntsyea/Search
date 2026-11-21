@@ -22,6 +22,7 @@ final class Chat: ObservableObject, Identifiable {
     }
 
     let id: UUID
+    let profileID: UUID
     @Published var title: String
     @Published private(set) var items: [Item] = []
     /// From a message sent until pi says it has settled.
@@ -78,7 +79,7 @@ final class Chat: ObservableObject, Identifiable {
     @Published private(set) var acting = false
     /// The tab group the chat's own tabs go in, when groups are on.
     private var group: UUID?
-    /// Tabs marked as being acted on (Tab.agent), until the agent settles.
+    /// Tabs marked as being acted on (Tab.chatWorking), until the agent settles.
     private var marked: Set<Tab.ID> = []
 
     /// Paused: the agent's next step waits until it is resumed — the page
@@ -128,14 +129,15 @@ final class Chat: ObservableObject, Identifiable {
     /// For tests: the pi a fallback to pi starts, in place of the app's.
     static var piForTests: ChatPi?
 
-    init(id: UUID = UUID(), title: String = "New chat", session: String? = nil, updated: Date = Date(), mode: Mode = .ask,
+    init(id: UUID = UUID(), profileID: UUID = Profile.personalID, title: String = "New chat", session: String? = nil, updated: Date = Date(), mode: Mode = .ask,
          agentID: String = "pi", agentName: String? = nil, agent: ChatAgent? = nil) {
         self.id = id
+        self.profileID = profileID
         self.title = title
         self.session = session
         self.updated = updated
         self.agentID = agentID
-        let built = agent ?? Agents.shared.chatAgent(agentID, name: agentName)
+        let built = agent ?? Agents.shared.chatAgent(agentID, name: agentName, profile: profileID)
         self.agent = built
         self.agentName = agentName ?? built.name
         self.shown = session == nil
@@ -213,7 +215,7 @@ final class Chat: ObservableObject, Identifiable {
         // A website by its domain; a page with no host — a file, an
         // extension's page — by its kind.
         let site = url?.host().map { Chat.site($0.lowercased()) } ?? url?.scheme?.lowercased() ?? "this page"
-        if mode == .act || allowed.contains(site) || Chat.alwaysAllowed(site) { return nil }
+        if mode == .act || allowed.contains(site) || Chat.alwaysAllowed(site, in: profileID) { return nil }
         return await withCheckedContinuation { done in
             let ask = Ask(action: action, site: site) { [weak self] choice in
                 guard let self else { return done.resume(returning: "Stopped.") }
@@ -223,7 +225,7 @@ final class Chat: ObservableObject, Identifiable {
                     self.allowed.insert(site)
                     done.resume(returning: nil)
                 case .always:
-                    Store.settings.set(true, forKey: Chat.grantKey(site))
+                    Store.settings.set(true, forKey: Chat.grantKey(site, in: profileID))
                     done.resume(returning: nil)
                 case .deny:
                     done.resume(returning: "The person didn't allow that. Stop and ask them what to do; don't try another way around it.")
@@ -258,13 +260,13 @@ final class Chat: ObservableObject, Identifiable {
     func acted(on tab: Tab? = nil) {
         acting = true
         guard let tab else { return }
-        tab.agent = true
+        tab.chatWorking = true
         marked.insert(tab.id)
     }
 
     private func unmark() {
         guard let browser else { marked = []; return }
-        for tab in browser.tabs where marked.contains(tab.id) { tab.agent = false }
+        for tab in browser.tabs where marked.contains(tab.id) { tab.chatWorking = false }
         marked = []
     }
 
@@ -358,21 +360,32 @@ final class Chat: ObservableObject, Identifiable {
     /// The site a permission is kept for: the registrable domain, so
     /// allowing github.com covers gist.github.com too.
     static func site(_ host: String) -> String { Vault.registrable(host) }
-    static func grantKey(_ site: String) -> String { "agent.site." + site }
-    static func alwaysAllowed(_ site: String) -> Bool { Store.settings.bool(forKey: grantKey(site)) }
+    static func grantKey(_ site: String, in profile: UUID = Profile.personalID) -> String {
+        profile == Profile.personalID ? "agent.site." + site : "agent.profile.\(profile).site." + site
+    }
+    static func alwaysAllowed(_ site: String, in profile: UUID = Profile.personalID) -> Bool { Store.settings.bool(forKey: grantKey(site, in: profile)) }
 
     /// The sites answered "Always", for Settings to list and take back.
-    static var alwaysSites: [String] {
-        Store.settings.dictionaryRepresentation()
-            .filter { $0.key.hasPrefix("agent.site.") && ($0.value as? Bool) == true }
-            .map { String($0.key.dropFirst("agent.site.".count)) }
+    static var alwaysSites: [String] { alwaysSites(in: Profile.personalID) }
+
+    static func alwaysSites(in profile: UUID) -> [String] {
+        let prefix = grantKey("", in: profile)
+        return Store.settings.dictionaryRepresentation()
+            .filter { $0.key.hasPrefix(prefix) && ($0.value as? Bool) == true }
+            .map { String($0.key.dropFirst(prefix.count)) }
             .sorted()
     }
 
-    static func forget(_ site: String) { Store.settings.removeObject(forKey: grantKey(site)) }
+    static func forget(_ site: String) { forget(site, in: Profile.personalID) }
+    static func forget(_ site: String, in profile: UUID) { Store.settings.removeObject(forKey: grantKey(site, in: profile)) }
+
+    func available(in window: Browser) -> Bool {
+        profileID == window.profileID && (browser == nil || browser === window)
+    }
 
     /// The panel is showing this chat: its messages, from the agent, the first time.
     func open(in browser: Browser) {
+        guard available(in: browser) else { return }
         self.browser = browser
         guard !opened else { return }
         opened = true
@@ -401,7 +414,7 @@ final class Chat: ObservableObject, Identifiable {
         close()
         agentID = id
         if let kept = Agents.shared.choice(id)?.name ?? Agents.keptName(id) { agentName = kept }
-        agent = Agents.shared.chatAgent(id, name: agentName)
+        agent = Agents.shared.chatAgent(id, name: agentName, profile: profileID)
         options = []
         // The old agent opened a session as it started, only for its menu:
         // it is the agent's and empty, so it is let go of, not kept.
@@ -416,7 +429,7 @@ final class Chat: ObservableObject, Identifiable {
         // The method is tried, not remembered yet: the agent's wrapper keeps
         // it only once a start that used it worked.
         close()
-        agent = Agents.shared.chatAgent(agentID, name: agentName, signIn: method)
+        agent = Agents.shared.chatAgent(agentID, name: agentName, signIn: method, profile: profileID)
         signIn = nil
         retry()
     }
@@ -541,7 +554,7 @@ final class Chat: ObservableObject, Identifiable {
             if items.isEmpty, session == nil, Agents.shared.choice(agentID) == nil {
                 agentID = "pi"
                 agentName = "pi"
-                agent = Chat.piForTests.map { ChatAgent.pi($0) } ?? .pi()
+                agent = Chat.piForTests.map { ChatAgent.pi($0) } ?? .pi(profile: profileID)
             }
         }
         let start = UUID()
@@ -762,7 +775,12 @@ enum Chats {
     static let suggestsKey = "chat.suggests"
     /// The model Sort Tabs asks (TabSort.swift); empty: pi's default.
     static let sortModelKey = "tabs.sort.model"
-    static var sessions: URL { folder.appendingPathComponent("sessions", isDirectory: true) }
+    private static func directory(_ name: String, in profile: UUID) -> URL {
+        let root = profile == Profile.personalID ? folder : folder.appendingPathComponent(profile.uuidString, isDirectory: true)
+        return root.appendingPathComponent(name, isDirectory: true)
+    }
+
+    static func sessions(in profile: UUID) -> URL { directory("sessions", in: profile) }
     /// One chat's empty workspace folder, where an agent that keeps sessions
     /// by folder runs: the same each time, so it finds its session again.
     static func workspace(_ id: UUID) -> URL {
@@ -770,17 +788,18 @@ enum Chats {
     }
     /// Where an ACP chat's step lines are kept, by its session id with every
     /// character outside [A-Za-z0-9_-] replaced by "_".
-    static func stepsFile(_ session: String) -> URL {
+    static func stepsFile(_ session: String, in profile: UUID = Profile.personalID) -> URL {
         let safe = String(session.map { character -> Character in
             character.isASCII && (character.isLetter || character.isNumber) || character == "_" || character == "-"
                 ? character : "_"
         })
-        return folder.appendingPathComponent("Steps", isDirectory: true).appendingPathComponent(safe + ".json")
+        return directory("Steps", in: profile).appendingPathComponent(safe + ".json")
     }
     private static var file: URL { folder.appendingPathComponent("chats.json") }
 
     private struct Entry: Codable {
         var id: UUID
+        var profileID: UUID?
         var title: String
         var session: String?
         var updated: Date
@@ -796,12 +815,16 @@ enum Chats {
     /// before the first look has finished — whether it is hidden needs only
     /// the settings — and a chat whose agent isn't found falls back to pi
     /// when it starts.
-    static func make() -> Chat {
+    static func make(in profileID: UUID = Profile.personalID) -> Chat {
         let chosen = Store.settings.string(forKey: agentKey)
         if let chosen, !chosen.isEmpty, !Agents.shared.isHidden(chosen) {
-            return Chat(agentID: chosen, agentName: Agents.shared.choice(chosen)?.name ?? Agents.keptName(chosen))
+            return Chat(profileID: profileID, agentID: chosen, agentName: Agents.shared.choice(chosen)?.name ?? Agents.keptName(chosen))
         }
-        return Chat()
+        return Chat(profileID: profileID)
+    }
+
+    static func available(in browser: Browser) -> [Chat] {
+        all.filter { $0.available(in: browser) }
     }
 
     /// Listed, or listed again: put first, and written down.
@@ -817,28 +840,33 @@ enum Chats {
         chat.close()
         all.removeAll { $0 === chat }
         if let session = chat.session {
-            if session.hasPrefix(sessions.path) {
+            if chat.agentID == "pi", URL(fileURLWithPath: session).standardizedFileURL.path.hasPrefix(sessions(in: chat.profileID).standardizedFileURL.path + "/") {
                 try? FileManager.default.removeItem(atPath: session)
             } else {
-                try? FileManager.default.removeItem(at: stepsFile(session))
+                Disk.remove(stepsFile(session, in: chat.profileID))
             }
         }
         try? FileManager.default.removeItem(at: workspace(chat.id))
         save()
     }
 
+    static func forget(profile: UUID) {
+        for chat in all where chat.profileID == profile { delete(chat) }
+        for site in Chat.alwaysSites(in: profile) { Chat.forget(site, in: profile) }
+    }
+
     private static func load() -> [Chat] {
         guard let data = try? Data(contentsOf: file),
               let entries = try? JSONDecoder().decode([Entry].self, from: data) else { return [] }
         return entries.sorted { $0.updated > $1.updated }
-            .map { Chat(id: $0.id, title: $0.title, session: $0.session, updated: $0.updated,
+            .map { Chat(id: $0.id, profileID: $0.profileID ?? Profile.personalID, title: $0.title, session: $0.session, updated: $0.updated,
                         mode: $0.mode.flatMap(Chat.Mode.init(rawValue:)) ?? .ask,
                         agentID: $0.agent ?? "pi", agentName: $0.agentName) }
     }
 
     static func save() {
         let entries = all.filter { $0.session != nil || !$0.items.isEmpty }
-            .map { Entry(id: $0.id, title: $0.title, session: $0.session, updated: $0.updated, mode: $0.mode.rawValue,
+            .map { Entry(id: $0.id, profileID: $0.profileID, title: $0.title, session: $0.session, updated: $0.updated, mode: $0.mode.rawValue,
                          agent: $0.agentID, agentName: $0.agentName) }
         let file = file
         Disk.write(file) { try? JSONEncoder().encode(entries) }

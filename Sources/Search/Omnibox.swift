@@ -1,12 +1,24 @@
 import SwiftUI
 import AppKit
 
+/// What is typed in a window's field and what answers it (`Browser.typing`):
+/// the field and its list watch it, and nothing else has to.
+@MainActor
+final class FieldState: ObservableObject {
+    @Published var typed = ""
+    @Published var offers: [Suggestion] = []
+    @Published var ending: String?
+    @Published var picked: Int?
+    @Published var siteOffer: SearchSite?
+}
+
 /// One field, in the middle, and the few places it thinks you mean. It takes
 /// addresses and only addresses: type something that isn't a place and it
 /// shivers and says so, rather than quietly handing your keystrokes to a
 /// search engine.
 struct Omnibox: View {
     @ObservedObject var browser: Browser
+    @ObservedObject private var typing: FieldState
     /// Raised over a page by ⌘L, rather than standing on an empty tab.
     let over: Bool
 
@@ -20,56 +32,83 @@ struct Omnibox: View {
 
     /// Sized to a pane of a split rather than to the window.
     var fitted = false
+    /// The page whose pane this field stands on, with Split View on.
+    var tab: Tab.ID?
+    /// Only the list, as wide as this, for the address line's field
+    /// (AddressLine.swift), which stands where the line is.
+    var listOnly: CGFloat?
+
+    init(browser: Browser, over: Bool, fitted: Bool = false, tab: Tab.ID? = nil, listOnly: CGFloat? = nil) {
+        self.browser = browser
+        self.typing = browser.typing
+        self.over = over
+        self.fitted = fitted
+        self.tab = tab
+        self.listOnly = listOnly
+    }
 
     var body: some View {
-        if fitted {
-            GeometryReader { geometry in
-                content(width: min(Metrics.fieldWidth, max(0, geometry.size.width - 28)))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+        Group {
+            if let width = listOnly {
+                if browser.fieldShowing, !browser.offers.isEmpty || browser.siteOffer != nil || browser.switcherNote != nil {
+                    list.frame(width: width)
+                }
+            } else if fitted {
+                GeometryReader { geometry in
+                    content(width: min(Metrics.fieldWidth, max(0, geometry.size.width - 28)))
+                }
+            } else {
+                content(width: Metrics.fieldWidth)
             }
-        } else {
-            content(width: Metrics.fieldWidth)
         }
+        .allowsHitTesting(browser.fieldShowing)
     }
 
     private func content(width: CGFloat) -> some View {
         ZStack {
-            if over {
-                // The page is still there, just out of the way.
-                Rectangle()
-                    .fill(Palette.ground.opacity(0.74))
-                    .ignoresSafeArea(.all, edges: fitted ? [] : .all)
-                    .onTapGesture { browser.dismiss() }
-                    .transition(.opacity)
-            }
-
-            field
-                .frame(width: width)
-            // The list hangs below the field rather than stacking with it,
-            // so a list that grows never lifts the field out from under
-            // what is being typed.
-            .overlay(alignment: .top) {
-                // Present or gone, not always-on-and-hidden: the list keeps
-                // the appear and disappear it had, and the overlay is what
-                // keeps that from moving the field.
-                if !browser.offers.isEmpty || browser.siteOffer != nil {
-                    list
-                        .frame(width: width)
-                        .offset(y: Self.fieldHeight + 8)
+            // Keep the container mounted: only the field scales, while the
+            // page's cover fades without pulling its edges into view. Not
+            // while the address line has the field (AddressLine.swift).
+            if browser.fieldShowing, !browser.editingInline {
+                if over {
+                    // The page is still there, just out of the way.
+                    Rectangle()
+                        .fill(Palette.ground.opacity(0.74))
+                        .ignoresSafeArea(.all, edges: fitted ? [] : .all)
+                        .onTapGesture { browser.dismiss() }
+                        .transition(.opacity)
                 }
+
+                field
+                    .frame(width: width)
+                // The list hangs below the field rather than stacking with it,
+                // so a list that grows never lifts the field out from under
+                // what is being typed.
+                .overlay(alignment: .top) {
+                    // Present or gone, not always-on-and-hidden: the list keeps
+                    // the appear and disappear it had, and the overlay is what
+                    // keeps that from moving the field.
+                    if !browser.offers.isEmpty || browser.siteOffer != nil || browser.switcherNote != nil {
+                        list
+                            .frame(width: width)
+                            .offset(y: Self.fieldHeight + 8)
+                    }
+                }
+                // Lifted a little above centre: dead centre reads as low,
+                // because the strip at the top isn't part of what the eye is
+                // measuring.
+                .padding(.bottom, 60)
+                .transition(.scale(scale: 0.97).combined(with: .opacity))
+                // The list's arrival and its leaving are animated from here,
+                // briefly: nothing that changes the suggestions does it inside
+                // an animation of its own. Its rows follow what was typed or
+                // pasted at once — sliding into place on a spring between
+                // keystrokes, they trailed behind the field.
+                .animation(Motion.quick, value: browser.offers.isEmpty && browser.siteOffer == nil && browser.switcherNote == nil)
+                .animation(Motion.settle, value: refused)
             }
-            // Lifted a little above centre: dead centre reads as low,
-            // because the strip at the top isn't part of what the eye is
-            // measuring.
-            .padding(.bottom, 60)
-            // The list's arrival and its leaving are animated from here,
-            // briefly: nothing that changes the suggestions does it inside
-            // an animation of its own. Its rows follow what was typed or
-            // pasted at once — sliding into place on a spring between
-            // keystrokes, they trailed behind the field.
-            .animation(Motion.quick, value: browser.offers.isEmpty && browser.siteOffer == nil)
-            .animation(Motion.settle, value: refused)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var field: some View {
@@ -78,7 +117,7 @@ struct Omnibox: View {
                 SiteChip(site: site)
                     .transition(.scale(scale: 0.9, anchor: .leading).combined(with: .opacity))
             }
-            AddressField(browser: browser)
+            AddressField(browser: browser, tab: tab)
         }
             .animation(Motion.quick, value: browser.siteChip)
             .frame(height: 22)
@@ -106,6 +145,10 @@ struct Omnibox: View {
             )
             .shadow(color: .black.opacity(0.06), radius: 24, y: 8)
             .modifier(Shake(travel: shake))
+            .onAppear {
+                shake = 0
+                refused = false
+            }
             .onChange(of: browser.refusals) { _, _ in
                 shake = 0
                 refused = true
@@ -135,6 +178,14 @@ struct Omnibox: View {
                     .contentShape(Rectangle())
                     .onTapGesture { browser.take(offer) }
             }
+            if let note = browser.switcherNote {
+                Text(note)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Palette.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+            }
         }
         .padding(6)
         .background(Palette.ground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -146,7 +197,8 @@ struct Omnibox: View {
         .transition(.scale(scale: 0.98, anchor: .top).combined(with: .opacity))
     }
 
-    private struct Row: View {
+    /// One row of a list of places, here and under the field in the tab.
+    struct Row: View {
         let offer: Suggestion
         /// Where the arrow keys have walked to. The pointer gets its own,
         /// quieter mark, and changes nothing but the look of the row.
@@ -156,41 +208,40 @@ struct Omnibox: View {
 
         var body: some View {
             HStack(spacing: 10) {
-                switch offer.kind {
-                case .search:
-                    // The engine's own icon when this Mac already has it: a
-                    // search sent to a site you have been to says so with the
-                    // site rather than a magnifying glass. Nothing is fetched
-                    // for one that isn't known; the glass is what the row
-                    // wears until then.
-                    if let site = Favicons.site(offer.url), let icon = Favicons.shared.cached(site) {
-                        Image(nsImage: icon)
-                            .resizable()
-                            .interpolation(.high)
-                            .frame(width: 14, height: 14)
-                            .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
-                    } else {
-                        Image(systemName: "magnifyingglass")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(Palette.muted)
+                // Every row has the same column before its words, so the
+                // words line up whatever stands in it.
+                Group {
+                    switch offer.kind {
+                    case .search, .suggested:
+                        // The icon of where the words go, when this Mac already
+                        // has it: what you typed and what the engine suggests
+                        // are both searches sent there, and wear the same mark.
+                        // Nothing is fetched for one that isn't known; the
+                        // glass is what every search row wears until then.
+                        if let icon = Favicons.shared.cached(for: offer.url) {
+                            Mark(icon: icon, letter: "", size: 14)
+                        } else {
+                            symbol("magnifyingglass")
+                        }
+                    case .command:
+                        symbol("command")
+                    case .searched:
+                        // Words you searched this site for before: yours, not
+                        // the site's, so a mark of their own.
+                        symbol("clock.arrow.circlepath")
+                    default:
+                        // A place — open, kept or visited — wears its site's
+                        // icon, as it does in History and the bookmarks bar:
+                        // from what this Mac already keeps, nothing fetched
+                        // while typing, and the site's letter until a visit
+                        // brings one.
+                        Mark(icon: Favicons.shared.cached(for: offer.url), letter: letter, size: 14)
                     }
-                case .open:
-                    // Already open: naming it takes you back to it rather than
-                    // opening a second copy.
-                    Circle()
-                        .fill(Palette.ink.opacity(0.55))
-                        .frame(width: 5, height: 5)
-                        .padding(.horizontal, 2)
-                case .command:
-                    Image(systemName: "command")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(Palette.muted)
-                default:
-                    EmptyView()
                 }
+                .frame(width: 14, height: 14)
                 // The row reads as 1.0.4's did, without the www; the key
                 // itself keeps it, for completing and going there.
-                Text(Address.withoutWWW(offer.key))
+                Text(offer.kind == .suggested || offer.kind == .searched ? offer.key : Address.withoutWWW(offer.key))
                     .font(.system(size: 13))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(1)
@@ -203,6 +254,20 @@ struct Omnibox: View {
                         .truncationMode(.tail)
                 }
                 Spacer(minLength: 0)
+                // A command's key, as Arc's Command Bar shows it.
+                if case .command(let command) = offer.kind, let key = command.key {
+                    Text(key)
+                        .font(.system(size: 12))
+                        .foregroundStyle(Palette.muted)
+                }
+                if offer.kind == .bookmark {
+                    // Kept by you, not only visited: the bookmark's mark,
+                    // at the end now that the site's icon leads the row.
+                    symbol("bookmark")
+                } else if offer.kind == .elsewhere {
+                    // Open on another device: iCloud Tabs' mark.
+                    symbol("laptopcomputer.and.iphone")
+                }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
@@ -218,6 +283,19 @@ struct Omnibox: View {
             .onHover { hovering = $0 }
             .animation(Motion.quick, value: hovering)
         }
+
+        private func symbol(_ name: String) -> some View {
+            Image(systemName: name)
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(Palette.muted)
+        }
+
+        /// The site's first letter, as History's lines wear it: an open
+        /// tab's row leads with its title, so the address is asked instead.
+        private var letter: String {
+            let host = offer.url.host().map(Address.withoutWWW) ?? ""
+            return host.first.map { String($0).uppercased() } ?? "•"
+        }
     }
 }
 
@@ -226,7 +304,11 @@ private struct SiteIcon: View {
     let site: SearchSite
     var body: some View {
         let host = site.host.split(separator: "/").first.map(String.init) ?? site.host
-        if let icon = Favicons.shared.cached(host) ?? Favicons.shared.cached("www." + host) {
+        // By where its search goes first, as the rows below it are, so the
+        // chip and its rows wear one mark: Wikipedia's icon is kept under
+        // en.wikipedia.org, not the wikipedia.org the site is named by.
+        if let icon = Favicons.shared.cached(for: site.url(for: "x"))
+            ?? Favicons.shared.cached(host) ?? Favicons.shared.cached("www." + host) {
             Image(nsImage: icon)
                 .resizable()
                 .interpolation(.high)
@@ -319,6 +401,9 @@ private struct Breath: NSViewRepresentable {
             glow.shadowOffset = .zero
             glow.shadowRadius = 26
             layer?.addSublayer(glow)
+            NSWorkspace.shared.notificationCenter.addObserver(
+                self, selector: #selector(breathe),
+                name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
         }
 
         @available(*, unavailable)
@@ -343,8 +428,17 @@ private struct Breath: NSViewRepresentable {
             glow.shadowPath = CGPath(roundedRect: bounds, cornerWidth: 26, cornerHeight: 26, transform: nil)
             effectiveAppearance.performAsCurrentDrawingAppearance { glow.shadowColor = Palette.NS.ink.cgColor }
             CATransaction.commit()
-            // From 0.97 to 1.03, from 0.65 to full, 2.6 s each way, for as
-            // long as the field is there.
+            breathe()
+        }
+
+        /// From 0.97 to 1.03, from 0.65 to full, 2.6 s each way, for as
+        /// long as the field is there. It never stops on its own, so with
+        /// Reduce Motion on it doesn't start: the glow holds still, at its
+        /// full strength. Asked again when that setting changes, so turning
+        /// it on stills a breath already going.
+        @objc private func breathe() {
+            glow.removeAnimation(forKey: "breath")
+            guard !Motion.reduced else { return }
             let size = CABasicAnimation(keyPath: "transform.scale")
             size.fromValue = 0.97
             size.toValue = 1.03
@@ -370,16 +464,36 @@ private struct Breath: NSViewRepresentable {
 /// needs a real text field and its delegate.
 struct AddressField: NSViewRepresentable {
     @ObservedObject var browser: Browser
+    @ObservedObject private var typing: FieldState
+    /// The pane's page, for a field standing on one (see Coordinator.focus).
+    var tab: Tab.ID?
+    /// Its type, smaller in the address line (AddressLine.swift).
+    var size: CGFloat = 15.5
+
+    init(browser: Browser, tab: Tab.ID? = nil, size: CGFloat = 15.5) {
+        self.browser = browser
+        self.typing = browser.typing
+        self.tab = tab
+        self.size = size
+    }
 
     func makeCoordinator() -> Coordinator { Coordinator(browser: browser) }
 
-    func makeNSView(context: Context) -> NSTextField {
-        let field = NSTextField()
+    /// The field each window made last: the one on show. SwiftUI can make a
+    /// new one while the one before is still fading out, in the window and
+    /// still told of every request for the keys (from the second ⌘T on a
+    /// page, since #718). That one answered after the new one, took the keys
+    /// back, and left the window with them: nothing had them.
+    private static let shown = NSMapTable<Browser, Field>.weakToWeakObjects()
+
+    func makeNSView(context: Context) -> Field {
+        let field = Field()
+        Self.shown.setObject(field, forKey: browser)
         field.delegate = context.coordinator
         field.isBordered = false
         field.drawsBackground = false
         field.focusRingType = .none
-        field.font = .systemFont(ofSize: 15.5)
+        field.font = .systemFont(ofSize: size)
         field.textColor = Palette.NS.ink
         field.lineBreakMode = .byClipping
         field.cell?.usesSingleLineMode = true
@@ -389,19 +503,53 @@ struct AddressField: NSViewRepresentable {
         field.cell?.isScrollable = true
         // SwiftUI picks its own colour for a placeholder, and on a pale ground
         // that colour was near-white.
-        field.placeholderAttributedString = NSAttributedString(
-            string: "Enter a web address",
-            attributes: [
-                .font: NSFont.systemFont(ofSize: 15.5),
-                .foregroundColor: NSColor(Palette.ink.opacity(0.3)),
-            ]
-        )
+        let words = Self.placeholderWords(for: browser)
+        field.placeholderAttributedString = Self.placeholder(words, size: size)
+        field.setAccessibilityLabel(Self.accessibilityName(for: browser))
+        context.coordinator.placeheld = words
         return field
     }
 
-    func updateNSView(_ field: NSTextField, context: Context) {
+    /// What the empty field asks for: with a site put in it with Tab, the
+    /// words to search that site for; otherwise an address, and where it
+    /// will open, since the field looks the same whichever key raised it.
+    /// In the address bar there is no doubt where: it is the tab's own.
+    private static func placeholderWords(for browser: Browser) -> String {
+        if let site = browser.siteChip { return "Search \(site.name)" }
+        if browser.editingInline { return "Enter a web address" }
+        switch browser.fieldMode {
+        case .blank: return "Enter a web address"
+        case .newTab: return "New tab: enter a web address"
+        case .thisTab: return "This tab: enter a web address"
+        case .switcher: return "Switch to an open tab"
+        }
+    }
+
+    /// The field's name for VoiceOver, which reads it beside what is typed,
+    /// after the placeholder has gone.
+    private static func accessibilityName(for browser: Browser) -> String {
+        switch browser.fieldMode {
+        case .blank: return "Address"
+        case .newTab: return "Address, new tab"
+        case .thisTab: return "Address, this tab"
+        case .switcher: return "Switch to an open tab"
+        }
+    }
+
+    private static func placeholder(_ words: String, size: CGFloat) -> NSAttributedString {
+        NSAttributedString(
+            string: words,
+            attributes: [
+                .font: NSFont.systemFont(ofSize: size),
+                .foregroundColor: NSColor(Palette.ink.opacity(0.3)),
+            ]
+        )
+    }
+
+    func updateNSView(_ field: Field, context: Context) {
         let coordinator = context.coordinator
         coordinator.browser = browser
+        coordinator.tab = tab
 
         // Only when something other than typing changed it — ⌘L arriving with
         // an address, a walk through the list, a submit clearing it.
@@ -418,32 +566,46 @@ struct AddressField: NSViewRepresentable {
             coordinator.select(from: browser.typed.count, in: field)
         }
 
+        let words = Self.placeholderWords(for: browser)
+        if coordinator.placeheld != words {
+            coordinator.placeheld = words
+            field.placeholderAttributedString = Self.placeholder(words, size: size)
+            field.setAccessibilityLabel(Self.accessibilityName(for: browser))
+            DispatchQueue.main.async { coordinator.showPlaceholder(in: field) }
+        }
+
         if coordinator.answered != browser.focusRequest {
             coordinator.answered = browser.focusRequest
-            DispatchQueue.main.async {
-                field.window?.makeFirstResponder(field)
-                guard let editor = field.currentEditor() as? NSTextView else { return }
-                // The system paints selected text as a block of accent colour,
-                // which over this pale field is the loudest thing in the
-                // window. A tenth of the ink says "selected" quietly enough.
-                editor.selectedTextAttributes = [
-                    .backgroundColor: NSColor(Palette.ink.opacity(0.12)),
-                    .foregroundColor: Palette.NS.ink,
-                ]
-                // A draft come back to its blank tab is carried on, not typed
-                // over: the caret after it. An address ⌘L raises is selected whole.
-                if browser.active?.isBlank == true, !browser.typed.isEmpty {
-                    coordinator.select(from: browser.typed.count, in: field)
-                } else {
-                    editor.selectAll(nil)
-                }
-            }
+            DispatchQueue.main.async { coordinator.focus(field) }
+        }
+    }
+
+    /// The field, told when it lands in a window.
+    ///
+    /// SwiftUI makes the view and updates it before it is in one, and with
+    /// Split View on it comes only once the stage has said where the page is,
+    /// a turn of the run loop later. Asked for the keys before then, the
+    /// field had no window to ask: the request went nowhere and nothing asked
+    /// again, so ⌘T left a field with no caret and typing that went nowhere
+    /// until it was clicked. Now the request waits for the window.
+    final class Field: RoomyField {
+        var arrived: (() -> Void)?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard window != nil, let arrived else { return }
+            self.arrived = nil
+            arrived()
         }
     }
 
     final class Coordinator: NSObject, NSTextFieldDelegate {
         var browser: Browser
+        var tab: Tab.ID?
         var answered = -1
+        /// The placeholder last given, so it is set again only when a site
+        /// goes in or comes out, or another key raises the field.
+        var placeheld: String?
         /// The last value pushed in from the browser side, so an update can
         /// tell a change worth applying from one it made itself.
         var synced = ""
@@ -455,6 +617,60 @@ struct AddressField: NSViewRepresentable {
 
         init(browser: Browser) {
             self.browser = browser
+        }
+
+        /// The keys to the field, now if it is in a window, or the moment it is.
+        @MainActor func focus(_ field: Field) {
+            // Only the field of the page in front. With Split View on, ⌘T's
+            // request reaches the field over the page just left too, in the
+            // moment before it goes: answered there, the keys went with it
+            // and were left to the window, which beeps at every key.
+            guard tab == nil || tab == browser.activeID else { return }
+            // One on its way out has no keys to take.
+            guard AddressField.shown.object(forKey: browser) === field else { return }
+            guard let window = field.window else {
+                field.arrived = { [weak self, weak field] in
+                    DispatchQueue.main.async {
+                        guard let self, let field, self.browser.fieldShowing else { return }
+                        self.focus(field)
+                    }
+                }
+                return
+            }
+            field.arrived = nil
+            window.makeFirstResponder(field)
+            guard let editor = field.currentEditor() as? NSTextView else { return }
+            defer { browser.fieldFocused(in: window) }
+            // The system paints selected text as a block of accent colour,
+            // which over this pale field is the loudest thing in the
+            // window. A tenth of the ink says "selected" quietly enough.
+            editor.selectedTextAttributes = [
+                .backgroundColor: NSColor(Palette.ink.opacity(0.12)),
+                .foregroundColor: Palette.NS.ink,
+            ]
+            // A draft come back to its blank tab is carried on, not typed
+            // over: the caret after it. An address ⌘L raises is selected whole.
+            if browser.active?.isBlank == true, !browser.typed.isEmpty {
+                select(from: browser.typed.count, in: field)
+            } else {
+                editor.selectAll(nil)
+            }
+        }
+
+        /// A field being typed in shows the placeholder its editor was given
+        /// when the typing began, and AppKit has no way to hand that editor
+        /// a new one: the field begins editing again, with the caret and
+        /// whatever was selected put back where they were.
+        @MainActor func showPlaceholder(in field: Field) {
+            guard let window = field.window, let editor = field.currentEditor() as? NSTextView,
+                  window.firstResponder === editor else { return }
+            let selected = editor.selectedRange()
+            window.makeFirstResponder(field)
+            guard let again = field.currentEditor() as? NSTextView else { return }
+            again.selectedTextAttributes = editor.selectedTextAttributes
+            let length = (again.string as NSString).length
+            let start = min(selected.location, length)
+            again.selectedRange = NSRange(location: start, length: min(selected.length, length - start))
         }
 
         func controlTextDidChange(_ note: Notification) {
@@ -486,6 +702,11 @@ struct AddressField: NSViewRepresentable {
             let length = field.stringValue.count
             guard start <= length else { return }
             editor.selectedRange = NSRange(location: start, length: length - start)
+            // The start in view, not the end: selecting a long completion
+            // scrolled the field to its last characters, hiding what was
+            // typed and the site it goes to (#1055). The ending stays
+            // selected, so the next key still replaces it.
+            editor.scrollRangeToVisible(NSRange(location: 0, length: 0))
         }
 
         func control(
@@ -529,5 +750,48 @@ struct AddressField: NSViewRepresentable {
                 return false
             }
         }
+    }
+}
+
+/// A one-line field whose text stops a little short of its trailing edge.
+///
+/// Scrolled to the end of a long query, the field editor put the caret and
+/// the last letter right against the field's edge, a fraction of a point in
+/// (0.2 to 1 measured), where anything that clips the field there — the row
+/// or the pill around it, a wider caret — hid the caret and part of the last
+/// letter (idea 736). The text is now laid out, drawn and edited in a rect
+/// `margin` short of that edge, so the editor scrolls the caret that far in.
+class RoomyField: NSTextField {
+    override class var cellClass: AnyClass? {
+        get { RoomyFieldCell.self }
+        set {}
+    }
+}
+
+final class RoomyFieldCell: NSTextFieldCell {
+    /// What is kept clear past the caret at the end of the text.
+    static let margin: CGFloat = 4
+
+    private static func short(_ rect: NSRect) -> NSRect {
+        var inner = rect
+        inner.size.width = max(0, inner.width - margin)
+        return inner
+    }
+
+    override func drawingRect(forBounds rect: NSRect) -> NSRect {
+        Self.short(super.drawingRect(forBounds: rect))
+    }
+
+    // The field editor is laid in the frame it is handed here, not in the
+    // drawing rect above.
+    override func edit(withFrame rect: NSRect, in controlView: NSView, editor textObj: NSText,
+                       delegate: Any?, event: NSEvent?) {
+        super.edit(withFrame: Self.short(rect), in: controlView, editor: textObj, delegate: delegate, event: event)
+    }
+
+    override func select(withFrame rect: NSRect, in controlView: NSView, editor textObj: NSText,
+                         delegate: Any?, start selStart: Int, length selLength: Int) {
+        super.select(withFrame: Self.short(rect), in: controlView, editor: textObj, delegate: delegate,
+                     start: selStart, length: selLength)
     }
 }

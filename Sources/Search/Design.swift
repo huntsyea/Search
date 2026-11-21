@@ -76,6 +76,62 @@ enum Palette {
     }
 }
 
+/// The greys of the column's rows, pins and buttons, for the ground they lie
+/// on: the white's (the strip, a panel, the column with the page edge to
+/// edge) or the window's beside the page's card, set by the column for
+/// what is in it (see SideBar.onFrame). Read through the environment, so a
+/// row, a pin or a door is the same view on either ground.
+struct Greys {
+    let wash: Color
+    let hover: Color
+    let tile: Color
+    let pinLive: Color
+    /// The live and hovered greys for a row lying on a tile (a Split View
+    /// tab's panes), so the two together land where the plain ones do.
+    let washOnTile: Color
+    let hoverOnTile: Color
+    /// The quiet ink of a tab's title that isn't live, the same way: on
+    /// the plain ground Palette.muted exactly, on a space's Rich or Vivid
+    /// colour as far from it as Palette.muted is from the plain ground,
+    /// where the opaque grey lost a third of its contrast.
+    let muted: Color
+    /// The faintest ink, New tab's, the same way: on Vivid the opaque grey
+    /// all but vanished into the colour.
+    let faint: Color
+
+    // Black in a light window, white in a dark one, at the strength that
+    // lands on the same grey as Palette's over the ground they lie on (the
+    // white, or the frame beside the card). On that ground nothing changes;
+    // on a space's colour or gradient they take its tint, where an opaque
+    // grey sat on it as a grey patch (Drice, 18 Nov 2026).
+    static let white = Greys(wash: shade(0.063, 0.073), hover: shade(0.035, 0.045),
+                             tile: shade(0.063, 0.073).opacity(0.55), pinLive: shade(0.10, 0.112),
+                             washOnTile: shade(0.0294, 0.0342), hoverOnTile: shade(0.004, 0.005),
+                             muted: shade(0.45, 0.5281), faint: shade(0.17, 0.236))
+    static let frame = Greys(wash: shade(0.0628, 0.0865), hover: shade(0.0419, 0.0595),
+                             tile: shade(0.0314, 0.0432), pinLive: shade(0.0995, 0.1243),
+                             washOnTile: shade(0.0324, 0.0452), hoverOnTile: shade(0.0108, 0.0169),
+                             muted: shade(0.4241, 0.5459), faint: shade(0.1309, 0.2649))
+
+    private static func shade(_ light: CGFloat, _ dark: CGFloat) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+                ? NSColor(white: 1, alpha: dark) : NSColor(white: 0, alpha: light)
+        })
+    }
+}
+
+private struct GreysKey: EnvironmentKey {
+    static let defaultValue = Greys.white
+}
+
+extension EnvironmentValues {
+    var greys: Greys {
+        get { self[GreysKey.self] }
+        set { self[GreysKey.self] = newValue }
+    }
+}
+
 /// Light, dark, or the Mac's own — the one choice that colours everything.
 enum Look: String, CaseIterable, Identifiable {
     case light, dark, system
@@ -121,8 +177,12 @@ enum Metrics {
     /// The tab strip. The window's title bar is grown to match it so the
     /// traffic lights come down with the tabs — otherwise giving the row room
     /// to breathe just leaves it sitting below three buttons it used to line
-    /// up with.
-    static let strip: CGFloat = 52
+    /// up with. Shorter tab bar, with the tabs across the top, takes it down
+    /// to a few points above and below the 28-point tabs: a strip, not a
+    /// toolbar. The column keeps the full band, as its first row shares it.
+    @MainActor static var strip: CGFloat {
+        Shared.prefs.compactStrip && !Shared.prefs.sidebar ? 36 : 52
+    }
     /// With the tabs down the side the page is a card: this far from the
     /// window's edges (and from the column, folded away), and its corners
     /// this round.
@@ -137,11 +197,15 @@ enum Metrics {
     static let helm: CGFloat = 3 * 26 + 2 * 2 + 8
     /// The same three doors again, in the sidebar, where they sit right of
     /// the lights instead. The column already has 10 of horizontal padding
-    /// of its own before this even starts, so this is the lights' own edge
-    /// (79) less that padding, plus a sliver of air — not the full breathing
-    /// room a tab row gets, because the sidebar's minimum width doesn't have
-    /// it to give.
-    static let sideLights: CGFloat = 72
+    /// of its own before this even starts. 72 put the back door's box 3
+    /// points from the zoom button and its chevron 12, "a little tight"
+    /// (feedback, 22 Oct 2026): at 80 the chevron is 20 points clear of the
+    /// lights, about the 19 the window leaves on their left, as a toolbar's
+    /// first item sits in Safari. A column too narrow for that gives back
+    /// what it must (SideBar.lights), down to where it was.
+    static let sideLights: CGFloat = 80
+    /// The three doors' own width, without the air after them.
+    static let helmDoors: CGFloat = 3 * 26 + 2 * 4
     /// The band left at the top when there is no strip: just enough for the
     /// traffic lights to sit in, and nothing else.
     static let bare: CGFloat = 34
@@ -165,36 +229,166 @@ enum Metrics {
     static let side: CGFloat = 232
     static let sideMin: CGFloat = 176
     static let sideMax: CGFloat = 440
-    /// The column on the other side, for a side panel or the chat: wide
-    /// enough for an extension's panel, which Chrome gives about 360.
-    static let utility: CGFloat = 380
-    static let utilityMin: CGFloat = 300
-    static let utilityMax: CGFloat = 640
+}
+
+/// The handle on an edge that pulls: the column's, the side panel's and the
+/// one between two pages in Split View. Not a line the edge's whole height —
+/// a short pill in the middle of it, as macOS and iPadOS draw theirs, that
+/// grows a little and darkens under the pointer and while it is held. What
+/// takes the pointer is still the whole edge; only the drawing is small.
+enum Grip {
+    static let width: CGFloat = 4
+    /// Its length at rest, and under the pointer or held.
+    static let rest: CGFloat = 28
+    static let lit: CGFloat = 40
+}
+
+/// The pill itself (see Grip). `resting`: drawn, faint, before the pointer
+/// comes; otherwise it is only there once the pointer is on the edge.
+struct EdgeGrip: View {
+    let lit: Bool
+    var resting = false
+
+    var body: some View {
+        Capsule(style: .continuous)
+            .fill(lit ? Palette.muted : Palette.faint)
+            .frame(width: Grip.width, height: lit ? Grip.lit : Grip.rest)
+            .opacity(lit || resting ? 1 : 0)
+            .animation(Motion.quick, value: lit)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
 }
 
 // One spring for anything that moves between two places, one for anything that
 // arrives or leaves. Using the same two everywhere is most of why a thing feels
 // like a single piece of software rather than a pile of views.
-// When macOS Reduce Motion is on in System Settings, transitions become
-// immediate so the interface does not jump or slide.
+// When macOS Reduce Motion is on in System Settings, or Reduce animations in
+// Search's own, transitions become immediate so the interface does not jump
+// or slide.
 enum Motion {
     /// Whether interface transitions should be immediate, following the
-    /// Mac's own accessibility setting.
+    /// Mac's own accessibility setting or Search's Reduce animations.
     static var reduced: Bool {
-        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        instant || (testReduceMotion ?? NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+    }
+
+    /// A test run's stand-in for the Mac's Reduce Motion, so what Reduce
+    /// animations does alone can be seen on a Mac that has it on.
+    nonisolated(unsafe) static var testReduceMotion: Bool?
+
+    /// Settings › Appearance › Reduce animations, for Search alone: every
+    /// transition is immediate, as under Reduce Motion, and so are the fades
+    /// Reduce Motion keeps. The tab ⌘1–⌘9 picks is lit at once, the page
+    /// shows at once, a panel is there or gone. Kept here rather than read
+    /// from the settings each time, since quick is asked for in nearly every
+    /// row's body; Preferences sets it as it reads and writes the switch.
+    nonisolated(unsafe) static var instant = false
+
+    nonisolated static let instantKey = "motion.instant"
+
+    /// `seconds`, or none with Reduce animations on: for the fades that run
+    /// on a length of their own rather than on the animations below.
+    static func seconds(_ seconds: TimeInterval) -> TimeInterval {
+        instant ? 0 : seconds
+    }
+
+    /// `animation`, or none with Reduce animations on, the same way.
+    static func timed(_ animation: Animation) -> Animation? {
+        instant ? nil : animation
+    }
+
+    /// Whether the Mac is short of power: Low Power Mode is on, or it is hot
+    /// enough that macOS is holding its processors back. Then the two springs
+    /// below become a short ease-out. A spring keeps moving long after it
+    /// looks done: glide takes about 0.5 s to settle, 30 frames that SwiftUI
+    /// works out one by one on the main thread, which is the thread a busy or
+    /// slowed Mac takes time from first, and every frame it misses shows as a
+    /// stutter. 0.16 s is 10 frames, and is over before a missed one shows.
+    /// Read at the moment something moves, so it follows the switch at once.
+    /// Only once it is turned on in Settings › General (Preferences.lightMotion).
+    static var light: Bool {
+        guard Store.settings.bool(forKey: lightKey) else { return false }
+        return lowPowerMode || ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
+    }
+
+    /// The same switch, with Low Power Mode on and nothing else: idle tabs
+    /// sleep sooner then (see Browser.sleepAfter). Heat alone doesn't count,
+    /// since what a sleeping tab gives back is mostly memory, and a hot Mac
+    /// has enough of that.
+    static var savingPower: Bool {
+        Store.settings.bool(forKey: lightKey) && lowPowerMode
+    }
+
+    nonisolated static let lightKey = "motion.light"
+
+    /// Low Power Mode, from Battery in System Settings, or a test run's stand-in
+    /// for it: only an admin can turn the real one on.
+    nonisolated(unsafe) static var testLowPower: Bool?
+
+    private static var lowPowerMode: Bool {
+        testLowPower ?? ProcessInfo.processInfo.isLowPowerModeEnabled
     }
 
     static var glide: Animation? {
-        reduced ? nil : .spring(response: 0.34, dampingFraction: 0.82)
+        reduced ? nil : light ? .easeOut(duration: 0.16) : .spring(response: 0.34, dampingFraction: 0.82)
     }
 
     static var settle: Animation? {
-        reduced ? nil : .spring(response: 0.30, dampingFraction: 0.86)
+        reduced ? nil : light ? .easeOut(duration: 0.16) : .spring(response: 0.30, dampingFraction: 0.86)
     }
 
     static var quick: Animation? {
         reduced ? nil : .easeOut(duration: 0.14)
     }
+
+    /// How far a tab gives while it is pressed (see Give): enough to feel
+    /// under the pointer, about 3 points on a pill and 7 on a column row.
+    static let give: CGFloat = 0.97
+
+    /// The folded column or strip coming out over the page, and going back.
+    /// On glide it was slow both ways, next to Arc and Dia timed frame by
+    /// frame on the same Mac: each slides its sidebar 90% of the way out in
+    /// about 95ms and back in about 70ms, where glide took over 200ms. These
+    /// match them. Going in is damped all the way, since nothing is arriving
+    /// to settle. Fold.slide moves the window's buttons on the same numbers,
+    /// in Core Animation's terms.
+    static func fold(out: Bool) -> (response: Double, damping: Double) {
+        out ? (0.14, 0.86) : (0.13, 1)
+    }
+
+    static func folding(out: Bool) -> Animation? {
+        if reduced { return nil }
+        if let slide = slide(out: out) {
+            return out ? .easeOut(duration: slide) : .easeIn(duration: slide)
+        }
+        let spring = fold(out: out)
+        return .spring(response: spring.response, dampingFraction: spring.damping)
+    }
+
+    /// Settings › Appearance › Slide the column in and out: the column comes
+    /// out on an ease-out and goes back on an ease-in, over this long, as
+    /// Arc's does, rather than on the short springs above. Nil when off.
+    /// Read at the moment it moves, as `light` is.
+    static func slide(out: Bool) -> TimeInterval? {
+        guard Store.settings.bool(forKey: slidesKey) else { return nil }
+        return out ? 0.26 : 0.22
+    }
+
+    nonisolated static let slidesKey = "sidebar.slides"
+
+    /// Slide the column in and out with the Mac's Reduce Motion on: the
+    /// column fades in place where it would slide, as Apple's own sidebars
+    /// do under Reduce Motion, rather than doing nothing at all, which read
+    /// as a switch that does nothing. Search's own Reduce animations still
+    /// means at once (see `instant`).
+    static var fadesColumn: Bool {
+        !instant && slide(out: true) != nil
+            && (testReduceMotion ?? NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+    }
+
+    /// That fade's length.
+    static let fade: TimeInterval = 0.2
 }
 
 /// Search's mark — Drice's Subtract.svg, a pill with an S cut out of it,
@@ -297,29 +491,23 @@ struct Shake: GeometryEffect {
 
 extension View {
     /// What a popover holds, on the ground colour. From macOS 26 a popover
-    /// clips what it holds to its own rounded glass; before, an opaque
-    /// background was drawn out to the content's square edges, past the
-    /// popover's rounded corners (macOS 15, by email). There the popover is
-    /// handed the colour and fills its own shape with it, arrow included.
-    /// `card`: drawn as its own rounded card, with an edge, on macOS 26.
-    func popoverGround(card: Bool = false) -> some View {
-        modifier(PopoverGround(card: card))
+    /// clips what it holds to its own rounded glass, and the background
+    /// fills its arrow too; before, an opaque background was drawn out to the
+    /// content's square edges, past the popover's rounded corners (macOS 15,
+    /// by email). There the popover is handed the colour and fills its own
+    /// shape with it, arrow included. The bookmarks list and card were drawn
+    /// as a rounded card of their own inside the popover, which left the
+    /// arrow in the popover's lighter glass beside the darker card; they're
+    /// on the ground as the rest are now.
+    func popoverGround() -> some View {
+        modifier(PopoverGround())
     }
 }
 
 private struct PopoverGround: ViewModifier {
-    let card: Bool
-
     func body(content: Content) -> some View {
         if #available(macOS 26, *) {
-            if card {
-                content
-                    .background(Palette.ground)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
-            } else {
-                content.background(Palette.ground)
-            }
+            content.background(Palette.ground)
         } else {
             content.presentationBackground(Palette.ground)
         }

@@ -6,9 +6,10 @@ import SwiftUI
 // The site card: what a click on the tab you are on shows under its address,
 // in the column and in the bar across the top alike — whether the connection
 // is private, and the few things that belong to the page (copy its address,
-// print it, its zoom, whether it may play sound by itself, whether its videos
-// float out). Right-click › Site Information… opens the same. It goes as soon
-// as you type, when the address is left, or when one of its lines is used.
+// print it, its zoom, whether the blocker works there, whether it may play
+// sound by itself, whether its videos float out). Right-click › Site
+// Information… opens the same. It goes as soon as you type, when the
+// address is left, or when one of its lines is used.
 // From #56, whose bar it came with; the bar itself stayed out, since Search
 // has the column or the strip, never a second row over the page.
 
@@ -43,7 +44,7 @@ enum SiteCardPanel {
                 MainActor.assumeIsolated {
                     guard let browser else { return }
                     guard let id = editing, !browser.renamingTab,
-                          let tab = browser.tabs.first(where: { $0.id == id }), !tab.isBlank
+                          let tab = browser.tabs.first(where: { $0.id == id }), tab.isWeb
                     else { original = nil; hide(); return }
                     if original == nil {
                         // The edit began: the card comes up under the field once it
@@ -72,6 +73,24 @@ enum SiteCardPanel {
         }
     }
 
+    /// From a button of its own, the address bar's (AddressLine.swift): the
+    /// card under `line`, or put away if it is up. There is no edit to end
+    /// it there, so a click anywhere but the card, or the button again,
+    /// puts it away.
+    static func toggle(for tab: Tab, in browser: Browser, under line: NSView, button: NSView) {
+        guard !isShown else { return hide() }
+        show(for: tab, in: browser, under: line)
+        clicks = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak button] event in
+            MainActor.assumeIsolated {
+                // The button's own click toggles it; the card's is the card's.
+                let onButton = button.map { $0.window === event.window && $0.bounds.contains($0.convert(event.locationInWindow, from: nil)) } ?? false
+                if event.window !== panel, !onButton { hide() }
+            }
+            return event
+        }
+    }
+    private static var clicks: Any?
+
     /// Under `field`, the tab's address, in `browser`'s window.
     private static func show(for tab: Tab, in browser: Browser, under field: NSView) {
         guard let window = field.window else { return }
@@ -91,9 +110,10 @@ enum SiteCardPanel {
         glass.layer?.masksToBounds = true
         glass.layer?.borderWidth = 0.5
         glass.layer?.borderColor = MenuMetrics.edge.cgColor
-        // Before macOS 26 the material behind the window ignores the layer's
-        // corners, and showed square ones; a mask rounds it there too.
-        if #unavailable(macOS 26) { glass.maskImage = Self.rounded(MenuMetrics.corner) }
+        // The material behind the window ignores the layer's corners: a pale
+        // square showed past each rounded one, before macOS 26 and on it too.
+        // A mask rounds the material, and the window's shadow with it.
+        glass.maskImage = Self.rounded(MenuMetrics.corner)
         host.frame = glass.bounds
         host.autoresizingMask = [.width, .height]
         glass.addSubview(host)
@@ -153,6 +173,8 @@ enum SiteCardPanel {
     static func hide() {
         if let resign { NotificationCenter.default.removeObserver(resign) }
         resign = nil
+        if let clicks { NSEvent.removeMonitor(clicks) }
+        clicks = nil
         guard let panel else { return }
         panel.parent?.removeChildWindow(panel)
         panel.orderOut(nil)
@@ -186,17 +208,21 @@ enum SiteCardPanel {
 /// goes a step further in, to what it means and the certificate behind it.
 struct SiteCard: View {
     let browser: Browser
+    @ObservedObject var prefs: Preferences
     @ObservedObject var tab: Tab
     let close: () -> Void
 
     /// One step in: the connection, said in full.
     @State private var deeper: Bool
+    @State private var showingPermissions = false
+    @ObservedObject private var notifications = SiteNotifications.shared
     /// Whether this Mac trusts the site's certificate. Unknown until it has
     /// been asked, off the main thread: asking can go to the network.
     @State private var certified: Bool?
 
     init(browser: Browser, tab: Tab, deeper: Bool = false, close: @escaping () -> Void) {
         self.browser = browser
+        self.prefs = browser.prefs
         self.tab = tab
         self.close = close
         _deeper = State(initialValue: deeper)
@@ -204,7 +230,9 @@ struct SiteCard: View {
 
     var body: some View {
         Group {
-            if deeper, let safety {
+            if showingPermissions {
+                permissions
+            } else if deeper, let safety {
                 security(safety)
             } else {
                 front
@@ -238,12 +266,79 @@ struct SiteCard: View {
             if let safety {
                 Row(safety.title, submenu: true) { deeper = true }
             }
-            Row("Copy Address", keys: "⇧⌘C") { after { browser.copyAddress() } }
+            Row("Copy Address", keys: ShortcutStore.shared.key(for: "tabs.copyAddress")?.display ?? "") { after { browser.copyAddress() } }
             Separator()
-            Row("Print…", keys: "⌘P") { after { browser.printPage() } }
+            Row("Print…", keys: ShortcutStore.shared.key(for: "file.print")?.display ?? "") { after { browser.printPage() } }
             zoom
+            blocker
+            if let url = tab.pageAddress, ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+                Row("Site Permissions", submenu: true) { showingPermissions = true }
+            }
             sound
             grounded
+            darken
+            if prefs.keepsSitesAwake, tab.awakeHost != nil {
+                HStack(spacing: 0) {
+                    Text("Keep This Site Awake").font(MenuMetrics.font)
+                    Spacer(minLength: 24)
+                    Switch(on: Binding(get: { browser.keepsAwake(tab) }, set: { browser.keepAwake($0, for: tab) }))
+                        .accessibilityRepresentation {
+                            Toggle("Keep This Site Awake", isOn: Binding(get: { browser.keepsAwake(tab) }, set: { browser.keepAwake($0, for: tab) }))
+                        }
+                        .focusable()
+                        .onKeyPress(.space) { browser.keepAwake(!browser.keepsAwake(tab), for: tab); return .handled }
+                }
+                .padding(.leading, MenuMetrics.text)
+                .padding(.trailing, MenuMetrics.trailing)
+                .frame(height: MenuMetrics.row)
+                .help(tab.shy ? "Only in this private tab, until it closes. Uses more memory." : "Prevents sleep and automatic closure, even when memory is low. You can still close the tab.")
+            }
+        }
+    }
+
+    @ViewBuilder private var permissions: some View {
+        if let url = tab.pageAddress, let scheme = url.scheme, let host = url.host() {
+            let origin = Browser.origin(scheme, host, url.port ?? 0)
+            VStack(alignment: .leading, spacing: 0) {
+                Header(title: origin)
+                if tab.shy {
+                    Text("Permissions aren't saved in a private tab.")
+                        .font(.system(size: 11)).foregroundStyle(Color(nsColor: .secondaryLabelColor))
+                        .padding(.horizontal, MenuMetrics.text).padding(.vertical, 8)
+                } else {
+                    ForEach([CaptureChoices.Kind.camera, .microphone, .location, .notifications]) { kind in
+                        HStack {
+                            Text(kind.title).font(MenuMetrics.font)
+                            Spacer(minLength: 24)
+                            Menu {
+                                Button("Ask") { browser.setSitePermission(nil, kind: kind, origin: origin) }
+                                Button("Allow") { browser.setSitePermission(true, kind: kind, origin: origin) }
+                                    .disabled(kind == .notifications && !prefs.siteNotifications)
+                                Button("Refuse") { browser.setSitePermission(false, kind: kind, origin: origin) }
+                            } label: {
+                                Text(CaptureChoices.choice(kind, origin: origin).title)
+                                    .font(MenuMetrics.font)
+                            }
+                            .accessibilityLabel("\(kind.title): \(CaptureChoices.choice(kind, origin: origin).title)")
+                            .menuStyle(.borderlessButton).fixedSize()
+                        }.padding(.horizontal, MenuMetrics.text).frame(height: MenuMetrics.row)
+                    }
+                    if !prefs.siteNotifications {
+                        Text("Notifications are off in Settings › Privacy.")
+                            .font(.system(size: 11)).foregroundStyle(Color(nsColor: .secondaryLabelColor))
+                            .frame(width: 230, alignment: .leading)
+                            .padding(.horizontal, MenuMetrics.text).padding(.vertical, 6)
+                    }
+                    if [CaptureChoices.Kind.camera, .microphone, .location, .notifications].contains(where: { CaptureChoices.choice($0, origin: origin) == .different }) {
+                        Text("Saved two ways for this site. Pick one to keep.")
+                            .font(.system(size: 11)).foregroundStyle(Color(nsColor: .secondaryLabelColor))
+                            .frame(width: 230, alignment: .leading)
+                            .padding(.horizontal, MenuMetrics.text).padding(.vertical, 6)
+                    }
+                }
+                Separator()
+                Row("Back") { showingPermissions = false }
+            }
         }
     }
 
@@ -255,6 +350,27 @@ struct SiteCard: View {
            let url = tab.pageAddress, ["http", "https"].contains(url.scheme?.lowercased()),
            Players.knows(url), let host = url.host() {
             Ground(host: host)
+        }
+    }
+
+    /// Whether Search darkens the site (see Dusk.swift), a switch like the
+    /// sound's. Only while dark pages are on and doing something: not
+    /// paused, and the frame dark. It takes effect on the page at once.
+    @ViewBuilder private var darken: some View {
+        if browser.canDusk(tab) {
+            Darken(on: Binding(get: { tab.dusked }, set: { browser.dusk($0, tab) }))
+        }
+    }
+
+    /// Whether the blocker works on this site (see Shield.pause), a switch
+    /// like the sound's. Only with the blocker on and nothing wrong with it,
+    /// and not in a private tab, which remembers nothing. The page reloads,
+    /// as the blocker is decided for a page as it starts (#861).
+    @ViewBuilder private var blocker: some View {
+        if !tab.shy, browser.prefs.shielded, Shield.shared.trouble == nil,
+           let url = tab.pageAddress, ["http", "https"].contains(url.scheme?.lowercased()),
+           let host = browser.curtain.host(of: url) {
+            Blocker(host: host) { tab.reload() }
         }
     }
 
@@ -332,6 +448,38 @@ struct SiteCard: View {
         }
     }
 
+    /// Its line: on is the blocker at work here.
+    private struct Blocker: View {
+        let host: String
+        let reload: () -> Void
+        @State private var on: Bool
+
+        init(host: String, reload: @escaping () -> Void) {
+            self.host = host
+            self.reload = reload
+            _on = State(initialValue: !Shield.shared.isPaused(on: host))
+        }
+
+        var body: some View {
+            HStack(spacing: 0) {
+                Text("Block Ads and Trackers")
+                    .font(MenuMetrics.font)
+                    .foregroundStyle(Color(nsColor: .labelColor))
+                    .fixedSize()
+                Spacer(minLength: 24)
+                Switch(on: $on)
+            }
+            .padding(.leading, MenuMetrics.text)
+            .padding(.trailing, MenuMetrics.trailing)
+            .frame(height: MenuMetrics.row)
+            .help("Turn off here if the site breaks; the page reloads")
+            .onChange(of: on) { _, value in
+                Shield.shared.pause(host, !value)
+                reload()
+            }
+        }
+    }
+
     /// Its line. Asked each time a video would float, so it holds at once,
     /// for the page already open too.
     private struct Ground: View {
@@ -356,6 +504,32 @@ struct SiteCard: View {
             .padding(.trailing, MenuMetrics.trailing)
             .frame(height: MenuMetrics.row)
             .onChange(of: on) { _, value in Grounded.set(value, for: host) }
+        }
+    }
+
+    private struct Darken: View {
+        @Binding var on: Bool
+
+        var body: some View {
+            HStack(spacing: 0) {
+                Text("Darken This Site")
+                    .font(MenuMetrics.font)
+                    .foregroundStyle(Color(nsColor: .labelColor))
+                    .fixedSize()
+                Spacer(minLength: 24)
+                // The key as it is now: Settings › Shortcuts can move it.
+                if let keys = ShortcutStore.shared.key(for: "view.dusk")?.display {
+                    Text(keys)
+                        .font(MenuMetrics.font)
+                        .foregroundStyle(Color(nsColor: .secondaryLabelColor))
+                        .fixedSize()
+                        .padding(.trailing, 8)
+                }
+                Switch(on: $on)
+            }
+            .padding(.leading, MenuMetrics.text)
+            .padding(.trailing, MenuMetrics.trailing)
+            .frame(height: MenuMetrics.row)
         }
     }
 

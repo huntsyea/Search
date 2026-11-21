@@ -47,6 +47,9 @@ struct HistoryPanel: View {
     /// The list as drawn: each day's name, then its pages. Worked out when
     /// the history or the search changes, not each time the panel is drawn.
     @State private var lines: [Listed] = []
+    /// Which history Clear takes: nil for every space's, as Safari's All
+    /// Profiles; shown only when a signed-out space keeps one of its own.
+    @State private var clearsIn: UUID?
     private var clearing: Bool { browser.recallMode == .clearing }
 
     var body: some View {
@@ -74,8 +77,9 @@ struct HistoryPanel: View {
                                         Row(
                                             trace: trace,
                                             go: {
-                                                browser.recalling = false
-                                                browser.active?.go(to: trace.url)
+                                                // In this tab, as Chrome's
+                                                // history does: Back returns here.
+                                                (browser.pageTab(.history) ?? browser.active)?.go(to: trace.url)
                                             },
                                             forget: {
                                                 browser.history.forget(trace.key)
@@ -101,7 +105,7 @@ struct HistoryPanel: View {
                         }
                         .padding(.bottom, 2)
                     }
-                    .frame(maxHeight: 420)
+                    .listHeight(420)
                 }
             }
         } foot: {
@@ -123,6 +127,8 @@ struct HistoryPanel: View {
             refresh()
         }
         .onChange(of: browser.recallHunt) { _, _ in refresh() }
+        // Another space may keep a history of its own (Spaces.history).
+        .onChange(of: browser.spaceID) { _, _ in refresh() }
     }
 
     /// Three separate things, worded so nobody has to guess which one signs
@@ -130,9 +136,20 @@ struct HistoryPanel: View {
     private var sweeps: some View {
         VStack(alignment: .leading, spacing: 10) {
             Card {
-                Line("History", "Everywhere you have been") {
+                Line("History", historyDetail) {
+                    let scopes = browser.historyScopes
+                    if !scopes.isEmpty {
+                        Picker("", selection: $clearsIn) {
+                            Text("All Spaces").tag(UUID?.none)
+                            ForEach(scopes, id: \.space) { Text($0.name).tag(UUID?.some($0.space)) }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .fixedSize()
+                    }
                     Pill("Clear") {
-                        browser.clearHistory()
+                        browser.clearHistory(in: scopes.contains { $0.space == clearsIn } ? clearsIn : nil)
+                        clearsIn = nil
                         refresh()
                         withAnimation(Motion.settle) { browser.recallMode = .history }
                     }
@@ -152,6 +169,13 @@ struct HistoryPanel: View {
             }
         }
         .transition(.opacity)
+    }
+
+    private var historyDetail: String {
+        guard let clearsIn, let scope = browser.historyScopes.first(where: { $0.space == clearsIn }) else {
+            return "Everywhere you have been"
+        }
+        return "Where you have been in \(scope.name)"
     }
 
     private func refresh() {
@@ -211,7 +235,7 @@ struct HistoryPanel: View {
 
         var body: some View {
             HStack(spacing: 12) {
-                Mark(icon: Favicons.shared.cached(Favicons.site(trace.url) ?? ""),
+                Mark(icon: Favicons.shared.cached(for: trace.url),
                      letter: trace.address.first.map { String($0).uppercased() } ?? "•", size: 16)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(trace.title.isEmpty ? Address.withoutWWW(trace.address) : trace.title)
@@ -249,59 +273,58 @@ struct DownloadsPanel: View {
     @ObservedObject var browser: Browser
     @ObservedObject var loot: Loot
     @ObservedObject var fetches: Fetches
+    /// Under the downloads button or in the side panel (Settings ›
+    /// Downloads › Open Downloads): the same list in a narrower place, with
+    /// its own title line and cross instead of the plate's.
+    let compact: Bool
+    let close: (() -> Void)?
 
-    init(browser: Browser, loot: Loot) {
+    init(browser: Browser, loot: Loot, compact: Bool = false, close: (() -> Void)? = nil) {
         self.browser = browser
         self.loot = loot
         self.fetches = browser.fetches
+        self.compact = compact
+        self.close = close
     }
 
     var body: some View {
-        Plate("Downloads", width: 560, close: { browser.hoarding = false }) {
-            if fetches.entries.isEmpty && loot.kept.isEmpty {
-                Card { Nothing("Nothing downloaded yet.") }
-            } else {
-                ScrollView(showsIndicators: false) {
-                    LazyVStack(alignment: .leading, spacing: 10) {
-                        if !fetches.entries.isEmpty {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Caption("Current downloads")
-                                Card {
-                                    ForEach(Array(fetches.entries.enumerated()), id: \.element.id) { index, entry in
-                                        if index > 0 { Rule() }
-                                        FetchRow(
-                                            entry: entry,
-                                            pause: { browser.pauseDownload(entry) },
-                                            resume: { browser.resumeDownload(entry) },
-                                            retry: { browser.retryDownload(entry) },
-                                            cancel: { browser.cancelDownload(entry) }
-                                        )
-                                    }
-                                }
-                            }
-                        }
+        if compact { small } else { plate }
+    }
 
-                        if !loot.kept.isEmpty {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Caption("Completed")
-                                Card {
-                                    ForEach(Array(loot.kept.enumerated()), id: \.element.id) { index, keep in
-                                        if index > 0 { Rule() }
-                                        KeptRow(
-                                            keep: keep,
-                                            open: { loot.open(keep) },
-                                            reveal: { loot.reveal(keep) },
-                                            forget: { loot.forget(keep) }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    .padding(.bottom, 2)
+    private var small: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Text("Downloads")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(Palette.ink)
+                Spacer(minLength: 0)
+                Door(icon: "folder", help: "Open the Downloads Folder") {
+                    NSWorkspace.shared.open(browser.downloadsFolder)
                 }
-                .frame(maxHeight: 420)
+                if let close { Door(icon: "xmark", help: "Close", act: close) }
             }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            Rectangle().fill(Palette.hairline).frame(height: 1)
+            list
+                .padding(12)
+            if !loot.kept.isEmpty {
+                Spacer(minLength: 0)
+                Rectangle().fill(Palette.hairline).frame(height: 1)
+                HStack {
+                    Spacer()
+                    Pill("Clear list") { loot.forgetAll() }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+            }
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    private var plate: some View {
+        Plate("Downloads", width: 560, close: close ?? { browser.hoarding = false }) {
+            list
         } foot: {
             HStack {
                 Text(loot.kept.isEmpty ? "Files land in \(browser.downloadsFolder.lastPathComponent)"
@@ -311,6 +334,101 @@ struct DownloadsPanel: View {
                 Spacer()
                 if !loot.kept.isEmpty {
                     Pill("Clear list") { loot.forgetAll() }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var list: some View {
+        if fetches.entries.isEmpty && loot.kept.isEmpty {
+            Card { Nothing("Nothing downloaded yet.") }
+        } else {
+            FadingScroll {
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    if !fetches.entries.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Caption("Current downloads")
+                            Card {
+                                ForEach(Array(fetches.entries.enumerated()), id: \.element.id) { index, entry in
+                                    if index > 0 { Rule() }
+                                    FetchRow(
+                                        entry: entry,
+                                        pause: { browser.pauseDownload(entry) },
+                                        resume: { browser.resumeDownload(entry) },
+                                        retry: { browser.retryDownload(entry) },
+                                        cancel: { browser.cancelDownload(entry) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if !loot.kept.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Caption("Completed")
+                            Card {
+                                ForEach(Array(loot.kept.enumerated()), id: \.element.id) { index, keep in
+                                    if index > 0 { Rule() }
+                                    KeptRow(
+                                        keep: keep,
+                                        open: { loot.open(keep) },
+                                        reveal: { loot.reveal(keep) },
+                                        forget: { loot.forget(keep) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(.bottom, 2)
+            }
+            // Hairlines from edge to edge, as Settings' are: the cards hold
+            // icons, not text, at the inset a rule would start from.
+            .environment(\.ruleInset, 0)
+            .listHeight(420)
+        }
+    }
+
+    /// The list's scroll, fading out at its foot while more lies below
+    /// rather than cutting a line in half; less as the end comes up, and
+    /// not at all once it is in view. A mask, so it is the same in light
+    /// and dark and over whatever the list is drawn on.
+    private struct FadingScroll<Content: View>: View {
+        @ViewBuilder let content: () -> Content
+        /// Where the list ends, and how tall the scroll is: the end lies
+        /// below the foot by the difference.
+        @State private var end: CGFloat = 0
+        @State private var height: CGFloat = 0
+        private let fade: CGFloat = 24
+        private static var space: String { "downloads.list" }
+
+        var body: some View {
+            ScrollView(showsIndicators: false) {
+                content()
+                    // Read where it is rather than sent up as a preference:
+                    // one from inside the scroll never came out of it here.
+                    .background(GeometryReader { list in
+                        let bottom = list.frame(in: .named(Self.space)).maxY
+                        Color.clear
+                            .onAppear { end = bottom }
+                            .onChange(of: bottom) { _, new in end = new }
+                    })
+            }
+            .coordinateSpace(name: Self.space)
+            // Measured beside the scroll, not around it, so it sizes itself
+            // as it always has.
+            .background(GeometryReader { view in
+                Color.clear
+                    .onAppear { height = view.size.height }
+                    .onChange(of: view.size.height) { _, new in height = new }
+            })
+            .mask {
+                VStack(spacing: 0) {
+                    Rectangle()
+                    LinearGradient(colors: [.black, .black.opacity(1 - min(1, max(0, end - height) / fade))],
+                                   startPoint: .top, endPoint: .bottom)
+                        .frame(height: fade)
                 }
             }
         }
@@ -333,7 +451,7 @@ struct DownloadsPanel: View {
         private var stateLabel: String {
             switch entry.state {
             case .downloading: return "Downloading"
-            case .pausing: return "Pausing…"
+            case .pausing: return entry.stopping
             case .paused: return "Paused"
             case .resuming: return "Resuming…"
             case .failed: return "Failed"
@@ -393,6 +511,8 @@ struct DownloadsPanel: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
+            .contentShape(Rectangle())
+            .contextMenu { if let address = entry.address { CopyAddress(address: address) } }
         }
 
         @ViewBuilder
@@ -405,7 +525,7 @@ struct DownloadsPanel: View {
                 }
             case .pausing:
                 HStack(spacing: 4) {
-                    Quick("Pausing…", act: {})
+                    Quick(entry.stopping, act: {})
                         .disabled(true)
                     Quick("Cancel", act: cancel)
                 }
@@ -473,9 +593,22 @@ struct DownloadsPanel: View {
             .padding(.vertical, 9)
             .background(hovering ? Palette.hover : .clear)
             .contentShape(Rectangle())
+            .contextMenu { if let address = keep.address { CopyAddress(address: address) } }
             .onTapGesture { if keep.stillThere { open() } }
             .onHover { hovering = $0 }
             .animation(Motion.quick, value: hovering)
+        }
+    }
+
+    /// A row's right-click, for handing the download to another app.
+    private struct CopyAddress: View {
+        let address: String
+
+        var body: some View {
+            Button("Copy Address") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(address, forType: .string)
+            }
         }
     }
 }

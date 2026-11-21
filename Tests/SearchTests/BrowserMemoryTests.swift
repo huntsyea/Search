@@ -105,11 +105,11 @@ final class BrowserMemoryTests: XCTestCase {
         let server = try LocalDownloadServer(size: 2_000_000)
         let session = URLSession(configuration: .ephemeral)
         defer { session.invalidateAndCancel(); server.stop() }
-        let small = await Favicons.readIcon(server.url("/page"), session: session)
-        XCTAssertNotNil(small)
+        let small = try await Favicons.readIcon(server.url("/page"), session: session)
+        XCTAssertFalse(small.0.isEmpty)
         for path in ["/range.bin", "/no-length.bin"] {
-            let result = await Favicons.readIcon(server.url(path), session: session)
-            XCTAssertNil(result, path)
+            let result = try await Favicons.readIcon(server.url(path), session: session)
+            XCTAssertTrue(result.0.isEmpty, path)
         }
     }
 

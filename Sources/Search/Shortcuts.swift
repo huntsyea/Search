@@ -34,7 +34,8 @@ struct KeyCombo: Codable, Hashable {
     init?(event: NSEvent) {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         let named = KeyCombo.names[event.keyCode] ?? ContentView.digits[event.keyCode].map(String.init)
-        guard let key = named ?? event.characters(byApplyingModifiers: [])?.lowercased(), !key.isEmpty else { return nil }
+        let key = named ?? event.shortcutKey
+        guard !key.isEmpty else { return nil }
         self.init(key, command: flags.contains(.command), shift: flags.contains(.shift),
                   option: flags.contains(.option), control: flags.contains(.control))
     }
@@ -57,10 +58,31 @@ struct KeyCombo: Codable, Hashable {
             + (KeyCombo.symbols[key] ?? key.uppercased())
     }
 
+    /// `combo` pressed against the switcher's `key`: nil when it isn't that
+    /// key, true when it is with ⇧ added (back through the switcher).
+    static func recentSwitch(_ combo: KeyCombo, key: KeyCombo?) -> Bool? {
+        guard let key else { return nil }
+        if combo == key { return false }
+        var unshifted = combo
+        unshifted.shift = false
+        return combo.shift && !key.shift && unshifted == key ? true : nil
+    }
+
     private var isFunctionKey: Bool { key.count > 1 && key.hasPrefix("f") && Int(key.dropFirst()) != nil }
 
     /// A key alone, or with only ⇧, is typing — never a shortcut.
     var isUsable: Bool { command || option || control || isFunctionKey }
+
+    /// A key the text system uses to move or select, so a command bound to
+    /// it stands aside while the caret is in a field. ⌘ and an arrow is the
+    /// line or the document; ⌥ and an arrow is a word or a paragraph; ⇧
+    /// selects. A letter shortcut is not one of these: ⌘T and ⌘W stay the
+    /// browser's while you type.
+    var movesCaret: Bool {
+        let arrow = key == "left" || key == "right" || key == "up" || key == "down"
+        guard arrow, !control else { return false }
+        return (command && !option) || (option && !command)
+    }
 
     var swiftUI: KeyboardShortcut? {
         let equivalent: KeyEquivalent
@@ -90,8 +112,10 @@ struct KeyCombo: Codable, Hashable {
     }
 
     /// macOS's own, the ones every text field relies on, and the ones Search
-    /// keeps for itself: ⌘1–⌘9 for tabs, ⌃1–⌃9 for spaces, Tab and Escape
-    /// with anything. Not ours to give, and so never taken from the Mac.
+    /// keeps for itself: ⌘1–⌘9 for tabs, Tab alone, with ⇧ or with ⌘, and
+    /// Escape with anything. Not ours to give, and so never taken from the
+    /// Mac. Tab with ⌃ or ⌥ is a key like another: ⌃Tab is the recent-tabs
+    /// switcher's until it is given to something else, as in Arc.
     static func isReserved(_ combo: KeyCombo) -> Bool {
         let system: Set<KeyCombo> = [
             KeyCombo("q"), KeyCombo("q", option: true), KeyCombo("q", control: true),
@@ -102,9 +126,40 @@ struct KeyCombo: Codable, Hashable {
             KeyCombo("space"), KeyCombo("space", command: false, control: true),
             KeyCombo("space", option: true), KeyCombo("space", command: false, option: true, control: true),
         ]
-        if system.contains(combo) || combo.key == "tab" || combo.key == "escape" { return true }
-        let digit = combo.key.count == 1 && ("1"..."9").contains(combo.key)
-        return digit && !combo.option && !combo.shift && (combo.command != combo.control)
+        if system.contains(combo) || combo.key == "escape" { return true }
+        if combo.key == "tab", combo.command || !(combo.control || combo.option) { return true }
+        return combo.isTabNumber
+    }
+
+    /// ⌘1–⌘9 switch spaces and ⌃1–⌃9 pick tabs, the two swapped as in Arc
+    /// (Settings › Spaces & Pins). Only while spaces are on: without them
+    /// ⌘1–⌘9 are the tabs', as always. Read from the settings each time, so
+    /// the switch, the bench and `defaults write` all count at once.
+    static var spacesOnCommand: Bool {
+        Store.settings.bool(forKey: "spaces") && Store.settings.bool(forKey: Preferences.spacesOnCommandKey)
+    }
+
+    /// What is held with the top row to pick a tab: ⌘, or ⌃ with spaces on ⌘.
+    static var tabNumberModifier: NSEvent.ModifierFlags { spacesOnCommand ? .control : .command }
+
+    /// Whether the tabs' numbers should show: their modifier held, alone
+    /// or with others, as ⌘ always was.
+    static func holdsTabNumbers(_ flags: NSEvent.ModifierFlags) -> Bool {
+        flags.contains(tabNumberModifier)
+    }
+
+    /// The tab numbers as menus write them: "⌘1–⌘9", or "⌃1–⌃9".
+    static var tabNumbers: String { spacesOnCommand ? "⌃1–⌃9" : "⌘1–⌘9" }
+
+    /// The key that picks the Nth tab: ⌘N, or ⌃N with spaces on ⌘.
+    static func tabNumber(_ number: Int) -> KeyCombo {
+        KeyCombo(String(number), command: !spacesOnCommand, control: spacesOnCommand)
+    }
+
+    /// One of the keys that pick a tab by its place, kept for that.
+    var isTabNumber: Bool {
+        guard key.count == 1, ("1"..."9").contains(key), !option, !shift else { return false }
+        return self == KeyCombo.tabNumber(Int(key)!)
     }
 
     /// Keys an extension never has, wherever Search's own commands are:
@@ -119,21 +174,31 @@ struct KeyCombo: Codable, Hashable {
 /// A menu command, and the key it has unless you give it another.
 struct Command: Identifiable {
     enum Section: String, CaseIterable {
-        case app = "Search", file = "File", edit = "Edit", view = "View", tabs = "Tabs", bookmarks = "Bookmarks", history = "History"
+        case app = "Search", file = "File", edit = "Edit", view = "View", tabs = "Tabs", spaces = "Spaces", bookmarks = "Bookmarks", history = "History"
     }
 
     let id: String
     let title: String
     let section: Section
-    let defaultKey: KeyCombo?
+    /// The key as the menus first had it, before ⌘1–⌘9 went to the spaces.
+    let baseKey: KeyCombo?
     let run: @MainActor (Browser) -> Void
 
     init(_ id: String, _ title: String, _ section: Section, _ key: KeyCombo?, _ run: @escaping @MainActor (Browser) -> Void) {
         self.id = id
         self.title = title
         self.section = section
-        self.defaultKey = key
+        self.baseKey = key
         self.run = run
+    }
+
+    /// Its key unless you give it another: a space's ⌃N is ⌘N while
+    /// ⌘1–⌘9 switch spaces (KeyCombo.spacesOnCommand).
+    var defaultKey: KeyCombo? {
+        guard section == .spaces, KeyCombo.spacesOnCommand, var key = baseKey, key.control else { return baseKey }
+        key.control = false
+        key.command = true
+        return key
     }
 
     static func named(_ id: String) -> Command? { byID[id] }
@@ -141,35 +206,53 @@ struct Command: Identifiable {
 
     /// The same commands, keys and order as the menus (see App.swift).
     static let all: [Command] = [
-        Command("app.settings", "Settings…", .app, KeyCombo(",")) { $0.tuning.toggle() },
+        Command("app.settings", "Settings…", .app, KeyCombo(",")) { $0.tuning = true },
         Command("app.welcome", "Welcome…", .app, nil) { $0.welcoming = true },
         Command("app.passwords", "Passwords…", .app, KeyCombo("l", option: true)) { $0.managing = true },
 
         Command("file.newWindow", "New Window", .file, KeyCombo("n")) { _ in Browsers.newWindow() },
-        Command("file.newTab", "New Tab", .file, KeyCombo("t")) { $0.newTab() },
+        Command("file.newTab", "New Tab", .file, KeyCombo("t")) { $0.launch() },
         Command("file.newPrivateTab", "New Private Tab", .file, KeyCombo("n", shift: true)) { $0.newShyTab() },
         Command("file.reopen", "Reopen Closed Tab", .file, KeyCombo("t", shift: true)) { $0.reopen() },
         Command("file.openAddress", "Open Address…", .file, KeyCombo("l")) { $0.edit() },
         Command("file.closeTab", "Close Tab", .file, KeyCombo("w")) { $0.closeFront() },
+        Command("file.closeWindow", "Close Window", .file, KeyCombo("w", shift: true)) { $0.closeWindow() },
         Command("file.import", "Bring Things Over…", .file, nil) { $0.bringingIn = "" },
         Command("file.share", "Share…", .file, nil) { $0.share() },
+        Command("file.savePage", "Save Page As…", .file, nil) { $0.savePage() },
+        Command("file.exportPDF", "Export as PDF…", .file, nil) { $0.exportPDF() },
         Command("file.print", "Print…", .file, KeyCombo("p")) { $0.printPage() },
+        // A coding agent connected (AgentControl): Stop from the keyboard.
+        Command("file.stopAgent", "Stop Agent", .file, KeyCombo(".", option: true, control: true)) { _ in
+            AgentControl.shared.stopSession()
+        },
 
         Command("edit.find", "Find on Page…", .edit, KeyCombo("f")) { $0.openFind() },
         Command("edit.findNext", "Find Next", .edit, KeyCombo("g")) { $0.look(forward: true) },
         Command("edit.findPrevious", "Find Previous", .edit, KeyCombo("g", shift: true)) { $0.look(forward: false) },
+        Command("edit.copyCleanLink", "Copy Clean Link", .edit, KeyCombo("c", shift: true, option: true)) { $0.copyCleanLink() },
 
         Command("view.sidebar", "Show Tabs in Sidebar", .view, KeyCombo("s", shift: true)) { $0.toggleSidebar() },
         Command("view.fold", "Hide Sidebar or Tab Bar", .view, KeyCombo("s")) { $0.toggleFold() },
-        Command("view.utility", "Show Sidebar Panel", .view, KeyCombo("b", option: true)) { $0.toggleUtility() },
+        // Every tab group of the space at once, as Arc's folders (⌥⌘[ and ⌥⌘],
+        // beside ⌘[ and ⌘], which go back and forward).
+        Command("view.foldGroups", "Fold All Groups", .view, KeyCombo("[", option: true)) { $0.foldAllGroups(true) },
+        Command("view.unfoldGroups", "Unfold All Groups", .view, KeyCombo("]", option: true)) { $0.foldAllGroups(false) },
         Command("view.reload", "Reload Page", .view, KeyCombo("r")) { $0.reload() },
         Command("view.reloadOrigin", "Reload Page From Origin", .view, KeyCombo("r", option: true)) { $0.reload(fromOrigin: true) },
         Command("view.reader", "Reading Mode", .view, KeyCombo("r", shift: true)) { $0.toggleReader() },
         Command("view.float", "Float Video", .view, KeyCombo("p", shift: true)) { $0.toggleFloat() },
+        Command("view.sitePanel", "Show Side Panel", .view, nil) { $0.toggleSitePanel() },
+        Command("view.dusk", "Darken This Site", .view, KeyCombo("d", shift: true)) { $0.toggleDusk() },
+        Command("view.duskPause", "Pause Darkening", .view, KeyCombo("d", shift: true, option: true)) { $0.pauseDusk() },
         Command("view.summarize", "Summarize Page", .view, nil) { $0.summarizePage() },
         Command("view.ask", "Ask About This Page…", .view, nil) { $0.askAboutPage() },
+        // No key until you give one: Arc's ⇧⌘2 is a shifted digit, which
+        // the menus read as a different character on many keyboards.
+        Command("view.capture", "Capture…", .view, nil) { $0.toggleSnap() },
         Command("view.hide", "Hide Elements…", .view, KeyCombo("h", shift: true)) { $0.toggleHiding() },
         Command("view.hidden", "Hidden on This Site…", .view, KeyCombo("u", shift: true)) { $0.reviewing.toggle() },
+        Command("view.style", "Edit Site Style…", .view, nil) { $0.editSiteStyle() },
         Command("view.zoomIn", "Zoom In", .view, KeyCombo("+")) { $0.zoom(by: 1.1) },
         Command("view.zoomOut", "Zoom Out", .view, KeyCombo("-")) { $0.zoom(by: 1 / 1.1) },
         Command("view.actualSize", "Actual Size", .view, KeyCombo("0")) { $0.resetZoom() },
@@ -180,15 +263,22 @@ struct Command: Identifiable {
         Command("tabs.back", "Back", .tabs, KeyCombo("[")) { $0.back() },
         Command("tabs.forward", "Forward", .tabs, KeyCombo("]")) { $0.forward() },
         Command("tabs.next", "Next Tab", .tabs, KeyCombo("]", shift: true)) { $0.step(1) },
+        // ⌃Tab's switcher, most recently used first, on a key of your own
+        // (Arc lets you move it). Held, its ⌃, ⌥ or ⌘ keeps the switcher up;
+        // with ⇧ too it walks back. No menu line: the key is read before the
+        // menus (see ContentView.take and ShortcutStore.recentSwitch).
+        Command(Command.recentTabs, "Switch to Recent Tab", .tabs, KeyCombo("tab", command: false, control: true)) {
+            $0.switchTabs(backwards: false)
+        },
         Command("tabs.previous", "Previous Tab", .tabs, KeyCombo("[", shift: true)) { $0.step(-1) },
         Command("tabs.search", "Search Tabs…", .tabs, KeyCombo("k")) { browser in
-            if browser.editing, !browser.offers.isEmpty { browser.stepSummon() } else { browser.summon() }
+            browser.searchTabsKey()
         },
         // ⌥⌘N, Chrome's on the Mac: ⌃⌘S is the Mac's own Show Sidebar, and
         // sits beside ⌘S, which folds the tabs away.
         Command("tabs.split", "Split Current Page", .tabs, KeyCombo("n", option: true)) { browser in
             guard browser.prefs.splitView else { return }
-            browser.startSplit()
+            browser.splitKey()
         },
         Command("tabs.focusLeftPane", "Focus Left Page", .tabs, KeyCombo("left", control: true)) { browser in
             guard browser.prefs.splitView else { return }
@@ -210,6 +300,17 @@ struct Command: Identifiable {
             guard browser.prefs.splitView, let tab = browser.active else { return }
             browser.detachSplit(tab)
         },
+        // No key until you give one: either unpins a pinned tab, as ⌥⌘N
+        // takes away the split it made. With the rows off every pin is a
+        // square, and so is the row's.
+        Command("tabs.pin", "Pin Tab", .tabs, nil) { browser in
+            guard let tab = browser.active else { return }
+            if tab.pin != nil { browser.unpin(tab) } else if tab.isWeb { browser.pin(tab) }
+        },
+        Command("tabs.pinRow", "Pin Tab as Row", .tabs, nil) { browser in
+            guard let tab = browser.active else { return }
+            if tab.pin != nil { browser.unpin(tab) } else if tab.isWeb { browser.pin(tab, listed: browser.prefs.showsPinRows) }
+        },
         Command("tabs.rename", "Rename Tab", .tabs, nil) { browser in
             if let tab = browser.active { browser.beginTabRename(tab) }
         },
@@ -228,11 +329,17 @@ struct Command: Identifiable {
             withAnimation(Motion.glide) { browser.prefs.bookmarksBar.toggle() }
         },
 
-        Command("history.show", "Show History…", .history, KeyCombo("y")) { $0.recalling.toggle() },
-        Command("history.downloads", "Downloads…", .history, KeyCombo("j", shift: true)) { $0.hoarding.toggle() },
-        Command("history.clearData", "Clear Browsing Data…", .history, KeyCombo("delete", shift: true)) { $0.recallMode = .clearing },
+        Command("history.show", "Show History…", .history, KeyCombo("y")) { $0.recalling = true },
+        Command("history.downloads", "Downloads…", .history, KeyCombo("j", shift: true)) { $0.showDownloads() },
+        Command("history.archive", "Archived Tabs…", .history, nil) { $0.archiving = true },
+        Command("history.clearData", "Clear Browsing Data…", .history, KeyCombo("delete", shift: true)) { $0.clearBrowsingData() },
         Command("history.clear", "Clear History", .history, nil) { $0.clearHistory() },
-    ]
+    ] + (1...9).map { number in
+        Command("spaces.\(number)", "Space \(number)", .spaces,
+                KeyCombo(String(number), command: false, control: true)) { browser in
+            browser.switchSpace(index: number - 1)
+        }
+    }
 }
 
 /// What you've changed, on top of the defaults: a new key, or none. One for
@@ -251,7 +358,7 @@ final class ShortcutStore: ObservableObject {
     /// (see `adopt`), by its id here: "ext:" + extension + ":" + command.
     private var manifest: [String: Override] = [:]
 
-    private init() {
+    init() {
         // Read with the same rules the Settings box keeps: a key that isn't
         // ours to give stays the Mac's, whatever the file says.
         let saved = Store.settings.data(forKey: "shortcuts")
@@ -275,11 +382,65 @@ final class ShortcutStore: ObservableObject {
     }
 
     func isChanged(_ id: String) -> Bool { changed[id] != nil }
+
+    /// Words that name a key, with each key moved in Settings › Shortcuts
+    /// said as it is now: "⌘S keeps the tabs out" once the fold is on ⌥⌘S.
+    /// Whole keys only, so ⇧⌘S is never read as ⌘S; a key taken away
+    /// altogether is left as written.
+    func relabel(_ text: String) -> String {
+        let swapped = KeyCombo.spacesOnCommand
+        guard !changed.isEmpty || swapped, text.contains(where: { "⌃⌥⇧⌘".contains($0) }) else { return text }
+        var moved: [String: String] = [:]
+        // As written, a space is on ⌃N and a tab on ⌘N; with the two
+        // swapped, each says where it is now.
+        for command in Command.all where changed[command.id] != nil || (swapped && command.section == .spaces) {
+            guard let was = command.baseKey?.display, let now = key(for: command.id)?.display, now != was else { continue }
+            moved[was] = now
+        }
+        if swapped {
+            for number in 1...9 { moved[KeyCombo(String(number)).display] = KeyCombo.tabNumber(number).display }
+        }
+        guard !moved.isEmpty else { return text }
+        let whole = NSRange(text.startIndex..., in: text)
+        var out = text
+        for match in ShortcutStore.keyWords.matches(in: text, range: whole).reversed() {
+            guard let range = Range(match.range, in: text), let now = moved[String(text[range])] else { continue }
+            out.replaceSubrange(range, with: now)
+        }
+        return out
+    }
+
+    /// A key as menus write it: its modifiers, then the key (see KeyCombo.display).
+    private static let keyWords = try! NSRegularExpression(pattern: "[⌃⌥⇧⌘]+(?:Space|[^\\s⌃⌥⇧⌘])")
+
+    /// A press of the recent-tabs switcher's key, and whether it walks back:
+    /// its key as set, or the same with ⇧ added. Nil for any other key.
+    func recentSwitch(_ event: NSEvent) -> Bool? {
+        guard event.type == .keyDown, let combo = KeyCombo(event: event) else { return nil }
+        return KeyCombo.recentSwitch(combo, key: key(for: Command.recentTabs))
+    }
+
+    /// The modifiers its key is held with — ⌃ for ⌃Tab — which keep the
+    /// switcher up until one is let go of.
+    var recentHold: NSEvent.ModifierFlags {
+        key(for: Command.recentTabs)?.flags.intersection([.command, .option, .control]) ?? .control
+    }
+
+    /// Whether the switcher's modifiers are all still down.
+    func recentHeld(_ flags: NSEvent.ModifierFlags) -> Bool {
+        flags.intersection(.deviceIndependentFlagsMask).isSuperset(of: recentHold)
+    }
+
+    /// Exactly the switcher's modifiers held, ⇧ aside: the arrows and the
+    /// card keys move through it then.
+    func recentOnly(_ flags: NSEvent.ModifierFlags) -> Bool {
+        flags.intersection([.command, .option, .control]) == recentHold
+    }
     var anyChanged: Bool { !changed.isEmpty }
 
-    /// A command you gave `combo`, for the key monitor to run.
-    func changedCommand(on combo: KeyCombo) -> Command? {
-        Command.all.first { changed[$0.id] != nil && key(for: $0.id) == combo }
+    /// Changed commands, and Space keys which have no menu to handle their defaults.
+    func customCommand(on combo: KeyCombo) -> Command? {
+        Command.all.first { (changed[$0.id] != nil || $0.section == .spaces) && key(for: $0.id) == combo }
     }
 
     /// A key an extension may not have: one of the Mac's, or one of
@@ -320,9 +481,8 @@ final class ShortcutStore: ObservableObject {
     func clear(_ id: String) { set(nil, for: id) }
 
     func reset(_ id: String) {
-        changed[id] = nil
-        save()
-        applyExtensions()
+        if let key = defaultKey(for: id) { assign(key, to: id) }
+        else { set(nil, for: id) }
     }
 
     func resetAll() {
@@ -429,10 +589,22 @@ extension View {
 }
 
 extension Command {
+    /// The recent-tabs switcher's id (⌃Tab unless changed).
+    static let recentTabs = "tabs.recent"
+
     /// Split View's commands: with it off, not listed, and their keys go on
     /// to the page.
     static let split: Set<String> = ["tabs.split", "tabs.focusLeftPane", "tabs.focusRightPane", "tabs.focusOtherPane",
                                      "tabs.swapSplit", "tabs.separateSplit"]
     /// The AI add-on's: with it off, not listed.
     static let ai: Set<String> = ["view.summarize", "view.ask"]
+    /// Dark pages': with them off, not listed, and their keys go on to the page.
+    static let dusk: Set<String> = ["view.dusk", "view.duskPause"]
+    /// The archive's: with tabs never closing by themselves, not listed.
+    static let archive: Set<String> = ["history.archive"]
+    /// Capture…: with Capture pages off, not listed, and its key goes on to the page.
+    static let capture: Set<String> = ["view.capture"]
+    /// Edit Site Style…: with Your own style for a site off, not listed,
+    /// and its key goes on to the page.
+    static let styles: Set<String> = ["view.style"]
 }

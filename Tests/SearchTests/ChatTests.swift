@@ -199,11 +199,11 @@ final class ChatTests: XCTestCase {
         let tab = openedTab(browser, notIn: before)
         XCTAssertNotNil(tab)
         XCTAssertEqual(tab?.pageAddress?.absoluteString, "data:text/html,one")
-        XCTAssertEqual(tab?.agent, true)
+        XCTAssertEqual(tab?.chatWorking, true)
         XCTAssertTrue(chat.acting)
 
         script.emit(["type": "agent_settled"])
-        XCTAssertEqual(tab?.agent, false)
+        XCTAssertEqual(tab?.chatWorking, false)
         XCTAssertFalse(chat.acting)
         XCTAssertFalse(chat.busy)
 
@@ -715,7 +715,7 @@ final class ChatTests: XCTestCase {
         guard let tab = openedTab(browser, notIn: before) else {
             return XCTFail("no tab was opened")
         }
-        XCTAssertEqual(tab.agent, true)
+        XCTAssertEqual(tab.chatWorking, true)
 
         let second = script.call("browser_open", ["url": "data:text/html,two"])
         await until { chat.asking.count == 1 }
@@ -730,7 +730,7 @@ final class ChatTests: XCTestCase {
         XCTAssertFalse(chat.acting)
         XCTAssertFalse(chat.paused)
         XCTAssertTrue(chat.asking.isEmpty)
-        XCTAssertEqual(tab.agent, false)
+        XCTAssertEqual(tab.chatWorking, false)
         guard let refused = await reply(second) else { return }
         XCTAssertEqual(refused["isError"] as? Bool, true)
         XCTAssertTrue(replyText(refused).hasPrefix("The person didn't allow that"))

@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 import XCTest
+import WebKit
 @testable import Search
 
 /// The test world a run of the tests lives in: one per test process,
@@ -67,6 +68,20 @@ enum TestWorld {
         erase(world)
         if Store.folder.lastPathComponent == "Search (\(world))" {
             remove(Store.folder)
+        }
+    }
+
+    /// A fixture that loads HTML into an existing tab must wait for the
+    /// initial navigation that Shield releases after its rules are ready.
+    @MainActor
+    static func waitForBlankPage(_ web: WKWebView) async throws {
+        let clock = ContinuousClock()
+        let deadline = clock.now + .seconds(10)
+        while web.url?.absoluteString != "about:blank" || web.isLoading {
+            guard clock.now < deadline else {
+                throw NSError(domain: "TestWorld", code: 1, userInfo: [NSLocalizedDescriptionKey: "The initial blank page did not load"])
+            }
+            try await Task.sleep(for: .milliseconds(20))
         }
     }
 

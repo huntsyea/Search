@@ -598,8 +598,11 @@ final class ACPChatTests: XCTestCase {
         let browser = Browser(record: WindowRecord())
         browsers.append(browser)
         let alpha = browser.open(URL(string: "data:text/html,%3Ctitle%3EALPHA%3C/title%3Eone")!, foreground: true, from: nil)
+        alpha.web.frame = NSRect(x: 0, y: 0, width: 600, height: 400)
+        await until(10) { alpha.title == "ALPHA" && !alpha.loading }
         let beta = browser.open(URL(string: "data:text/html,%3Ctitle%3EBETA%3C/title%3Etwo")!, foreground: true, from: alpha)
-        await until(10) { alpha.built != nil && beta.built != nil && alpha.pageAddress != nil && beta.pageAddress != nil }
+        beta.web.frame = alpha.web.frame
+        await until(10) { beta.title == "BETA" && !beta.loading }
         let tabA = AgentTools.short(alpha), tabB = AgentTools.short(beta)
 
         let made = try made([

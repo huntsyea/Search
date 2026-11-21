@@ -129,7 +129,7 @@ final class AgentToolsActingTests: XCTestCase {
             let beforeActed = try await entry.notHappened()
             XCTAssertTrue(beforeActed, "\(name) acted before it was allowed")
             XCTAssertNil(pending.answer, name)
-            XCTAssertFalse(page.agent, name)
+            XCTAssertFalse(page.chatWorking, name)
 
             chat.answer(.deny)
             let refusal = try await answer(pending)
@@ -137,7 +137,7 @@ final class AgentToolsActingTests: XCTestCase {
             XCTAssertTrue(text(refusal).contains("didn't allow"), name)
             let afterRefused = try await entry.notHappened()
             XCTAssertTrue(afterRefused, "\(name) acted after it was refused")
-            XCTAssertFalse(page.agent, name)
+            XCTAssertFalse(page.chatWorking, name)
             XCTAssertTrue(chat.asking.isEmpty, name)
         }
     }
@@ -154,7 +154,7 @@ final class AgentToolsActingTests: XCTestCase {
         XCTAssertEqual((clickAnswer["details"] as? [String: Any])?["summary"] as? String, "Clicked “Sign in”")
         let clickedValue = try await inPage("document.body.dataset.clicked") as? String
         XCTAssertEqual(clickedValue, "1")
-        XCTAssertTrue(page.agent)
+        XCTAssertTrue(page.chatWorking)
 
         let typed = start("browser_type", ["tab": short, "ref": field, "text": "Ada"])
         try await waitUntil { chat.asking.count == 1 }
@@ -169,17 +169,18 @@ final class AgentToolsActingTests: XCTestCase {
         browser.prefs.usesTabGroups = true
         chat.mode = .act
 
+        let existing = Set(browser.tabs.map(\.id))
         let pending = start("browser_open", ["url": fixture.url("/page").absoluteString])
         XCTAssertTrue(chat.asking.isEmpty)
         let openedAnswer = try await answer(pending)
         XCTAssertFalse(isError(openedAnswer))
         XCTAssertTrue(chat.asking.isEmpty)
 
-        let opened = try XCTUnwrap(browser.tabs.first { $0 !== page })
-        XCTAssertTrue(opened.agent)
+        let opened = try XCTUnwrap(browser.tabs.first { !existing.contains($0.id) })
+        XCTAssertTrue(opened.chatWorking)
         XCTAssertNotNil(browser.group(of: opened))
         XCTAssertTrue(browser.tabGroups.contains { $0.id == browser.group(of: opened) })
-        XCTAssertFalse(page.agent)
+        XCTAssertFalse(page.chatWorking)
     }
 
     func testATabAClickOpensIsMarkedAndGathered() async throws {
@@ -203,8 +204,9 @@ final class AgentToolsActingTests: XCTestCase {
         chat.answer(.deny)
         _ = try await answer(denied)
         XCTAssertEqual(browser.tabs.count, tabCount)
-        XCTAssertFalse(browser.tabs.contains { $0.agent })
+        XCTAssertFalse(browser.tabs.contains { $0.chatWorking })
 
+        let existing = Set(browser.tabs.map(\.id))
         let allowed = start("browser_click", ["tab": short, "ref": link])
         try await waitUntil { chat.asking.count == 1 }
         chat.answer(.once)
@@ -212,10 +214,10 @@ final class AgentToolsActingTests: XCTestCase {
         XCTAssertFalse(isError(openedAnswer))
         XCTAssertTrue(chat.asking.isEmpty)
 
-        let opened = try XCTUnwrap(browser.tabs.first { $0 !== page })
+        let opened = try XCTUnwrap(browser.tabs.first { !existing.contains($0.id) })
         XCTAssertEqual(browser.tabs.count, tabCount + 1)
-        XCTAssertTrue(opened.agent)
-        XCTAssertTrue(page.agent)
+        XCTAssertTrue(opened.chatWorking)
+        XCTAssertTrue(page.chatWorking)
         XCTAssertNotNil(browser.group(of: opened))
         XCTAssertTrue(browser.tabGroups.contains { $0.id == browser.group(of: opened) })
     }
@@ -228,7 +230,7 @@ final class AgentToolsActingTests: XCTestCase {
             let pending = start(tool.name, ["tab": short])
             _ = try await answer(pending)
             XCTAssertTrue(chat.asking.isEmpty, tool.name)
-            XCTAssertFalse(page.agent, tool.name)
+            XCTAssertFalse(page.chatWorking, tool.name)
         }
     }
 
@@ -256,7 +258,7 @@ final class AgentToolsActingTests: XCTestCase {
                 }
             }
             XCTAssertTrue(chat.asking.isEmpty, entry.name)
-            XCTAssertFalse(page.agent, entry.name)
+            XCTAssertFalse(page.chatWorking, entry.name)
         }
     }
 

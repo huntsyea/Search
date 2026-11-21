@@ -41,41 +41,43 @@ struct ChatPi {
 
 extension ChatPi {
     /// The app's pi: the person's own, in its RPC mode, on a session file.
-    static let rpc = ChatPi(
-        start: { session, hear in
-            let process = PiProcess()
-            process.onEvent = { hear(.event($0)) }
-            process.onTool = { call, reply in hear(.tool(call, reply: reply)) }
-            process.onCancel = { hear(.cancel) }
-            process.onExit = { hear(.exit($0)) }
-            let folder = Chats.folder
-            try FileManager.default.createDirectory(at: Chats.sessions, withIntermediateDirectories: true)
-            let tools = folder.appendingPathComponent("search-browser.mjs")
-            try AgentTools.extensionSource.write(to: tools, atomically: true, encoding: .utf8)
-            // The person's own pi — their providers, models and keys, which
-            // can come from their packages — but only the browser's tools:
-            // none of pi's own (no shell, no files), none of their
-            // extensions' or MCP servers', no skills or project files that
-            // would tell it to use them.
-            var arguments = ["--mode", "rpc", "--session-dir", Chats.sessions.path]
-                + Pi.confined(tools: AgentTools.names)
-                + ["--extension", tools.path, "--system-prompt", AgentTools.systemPrompt]
-            if let session {
-                arguments += ["--session", session]
-            } else {
-                // A new chat starts on the model chosen in Settings › AI (else
-                // pi's own default); an earlier one keeps what its session used.
-                if let chosen = Store.settings.string(forKey: Chats.modelKey), !chosen.isEmpty { arguments += ["--model", chosen] }
+    static func rpc(in profile: UUID) -> ChatPi {
+        ChatPi(
+            start: { session, hear in
+                let process = PiProcess()
+                process.onEvent = { hear(.event($0)) }
+                process.onTool = { call, reply in hear(.tool(call, reply: reply)) }
+                process.onCancel = { hear(.cancel) }
+                process.onExit = { hear(.exit($0)) }
+                let folder = Chats.folder
+                try FileManager.default.createDirectory(at: Chats.sessions(in: profile), withIntermediateDirectories: true)
+                let tools = folder.appendingPathComponent("search-browser.mjs")
+                try AgentTools.extensionSource.write(to: tools, atomically: true, encoding: .utf8)
+                // The person's own pi — their providers, models and keys, which
+                // can come from their packages — but only the browser's tools:
+                // none of pi's own (no shell, no files), none of their
+                // extensions' or MCP servers', no skills or project files that
+                // would tell it to use them.
+                var arguments = ["--mode", "rpc", "--session-dir", Chats.sessions(in: profile).path]
+                    + Pi.confined(tools: AgentTools.names)
+                    + ["--extension", tools.path, "--system-prompt", AgentTools.systemPrompt]
+                if let session {
+                    arguments += ["--session", session]
+                } else {
+                    // A new chat starts on the model chosen in Settings › AI (else
+                    // pi's own default); an earlier one keeps what its session used.
+                    if let chosen = Store.settings.string(forKey: Chats.modelKey), !chosen.isEmpty { arguments += ["--model", chosen] }
+                }
+                try await Task.detached(priority: .userInitiated) {
+                    try process.start(arguments: arguments, directory: folder, environment: ["SEARCH_CHAT": "1"])
+                }.value
+                return process
+            },
+            title: { words, page in
+                await PiOnce.title(for: words, on: page)
             }
-            try await Task.detached(priority: .userInitiated) {
-                try process.start(arguments: arguments, directory: folder, environment: ["SEARCH_CHAT": "1"])
-            }.value
-            return process
-        },
-        title: { words, page in
-            await PiOnce.title(for: words, on: page)
-        }
-    )
+        )
+    }
 }
 
 // MARK: - pi as the chat's agent
@@ -83,8 +85,8 @@ extension ChatPi {
 extension ChatAgent {
     /// pi as a chat's agent, over `pi` — nil: its RPC mode, as the app runs it,
     /// a scripted pi in tests.
-    static func pi(_ pi: ChatPi? = nil) -> ChatAgent {
-        let pi = pi ?? .rpc
+    static func pi(_ pi: ChatPi? = nil, profile: UUID = Profile.personalID) -> ChatAgent {
+        let pi = pi ?? .rpc(in: profile)
         return ChatAgent(name: "pi", start: { _, session, hear in
             try await PiAgent.start(pi, session, hear)
         }, title: { words, page in

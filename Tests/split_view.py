@@ -45,12 +45,26 @@ class H(BaseHTTPRequestHandler):
         port = self.server.server_port
         if self.path == "/asker":
             body = f"<!doctype html><title>asker</title><iframe src='http://localhost:{port}/frame'></iframe>".encode()
+        elif self.path == "/long":
+            body = b"<!doctype html><title>long</title><div style='height:20000px'>long</div>"
+        elif self.path == "/tall":
+            body = b"<!doctype html><title>tall</title><style>body{margin:0}</style><div id=top style='height:4800px;background:#fff'><div id=box style='margin:40px;width:300px;height:150px;background:#0a0'></div></div><div style='height:200px;background:#f00'></div>"
         elif self.path == "/frame":
             body = b"<!doctype html><script>setTimeout(function(){ alert('from the frame') }, 1200)</script>"
+        elif self.path == "/feed.xml":
+            # A live folder's feed (live_folders.py): FEED_POSTS posts, newest first.
+            posts = "".join(f"<item><title>Post {n}</title><link>/post/{n}</link></item>" for n in range(FEED_POSTS, 0, -1))
+            body = f"<?xml version='1.0'?><rss version='2.0'><channel><title>Probe Feed</title>{posts}</channel></rss>".encode()
+            self.send_response(200); self.send_header("Content-Type", "application/rss+xml"); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+            return
+        elif self.path == "/blog":
+            body = b"<!doctype html><title>blog</title><link rel='alternate' type='application/rss+xml' href='/feed.xml'><p>blog"
         else:
             body = f"<!doctype html><title>{self.path.strip('/')}</title><p>{self.path}".encode()
         self.send_response(200); self.send_header("Content-Type", "text/html"); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
     def log_message(self, *a): pass
+# How many posts /feed.xml has; a probe raises it to see a refresh.
+FEED_POSTS = 3
 srv = ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = f"http://127.0.0.1:{srv.server_port}"
 # Only ever a probe of this world: the one this run started, or one a run
@@ -77,6 +91,11 @@ def stores():
         ids += [space["id"] for space in json.load(open(f"{SUPPORT}/spaces.json")) if space.get("sharesSignIns") is not True]
     except (OSError, ValueError, TypeError, KeyError):
         pass
+    # Each profile but Personal has a store under its own id (Profiles.store).
+    try:
+        ids += [p["id"] for p in json.load(open(f"{SUPPORT}/profiles.json")) if p.get("id") != PERSONAL]
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
     erasing = subprocess.run(["defaults", "read", SUITE, "spaces.erasing"], capture_output=True, text=True).stdout
     ids += re.findall(r"[0-9A-Fa-f]{8}-(?:[0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}", erasing)
     for id in ids:
@@ -89,14 +108,19 @@ def stores():
 # The real Search's folder, beside whose stores these are removed.
 REAL = f"{HOME}/Library/Application Support/Search"
 FIRST_SPACE = "00000000-0000-0000-0000-000000000001"
+PERSONAL = "00000000-0000-0000-0000-0000000000A1"
 def guarded():
     """Store ids no wipe removes, whatever stores() names: every space of the
     real Search's own list, and the first space's fixed id. A wrong hash, or
     a test world's list holding a real space's id, then never reaches a real
     space's sign-ins: rm -rf runs in the folder where those live."""
-    ids = {FIRST_SPACE}
+    ids = {FIRST_SPACE, PERSONAL.lower()}
     try:
         ids |= {str(uuid.UUID(space["id"])) for space in json.load(open(f"{REAL}/spaces.json"))}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        pass
+    try:
+        ids |= {str(uuid.UUID(p["id"])) for p in json.load(open(f"{REAL}/profiles.json"))}
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
         pass
     return ids
@@ -126,10 +150,13 @@ def setup(**prefs):
     time.sleep(1); wipe()
     for k in ["bench", "welcomed"]: subprocess.run(["defaults", "write", SUITE, k, "-bool", "true"])
     for k, v in prefs.items(): subprocess.run(["defaults", "write", SUITE, k, "-bool", "true" if v else "false"])
-def launch():
+def launch(link=None):
+    """Started hidden; with `link`, handed it to launch with, where the
+    Apple Event would be (SEARCH_LINK, see Links.swift)."""
     if os.path.exists(SOCK): os.remove(SOCK)
     before = running()
-    subprocess.run(["open", "-n", "-g", "-j", "--env", f"SEARCH_PROBE={W}", APP])
+    handed = ["--env", f"SEARCH_LINK={link}"] if link else []
+    subprocess.run(["open", "-n", "-g", "-j", "--env", f"SEARCH_PROBE={W}", *handed, APP])
     for _ in range(150):
         if os.path.exists(SOCK): break
         time.sleep(0.1)

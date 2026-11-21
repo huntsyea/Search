@@ -1,4 +1,5 @@
 import AppKit
+import os
 import WebKit
 
 // The questions a page is allowed to ask, and the answers it gets.
@@ -22,6 +23,8 @@ final class HeldQuestion {
     }
 
     func present() {
+        // A dismissed or already presented question must not be shown again.
+        guard drop != nil else { return }
         drop = nil
         show()
     }
@@ -111,18 +114,23 @@ extension Browser {
     /// background — or in another space — waits until you go to that tab, as
     /// in Safari and Chrome: over the tab in front, a prompt() asking for a
     /// password would pass for that page's. A tab closed first gets the
-    /// answer a dismissed dialog gives.
-    func ask(from webView: WKWebView, show: @escaping () -> Void, drop: @escaping () -> Void) {
-        let known = tabs + parkedTabs
+    /// answer a dismissed dialog gives. A peek hidden behind another tab
+    /// (see peekInFront) waits the same way, until it is in front again.
+    @discardableResult
+    func ask(from webView: WKWebView, show: @escaping () -> Void, drop: @escaping () -> Void) -> HeldQuestion? {
+        let known = tabs + parkedTabs + [peekTab].compactMap { $0 }
         // Questions from tabs that have gone some other way than close(_:).
         for id in heldDialogs.keys where !known.contains(where: { $0.id == id }) {
             heldDialogs.removeValue(forKey: id)?.forEach { $0.dismiss() }
         }
-        guard let tab = known.first(where: { $0.built === webView }), tab.id != activeID else {
+        guard let tab = known.first(where: { $0.built === webView }), tab.id != activeID,
+              tab.id != peekTab?.id || !peekInFront else {
             show()
-            return
+            return nil
         }
-        heldDialogs[tab.id, default: []].append(HeldQuestion(show: show, drop: drop))
+        let question = HeldQuestion(show: show, drop: drop)
+        heldDialogs[tab.id, default: []].append(question)
+        return question
     }
 
     func webView(
@@ -194,6 +202,12 @@ extension Browser {
         initiatedByFrame frame: WKFrameInfo,
         completionHandler: @escaping ([URL]?) -> Void
     ) {
+        // A coding agent's page never has a file chosen for it: that is
+        // yours to do, in a tab of yours.
+        if tab(for: webView)?.agent == true {
+            AgentControl.log.notice("a file chooser in an agent's tab was refused")
+            return completionHandler(nil)
+        }
         // Over its own page only, as its other questions are (see ask): a
         // page behind, or the other page of a pair, choosing a file would
         // have it chosen under the page you are looking at. A test run never
@@ -358,16 +372,40 @@ extension Browser {
     /// those under memory pressure — background tabs first. Left alone, the
     /// tab shows white until somebody thinks to reload. Saying so, with the
     /// one thing worth offering, is what the failure view is for.
+    ///
+    /// WebKit's private form of the callback, which says why the process
+    /// went (see PageEnd). Answered, WebKit calls it in place of the public
+    /// one below, which stays for a WebKit that doesn't know this one.
+    @objc(_webView:webContentProcessDidTerminateWithReason:)
+    func webView(_ webView: WKWebView, webContentProcessDidTerminateWithReason reason: Int) {
+        pageProcessEnded(webView, PageEnd(webKit: reason))
+    }
+
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        pageProcessEnded(webView, .unknown)
+    }
+
+    /// Said in the system log, so a page that kept reloading or went white
+    /// can be traced afterwards to why: the reason, and what was done about
+    /// it. The site stays private there; the reason doesn't.
+    private static let pageLog = Logger(subsystem: "com.officecommun.search", category: "Pages")
+
+    private func pageProcessEnded(_ webView: WKWebView, _ end: PageEnd) {
+        cancelDisplay(for: webView)
         guard let tab = tab(for: webView) else { return }
         dropQuestions(for: tab.id)
-        // In front of you: straight back, a reload beats a white page with a
-        // button on it. Behind another tab: the moment you come back to it.
-        if tab.id == activeID, !tab.isBlank {
-            tab.recoverFromCrash()
+        let host = tab.address?.host() ?? ""
+        // On screen, either half of a pair: straight back, a reload beats a
+        // white page with a button on it — unless it keeps dying (see
+        // recoverFromCrash). Behind another tab: the moment you come back to it.
+        let outcome: String
+        if visibleTabIDs.contains(tab.id), !tab.isBlank {
+            outcome = tab.recoverFromCrash(end) ? "loaded again" : "kept dying, left for Try again"
         } else {
             tab.stale = true
+            outcome = "loaded again when shown"
         }
+        Self.pageLog.error("A page's process ended (\(end.name, privacy: .public)) on \(host, privacy: .private): \(outcome, privacy: .public)")
     }
 }
 
