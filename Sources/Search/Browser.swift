@@ -1501,6 +1501,8 @@ final class Browser: NSObject, ObservableObject {
     /// macOS saying memory is short. See Sleep.swift.
     var dozing: Timer?
     var pressure: DispatchSourceMemoryPressure?
+    var idleSleep: Task<Void, Never>?
+    var takingSleepPicture = false
     /// Downloads still under way. See `keep(_:)`.
     var downloading: [WKDownload] = []
     /// alert(), confirm() and prompt() from tabs that weren't in front,
@@ -2301,6 +2303,7 @@ final class Browser: NSObject, ObservableObject {
 
     /// Its window closed for good, with others open: every page let go.
     func closeAll() {
+        stopWatchingForSleep()
         if floating != nil { land() }
         if peekTab != nil { closePeek() }
         for tab in tabs + parkedTabs { tab.close() }
@@ -3701,6 +3704,7 @@ final class Browser: NSObject, ObservableObject {
     }
 
     func prepare(_ tab: Tab) {
+        tab.windowSubscriptions.removeAll()
         tab.delegate = self
         // With two pages up, the keys going to the other one — Tab walked
         // past the last field of this one — make it the focused page, so the
@@ -3794,7 +3798,7 @@ final class Browser: NSObject, ObservableObject {
         tab.$address
             .dropFirst()
             .sink { [weak self] _ in self?.rememberSession() }
-            .store(in: &bag)
+            .store(in: &tab.windowSubscriptions)
 
         tab.$title
             .dropFirst()
@@ -3802,7 +3806,7 @@ final class Browser: NSObject, ObservableObject {
                 guard let tab, !tab.shy, let url = tab.address else { return }
                 self?.history.retitle(url, title)
             }
-            .store(in: &bag)
+            .store(in: &tab.windowSubscriptions)
     }
 
     /// Put the cursor back in the field, from wherever asked.

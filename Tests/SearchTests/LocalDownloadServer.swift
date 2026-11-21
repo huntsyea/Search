@@ -163,13 +163,14 @@ final class LocalDownloadServer {
             ? "Content-Range: bytes \(lower)-\(payload.count - 1)/\(payload.count)\r\n"
             : ""
         let supportsRanges = request.path != "/retry.bin"
+        let lengthHeader = request.path == "/no-length.bin" ? "" : "Content-Length: \(remaining)\r\n"
         let rangeHeaders = supportsRanges ? "Accept-Ranges: bytes\r\nETag: \"fixture-v1\"\r\n" : ""
         let headers = "HTTP/1.1 \(status)\r\n"
             + "Content-Type: application/octet-stream\r\n"
             + "Content-Disposition: attachment; filename=\"fixture.bin\"\r\n"
             + rangeHeaders
             + extraRange
-            + "Content-Length: \(remaining)\r\n"
+            + lengthHeader
             + "Connection: close\r\n\r\n"
         guard sendAll(client, Data(headers.utf8)) else { return }
 

@@ -18,18 +18,29 @@ final class Favicons {
     /// that host can put it on at once.
     var arrived: ((String, NSImage) -> Void)?
 
-    private var memory: [String: NSImage] = [:]
+    // Icons are drawn at one size. Keep at most a few hundred decoded images.
+    private let memory: NSCache<NSString, NSImage> = {
+        let cache = NSCache<NSString, NSImage>()
+        cache.countLimit = 256
+        return cache
+    }()
+    private var generation = UUID()
     private var busy: Set<String> = []
     private var missing: Set<String> = []
     /// Keys with no file on disk, as far as `known` has looked.
     private var absent: Set<String> = []
 
     private static var folder: URL { Store.folder.appendingPathComponent("icons", isDirectory: true) }
+    private static let disk = DispatchQueue(label: "Search.favicons", qos: .utility)
 
     /// Clear History: every icon kept on disk goes. The tabs open now keep
     /// theirs until they are closed.
     func forgetAll() {
-        try? FileManager.default.removeItem(at: Favicons.folder)
+        generation = UUID()
+        busy.removeAll()
+        memory.removeAllObjects()
+        let folder = Favicons.folder
+        Favicons.disk.sync { try? FileManager.default.removeItem(at: folder) }
         missing.removeAll()
         absent.removeAll()
         if #available(macOS 15.4, *) { ExtensionShims.forgetIcons() }
@@ -78,17 +89,18 @@ final class Favicons {
     }
 
     private func known(_ key: String) -> NSImage? {
-        if let hit = memory[key] { return hit }
+        if let hit = memory.object(forKey: key as NSString) { return hit }
         // A host with no icon on disk is looked for there once, not on every
         // line of every list that shows it: the History panel asked for two
         // thousand of them each time it drew. One that arrives later goes
         // into `memory`, which is asked first.
         if absent.contains(key) { return nil }
-        guard let image = NSImage(contentsOf: Favicons.file(key)) else {
+        let file = Favicons.file(key)
+        guard let image = Favicons.disk.sync(execute: { NSImage(contentsOf: file) }) else {
             absent.insert(key)
             return nil
         }
-        memory[key] = image
+        memory.setObject(image, forKey: key as NSString)
         return image
     }
 
@@ -112,8 +124,11 @@ final class Favicons {
     /// An icon from somewhere else — another browser's cache, at import —
     /// kept as if the site had handed it over, unless one is already here.
     func adopt(_ data: Data, for host: String) async {
-        guard cached(host) == nil, let image = await Favicons.square(data) else { return }
-        memory[host] = image
+        let generation = self.generation
+        guard cached(host) == nil, let image = await Favicons.square(data),
+              generation == self.generation else { return }
+        memory.setObject(image, forKey: host as NSString)
+        absent.remove(host)
         Favicons.keep(image, for: host)
         arrived?(host, image)
     }
@@ -141,13 +156,14 @@ final class Favicons {
         guard !busy.contains(host), changed || !missing.contains(host) else { return }
         busy.insert(host)
 
-        tab.web.evaluateJavaScript(Favicons.probe) { [weak self, weak tab] answer, _ in
+        let generation = self.generation
+        let shy = tab.shy
+        tab.web.evaluateJavaScript(Favicons.probe) { [weak self] answer, _ in
             MainActor.assumeIsolated {
-                guard let self else { return }
+                guard let self, self.generation == generation else { return }
                 let declared = (answer as? [[String: String]]) ?? []
                 let candidates = Favicons.rank(declared, page: url, dark: dark)
-                let shy = tab?.shy ?? false
-                Task { await self.download(candidates, host: host, key: key, shy: shy) }
+                Task { await self.download(candidates, host: host, key: key, shy: shy, generation: generation) }
             }
         }
     }
@@ -164,20 +180,20 @@ final class Favicons {
         return .any
     }
 
-    private func download(_ candidates: [URL], host: String, key: String, shy: Bool) async {
-        defer { busy.remove(host) }
+    private func download(_ candidates: [URL], host: String, key: String, shy: Bool, generation: UUID) async {
+        defer { if self.generation == generation { busy.remove(host) } }
         let session = URLSession(configuration: {
             let config = URLSessionConfiguration.ephemeral
             config.timeoutIntervalForRequest = 8
             return config
         }())
+        defer { session.invalidateAndCancel() }
         for candidate in candidates {
-            guard let (data, response) = try? await session.data(from: candidate),
-                  (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? true,
-                  data.count > 60, data.count < 2_000_000
-            else { continue }
-            guard let image = await Favicons.square(data) else { continue }
-            memory[key] = image
+            guard self.generation == generation else { return }
+            guard let data = await Self.readIcon(candidate, session: session),
+                  let image = await Favicons.square(data) else { continue }
+            guard self.generation == generation else { return }
+            memory.setObject(image, forKey: key as NSString)
             absent.remove(key)
             if !shy { Favicons.keep(image, for: key) }
             arrived?(host, image)
@@ -185,13 +201,30 @@ final class Favicons {
         }
         // Not asked again this session: hammering a site for an icon it
         // doesn't have is exactly the kind of thing a quiet browser doesn't do.
-        missing.insert(host)
+        if self.generation == generation { missing.insert(host) }
+    }
+
+    nonisolated static func readIcon(_ url: URL, session: URLSession) async -> Data? {
+        let limit = 2_000_000
+        do {
+            let (bytes, response) = try await session.bytes(from: url)
+            defer { bytes.task.cancel() }
+            guard response.expectedContentLength < limit,
+                  (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? true
+            else { return nil }
+            var data = Data()
+            for try await byte in bytes {
+                guard data.count < limit - 1 else { return nil }
+                data.append(byte)
+            }
+            return data.count > 60 ? data : nil
+        } catch { return nil }
     }
 
     /// The kinds of picture a site's icon may be. Anything else a site sends
     /// — a PDF, a TIFF, an icns, PostScript — isn't opened at all: every
     /// kind is one more decoder a site can reach in this process.
-    private static let kinds: Set<String> = [
+    nonisolated private static let kinds: Set<String> = [
         "public.png", "com.microsoft.ico", "public.jpeg", "com.compuserve.gif", "org.webmproject.webp", "com.microsoft.bmp",
     ]
 
@@ -250,7 +283,7 @@ final class Favicons {
         else { return }
         let file = Favicons.file(key)
         let dir = folder
-        DispatchQueue.global(qos: .utility).async {
+        disk.async {
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             try? png.write(to: file, options: .atomic)
         }

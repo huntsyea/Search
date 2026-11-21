@@ -27,8 +27,9 @@ extension Browser {
         return set > 0 ? set : 30 * 60
     }
 
-    /// Started once, at launch.
+    /// Each window watches until it retires.
     func watchForSleep() {
+        guard dozing == nil else { return }
         let every = min(60, max(5, Browser.sleepAfter / 4))
         let timer = Timer(timeInterval: every, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.sleepIdle() }
@@ -41,24 +42,49 @@ extension Browser {
         source.setEventHandler { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, let event = self.pressure?.data else { return }
-                self.sleepIdle(within: event.contains(.critical) ? 0 : 5 * 60)
+                let critical = event.contains(.critical)
+                self.sleepIdle(within: critical ? 0 : 5 * 60, takePictures: !critical)
             }
         }
         source.resume()
         pressure = source
     }
 
+    func stopWatchingForSleep() {
+        dozing?.invalidate()
+        dozing = nil
+        pressure?.cancel()
+        pressure = nil
+        idleSleep?.cancel()
+    }
+
     /// Every tab that has gone long enough without being looked at, the one
     /// left longest first.
-    func sleepIdle(within given: TimeInterval? = nil) {
+    func sleepIdle(within given: TimeInterval? = nil, takePictures: Bool = true) {
         guard prefs.sleepsTabs else { return }
+        if takePictures, idleSleep != nil { return }
         let wait = given ?? Browser.sleepAfter
         let now = Date()
         // The rows of the other spaces too: parked is not the same as used.
         let idle = (tabs + parkedTabs)
             .filter { now.timeIntervalSince($0.touched) >= wait && awake(because: $0) == nil }
             .sorted { $0.touched < $1.touched }
-        for tab in idle { self.sleep(tab) }
+        if !takePictures {
+            idleSleep?.cancel()
+            for tab in idle {
+                Task { _ = await putToSleep(tab, takePicture: false, automatic: true) }
+            }
+            return
+        }
+        guard !idle.isEmpty else { return }
+        idleSleep = Task { [weak self] in
+            defer { self?.idleSleep = nil }
+            for tab in idle {
+                guard !Task.isCancelled, let self, prefs.sleepsTabs else { return }
+                guard Date().timeIntervalSince(tab.touched) >= wait else { continue }
+                _ = await putToSleep(tab, takePicture: true, automatic: true)
+            }
+        }
     }
 
     /// Why a tab has to stay awake — nil when nothing keeps it. The clock is
@@ -98,25 +124,50 @@ extension Browser {
             done?(reason)
             return
         }
-        tab.unsaved { [weak self, weak tab] typed in
-            guard let self, let tab else { return }
-            if typed {
-                done?("holding something typed")
-                return
-            }
-            if let reason = self.awake(because: tab) {
-                done?(reason)
-                return
-            }
-            tab.snapshot { [weak self, weak tab] picture in
-                guard let self, let tab else { return }
-                if let reason = self.awake(because: tab) {
-                    done?(reason)
-                    return
+        Task {
+            let reason = await putToSleep(tab, takePicture: true, automatic: false)
+            done?(reason)
+        }
+    }
+
+    private func putToSleep(_ tab: Tab, takePicture: Bool, automatic: Bool) async -> String {
+        let touched = tab.touched, address = tab.address
+        let pageID = tab.built.map(ObjectIdentifier.init)
+        func changed() -> String? {
+            guard !Task.isCancelled, !automatic || (dozing != nil && prefs.sleepsTabs),
+                  tab.delegate === self, tab.built.map(ObjectIdentifier.init) == pageID,
+                  tab.address == address, tab.touched == touched else { return "page changed" }
+            return awake(because: tab)
+        }
+        if let reason = changed() { return reason }
+        guard let typed = await sleepReply(tab.unsaved) else { return "page did not answer" }
+        if typed { return "holding something typed" }
+        if let reason = changed() { return reason }
+        var picture: Data?
+        if takePicture, !takingSleepPicture {
+            takingSleepPicture = true
+            picture = await sleepReply { finish in
+                tab.snapshot { [weak self] image in
+                    self?.takingSleepPicture = false
+                    finish(image)
                 }
-                tab.sleep(picture: picture)
-                done?("asleep")
+            } ?? nil
+            if let reason = changed() { return reason }
+        }
+        tab.sleep(picture: picture)
+        return "asleep"
+    }
+
+    /// A page that stops answering must not hold up the other tabs in its window.
+    private func sleepReply<Value>(_ ask: (@escaping (Value) -> Void) -> Void) async -> Value? {
+        await withCheckedContinuation { continuation in
+            var pending: CheckedContinuation<Value?, Never>? = continuation
+            func finish(_ value: Value?) {
+                pending?.resume(returning: value)
+                pending = nil
             }
+            ask { finish($0) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { finish(nil) }
         }
     }
 }

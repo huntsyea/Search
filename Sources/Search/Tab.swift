@@ -1,3 +1,4 @@
+import Combine
 import ImageIO
 import SwiftUI
 import WebKit
@@ -230,6 +231,7 @@ struct ReadingFill: View {
 @MainActor
 final class Tab: ObservableObject, Identifiable {
     let id = UUID()
+    var windowSubscriptions = Set<AnyCancellable>()
 
     /// The page. Built the first time anyone asks for it, not when the tab
     /// is — a session of twenty tabs coming back is twenty objects, not
@@ -1340,6 +1342,7 @@ final class Tab: ObservableObject, Identifiable {
     /// Called when the tab is thrown away. Without it the view keeps running
     /// whatever the page left behind — timers, video, sockets.
     func close() {
+        windowSubscriptions.removeAll()
         onZoom = nil
         onLink = nil
         onPick = nil
