@@ -3,9 +3,6 @@ type: architecture
 title: Architecture overview
 description: How Search is assembled as one SwiftPM executable — the SwiftUI app and its single scene, one Browser per window plus AppKit-made extra windows, shared cross-window state, the SwiftUI/AppKit/WebKit split, the key monitor, and the path from typing in the field to a page on screen.
 tags: [architecture, overview, swiftui, appkit, webkit, windows, entrypoint]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-15T01:51:20.926Z
 sources:
   - id: openwiki-source-16a6a536c0a5303df5e05c6c
     resource: repo://Package.swift

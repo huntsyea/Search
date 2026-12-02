@@ -3,9 +3,6 @@ type: guide
 title: Quickstart
 description: Start here — what Search is (a small, quiet WebKit browser for macOS in one dependency-free SwiftPM target), how to build, run and test it without touching your real browser, how the source is laid out, and a task-routing map to every page in this wiki.
 tags: [quickstart, overview, onboarding, build, navigation]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-15T01:51:20.926Z
 sources:
   - id: openwiki-source-8a2e26d4137b8250f68bb869
     resource: repo://build.sh

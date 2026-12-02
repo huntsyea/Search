@@ -3,9 +3,6 @@ type: architecture
 title: Persistence and the Store
 description: Where Search keeps its data — the Application Support folder and its JSON files, the Disk serial writer, quarantine of unreadable files, UserDefaults settings via Preferences, session and pins files, per-space WebKit stores — and how test worlds (SEARCH_PROBE) are kept completely apart from the real browser.
 tags: [persistence, storage, session, settings, test-world, userdefaults, json]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-15T01:51:20.926Z
 sources:
   - id: openwiki-source-7f5c0d0b278c8be08d70452b
     resource: repo://fresh.sh

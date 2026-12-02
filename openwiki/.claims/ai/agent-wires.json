@@ -1,0 +1,438 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:937d28f30603c4c64839d6f428630eae706f149d4260c02f2cda363877f8374c",
+  "claims": [
+    {
+      "id": "claim_174e7f05432f47379b3c05b2aa63de29",
+      "statement": "A chat talks to its agent through one seam drawn at the conversation: AgentSays is everything the agent says (user, text, done, toolStarted, toolEnded, line, settled, session, named, status, options, tool, cancel, exit) on the main actor in the order it says it; AgentLink is what the chat asks of a running one (prompt, cancel, set, name, stop); ChatAgent is how one is started and named (name, start(chat, session, hear), title), start telling hear everything from then on with the session's history first.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ChatAgent.swift#L76-L107",
+          "version": "repo-lines-v1:sha256:4c8cd2b9534d8e183b12218bed9e80072e09155037b2e18cbb10685433ed55f8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzMTQ4MGIxZTdhZWZhYjVlYWNiZThkYWY0YmEzM2M5MGFmNDk1NDYzNTk2YTBkMDEyMzY1ZjQwNDRkNGU4YWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1MmIwMWNlOTI2ZjkyYTNkODI0ZmUzMTEyYzgzMGEwOWJiMmRmZDI5MTFkMmE3MDdjODZmMjUwOWZmNjZjYTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ChatAgent.swift#L9-L74",
+          "version": "repo-lines-v1:sha256:0e501ed60fb5c5d45374ed074ec1379ac6480ade015a8f523f342422934ba3ea:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyYTk1MjgxOGE0MTgxMmVjZGE5YzczYWMyOTg1YjA4Y2YwMTE2ZGIyZjJmZDkzNmNiNzUzMDBmMDY2YTBhZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwMzlhNTZmZWQxNjM5MDRiOWEzOGRkMzA3NmRmMDhiY2JmNjVkODQ0MDg0OWVmZWIwOWNkNmZiODNiOTkxNWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2ZWRiM2Y1MzU0NmQwYjljZmU1MWJjMThhYTMzMzI4MTdjZGM0YzAzYzMyM2JkYjRmMmI2ODY5NTJlMDAyNmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_266b57b8777648f9b76ca26d584248ba",
+      "statement": "Every rule of the chat — busy, settled, \"Stopped.\", asks, pauses, marks — stays in Chat, and every wire detail stays in its adapter (pi's RPC in ChatPi.swift, ACP in ACP.swift); both adapters meet the same seam, so a third could join without touching the chat.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ChatAgent.swift#L1-L7",
+          "version": "repo-lines-v1:sha256:8661e1925cf0370472b0e8cda1a6d6b5026fa19c542bb79e6a7360001caa8ba8:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGRhOWI3NWY2NGIxMDZlYjU0NGRlMjAxZjU5OTEyMmQ3NWFiYzQ4M2M1YjE1NmJiYTZjMDVjMGY5NTZkYmMzYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWI2ODhmMjExZmJjODc0Njg4YTJlM2FlYzE1ZDA3ODEwMTY5NmE5NGE0YTAzMTZlMmE3ZTkzMDYzNzEwZmZjOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWZlOTQ4NTk5ZDg3YjQ5YTdjNDUwZjkwNjE3YTlkOTY2YzcyOWZkMDM5OGNjNTBkNGU0YmE3NDU3NWI0ZDcxNiJ9"
+        },
+        {
+          "resource": "repo://docs/design/agents.md#L53-L66",
+          "version": "repo-lines-v1:sha256:a38f7892eb8218d9956483c7512e1f0c668fa5bd8008876f072002c72433cef5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxZTRkNjhjNzYzNjY4YTNhMmZkMDgzYzAyYTUwMjBkMjZlZTk1Y2Y3ZjI3ZWQ4NzQ4ZGJmNWE0NTZkNmIxOWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4MTk5MTJmOTkzNWNmMmQwYWRhNzFlNGU0NTU0NDdiZDI0YzIwZThiNzZhOTZmNjUxYTI5NmIzZjM2YzkzNDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4MDQ3N2NiZjNlNjVmMTk5YjMzNjY4NWIzZjVjM2VlOGExOGM0ZmU1YjRmYmRhYjc0NmZmZDExYjIwYzgzMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU2MzIyMTc5YjcwODFlYjcwNDY0ZWQxZjE0OThlNTc0M2NlNWZlZGM3NGViNWJiMmE3ZmFiODljZmE5N2E5NDUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_359c93d3be6d4b0b826c5e90d3a6eae4",
+      "statement": "What an agent says before start returns is the session's history: the chat holds the transcript aside (isHistory: user, text, done, toolStarted, toolEnded, line) until the start succeeds, shows it once, and drops it when the start failed or the chat has already been shown; anything else said during a start (session, options, named, status, settled) belongs to that start and is taken at once.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L547-L608",
+          "version": "repo-lines-v1:sha256:cb1024395b28128afd9fefb0f88de40d87434c4b94d3618e80195df6050ac909:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4NDk1ZWE3ODZjNjMyNzRiM2I5YTEzNTgzNDM0OTliN2M5MmUxMzk5ODcwNjdiNzNiYjhlMDgwYzIyOGIyNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlYzBkZjQyNWQ2NDNhNWM4MGEzOWVlYzU1MDdjY2Q4NDM1ZjczNzE2MTI5Y2ZkODYxMjFmN2E0OGZkNDMzNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlOGUxMTA2M2RhNWFmYzNjNTY3Y2M1NmI3ODU1MzI2ZTIwMTc3YjU5ODg0MWMyNGIwYjEwOGQxMjVmYTRmYmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkNDExM2ViMTk4MjA5NDdmYWQ3NWRiOTNmYzcwMjcwZmJiOTllMGM5Zjk0ZmRjNDVmYTIyZmEyODJhOGFhMjkifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L661-L672",
+          "version": "repo-lines-v1:sha256:1e3dd44dd7bd6684919c60e70768405aa67e9b21993167ab0bda4bb783aa56c0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5ODMyY2Y5OWEyNTNhY2VlYzdkNDliMjEzMzE3MDgwM2U2ZWVhZDA0MjJjYjZiMjQ4Zjc1M2FmNDk1YTRiZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmYzg5ZmJiMjdhYzUyYzAwZjI5YWRlODdhYzhiZDA0NDlmMjFlYzM0N2MyZjE3ZGExMDE2NTkyYjZkNjdjMzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyNTc2YjU1NTRhOTNiZGZhMGFhMjdhYmY4ZWNjMTIyNmZlN2UzNzAwODNhNDFiNzllYjU2MTE4NTkwMjMyODYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f9634f5793194608942347a82d895aca",
+      "statement": "A reopened chat's history arrives as the same events a live turn would say — pi's get_messages replayed by the pi adapter, ACP's session/load updates replayed by the ACP one — so a live and a reopened chat cannot drift apart; each adapter gives its items ids of its own from a fresh run id per start, so an agent started again cannot name an item an earlier one named.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L454-L472",
+          "version": "repo-lines-v1:sha256:bf5e3a984540cf52daa5095bb7c5c800f1e63c499ec606d006428f95725cfd18:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4MTliZDM0NzJkZjJkZGM3ZmU0NzBhYTc3NGNlOWQyOWYyY2UwODUxYmEyOTAxYWFlNjI1NDQ3MjZmOWEyMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVhMmI5MDMxMzA2ZmNlYmQ3OTlmZmRlZTUwMTFkMzc4YjQ2MTRkOGM0Yjk2Y2Y3MTJjNmMwNmE4NmU4MmY4OTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIxY2RiYjRlZWJkOGY0MGI1NTg0MGM4YTM0Yjc4ODI2MmQ0OGEzMzNhNTYxNmIyOWJjZDllNGY1NWNlYTMyMDYifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ChatPi.swift#L120-L156",
+          "version": "repo-lines-v1:sha256:d37936377062e55b783c445f1714c698f9d8576202ff7fbe4f038a0c5984ab88:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5YzEzMDA2ZTIxOWUwOTA5MTY0ZmE5NjFkYmQ1MWUwY2RhMDY1MDdmNjc1NmFlNTZiMWUwZjk1Y2Y5MDc0OWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZiOWU0Y2FlZWRhOTkyZjgzYTgyZmE5NTNiM2U5NGQ5YzViMzNjY2ZhYzkzNTdlOGI3YTZkNzBiZDQyMjJhNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMzMWRkMDc3ZmI4YTlkMWZhMWMzMmZmZDgzOGVhMDk2OThmMTcxNzRhZDJkYTUzZmY2MTk5Y2M4YmY5NzJkYWQifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ChatPi.swift#L234-L267",
+          "version": "repo-lines-v1:sha256:f6b557f0d6994602bcad748e8062c243d16184faf426a11a05fbadc9dc0e8cd5:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxZGM4MTRhMGNhYzNkZmQzMTUyNWU0YTU1NWZjNjU4MGY3OWNmMzcwZDIwYWUyMzE0ZGJjNzkwNWY4MDRjYzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgwYzBmYWFiMzI5NWMxYWE3NTIwNmI3NDA1MWQxMDk4ZDZjMjdlNWZiMzcwMDI2M2UzMjAyZGVlMjQyNDQ3NjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjMTYzZWMwYjE1NWE0ZTAyM2Q4OTY3ZDM1NDAwMTA4NmVlYjg3YTkxYWVlN2YyZDFhYzgxMWNkZDg3MjE5NzUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_78c14c0a2a37439dbfb5a7845ec5188d",
+      "statement": "A browser tool call arrives as AgentSays.tool(call, givenUp, reply) and is answered with reply exactly once; both routes — pi's extension over its two pipes and ACP's MCP door — end in AgentTools.run, so asking, pausing, marking and gathering stay in the catalogue; a chat that has let its agent go (or a start that failed) is answered \"Stopped.\" rather than left hanging.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L397-L412",
+          "version": "repo-lines-v1:sha256:a48373b4886319dcfa05e8d261fb6766eb2a22da0c57d8b9b1c110ac8374a8c3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzNDkyOWRkNjMzMzdmYjBiZjBlNWNiODRmMmU0NTEzYWViMzc3ZmI1ZWEyNGIzMGViODkyNzQ2OTUyZWY0NTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllZDAxMzA2NmNhZmQwYTNhNjI4Njc2Zjg1OGMxYTU5ZjljM2QxZDBkMjJmM2Y5OTA0ZjlhOTk2Yjk1ZjU0OGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhNmUwYzRlNzlkNDgyNjgxZjhmY2MwMTA2NzdkNWRmZjk0ZjgwNzRlODU3ZWYzM2FiNWEzZmExMTljMjU2OTcifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/AgentTools.swift#L145-L160",
+          "version": "repo-lines-v1:sha256:fb20a19517c95941b3ec17cc34f1d63626c7f2eec7fe796800a480596a6fbb6c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZTY2MGM5MDQxZjRkYjdjZDY3NzIxZDg2Yjg0YTBkZGY5NzRmNDZkZWY1N2E3MTgwOWE2OTIxNjJkNGQwZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiYTlmYjVhNjZjNzRhMGJmNDI4ZWMxMDc3ZDhhZTI4N2JmYWQyOTZjOWE5Zjk1ZTc3MGMzYTBhYzUzYjQ5ZTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwYzA1ZDA0OGZjMTMzNjU1NWQzM2EwYmE3NzcxYWMwM2JkY2MyZWQyMTdmOGUxMjIxZTZkZDYzMzAyMzg1MGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2ZTA2N2Y4YjY5NTNiMjdiMmZkODgyNmQzNmNiOWE1OTg1NDcxYWViNWRlNzYxY2FjNmFkYmUzMWEzY2IxNDUifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ChatPi.swift#L128-L137",
+          "version": "repo-lines-v1:sha256:7d759e1f752f65501f7e0f41f9fcf25ffb08deb274364d963bc9e96192744558:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkNjVhNDY2YmIxNDQ1ZmI5NzdmZmE1Mjg2NmNhNGM2MTBiM2Y3MDUyOTQwMzg1ZTMwODczYTMwYjgxNzYxZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0NmRlZDAzYzNjNWMyZGIyYTQ3Mjk4Mjk3M2E4MTdiNDliMThmMzU4ZGE3OThiYWM0MmYzMGM3NjRiN2UyYzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjYjQ3NGEwMDA0NDY0YTBiMzJjMmJmYjRiNWQ4YWYyODAzZWNhYjlmYTA2MWRkNjlmMjZjNzE2MDMzYTliY2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmZmVkODFkZDMyNzE0OWU0NDcyNWU2NjQxYzhjOGFhMWYxODEzZmY4MmQ3MmIxYTRhMzEwZTAxZjAyZDY0NTgifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L559-L568",
+          "version": "repo-lines-v1:sha256:77e2277edd644565d2a1c4670870df1d1d8094da6f5c650ef7132d9418af3c1c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwYmU4NzI4N2ZkMjM1MGQ5YzliZmU1OTAwMmZkNmJhYjcyYzc4OTc4ZWQ0OWRiNTEyMjQ1NGVmM2EzYzZlYzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1MjYyZjExZGM3MTBiNjQ3MTliOWI1YzUyOGYwM2Y0OTU5YTIyZjU4MTMxZTM5M2MzZjJjNTBhNmIwMzljNmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwNzU3YWNkMzE0MmJkYmY5Y2YwZmMyYzVhNTJmYTBmMDM2ODNlYTFhYTg0Zjg1OWU2ZDUzZGZkN2UyMWMzNDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhNWEyYjZkYjM0NmZkNDYzYjQ3ZjI3Njg0ZDk0YzJmMTg2NDA0NTA1OGEzYjM2NmRjZTFiYWUyMTgxYjM3NzcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c31c2cf46a3d472e9f6c6663d2b3652b",
+      "statement": "pi is the person's own (their providers, models and keys) but confined to the browser's tools: started in RPC mode with --session-dir Search's own Chats/sessions and Pi.confined flags (--tools AgentTools.names, or --no-tools when empty, always with --no-mcp --no-skills --no-prompt-templates --no-context-files --no-themes), one extra environment variable SEARCH_CHAT=1, and a new chat on the model chosen in Settings (chat.model) while an earlier one keeps what its session used.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ChatPi.swift#L44-L74",
+          "version": "repo-lines-v1:sha256:8316e7b0ea0bcd97db9a3dc8e5cb282b461cd53bc1396785a8cb882b66dc85dc:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4OWY3YWQxODI0NGQzOWQ2ZGNiYzk2NzE2YzNjNzJhYzhmNjk1ZWU2OGY3MzM1OGEyYjljNGJjNjExNDhmY2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlNjczYWJkNDU3YTk3ZWVhMTdhNjAwNjJlYjBmYWVhNmJkZjA5NDg2OGNjNmI4ZjhjMGViZGEyZjYxZWQ0MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExYjUyMmRkZGZjZjM5YTAwNTY3MDdlMjVlZDQ2ODQxZTcxYzM2ODliNjRkNWJlZGYyNGFhZWNiMDBhZjQ3YTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwODEzYmI3NzNjMTQ4NmU2Zjk4ZTdhY2RkMTEyMmViMjdhZWNlYmE1ZWRhMTJhZjEyOGVmN2M4OTY2MDg3MGUifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Pi.swift#L41-L48",
+          "version": "repo-lines-v1:sha256:95f3a33cf83d19f51c0b7ac161b03760618bf84d489be10617a7358728628b75:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWU1Njk4ZjA2ZmRjOTA5YzNmZjlmODZlZmJhMjU2ZDRhOWI3YjNlM2Y5YWUyMjkxZTg4ZDdkMDc3YWNmNDk5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjgwNmJhYjVkYzk2ODk1MTk4NDc1ODllMTA3ZDFiZTQ5ZGJlODFkZTg0YzYzMjliZDA2ZTY3ZGQ3NGJjNmMyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDdhZTc3NWNlZDc1YTg2ODQwNjYxYzM1MTUyNzI0ZTA2NjIxZjQyNWQ5NTE1ZjEyNGRhZGY4MTdlYTE2MTFhNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_003da316b3d745ac907169d2920cbafb",
+      "statement": "Search writes its search-browser.mjs extension (AgentTools.extensionSource, declaring the same tool catalogue as ACP's MCP server) beside the sessions at every pi start and passes it with --extension and AgentTools.systemPrompt; pi's tool calls travel over two more pipes on descriptors 3 (extension to Search) and 4 (Search's answers) that only this process and pi hold — POSIX_SPAWN_CLOEXEC_DEFAULT passes nothing else Search has open to the child — so a tool call never goes through a socket anyone else could reach.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/AgentTools.swift#L737-L745",
+          "version": "repo-lines-v1:sha256:e1a970514fce75fc6bbc1a79a18d8e1f1a7f406ddebc48016291a8799b799128:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDJhYjkxN2I4NjI2YjAzN2E1OGE3OThlNzk5YWFiMGY2OGVhMDNhMWM4YmEwOWMwYTY0NTY2NDNlNTExODE2ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmM1NzhhYzhiZTgwYzkwNjI4ZTNmZDJhYWQ1ZTljNDI1MTMwNzc5YjQ0ZTVjNmE4MTFjZmViMDljOTQ0N2Y5YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTk2NTczYWExZDIwNjVjN2U0MDIzOTk5YmNkYmRkNDZjZjMwMjVkYTQwNjA2NmQyMWNmYmUxMmRlYmFkY2Y5MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTM4YTgyOWNhOWY5ZDAwMWY2ODYyMmRjNDM2Yjg2ZDRiOTQzNmMyZmQ3NDJhNmIxNGViODMxNmVhYWJkY2ZkNyJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/ChildProcess.swift#L131-L145",
+          "version": "repo-lines-v1:sha256:72e67814af9fe060e29394cd36102f0fdef22bf189e68599aba4fe4a2f816f01:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExOTc4Njc1YjQ3YzI0ODliNmVlN2E4MWQ1MjIyNzAxODRiZjY3OTJjZDJlYjU2ZGNkNjMzODA4Yjg2MzQ4MWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmNGNiYzM4MTAxZjBhYjJkMTdkNTU5MTQxMGMzZWMyZjBkNDNjYzA2MjE5MTI0MjhjYjFkNDA0ZDgzM2MyMGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2OWE3YTFkNWNhZWRmMGZkNDczZWVkNTBiZTA4ZDBjNzg0MmM5NTU0N2RiMTM0NmQ0ZmM4OTg3ZjMzODI1YWQifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Pi.swift#L9-L21",
+          "version": "repo-lines-v1:sha256:a4b9b2f8140ec2c60dcd986bff7cb94a4918a4f847ec2afff435a030a4ad4eb6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0NGZlMjcwMjg4N2NkNDViYjc4OGRmZGJhYmJkOGNmZGFmNzgzYjkzMzkzYTJkYWZmMzk4YWQ5MzFiNWIyZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliMzhjZmRiZWJiN2M5MjM1YzVmNDI5NDEwMDNhZGMwOWY2Nzg2NTIwMzk5MmZkMWEyMTc0MTA4ZjgzNzU0MzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwYTk4ZDMxYWI3MmM4OGRmYjg1NjJmNmIzYzhhN2Q0NGFiMmVjNmY1MWIwYjZkZTg3MGE0M2M3MWFiOTc3N2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNiZTIyMzNiMWE0OTFlOWJiZjQwNDI0OTY1Y2U4ZWY2NDZkZTJhNDMwMzI4ZGFiMGRlNTE2YWM3OGNjNGYyNDEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_39f2d432a85046c1bf13059dbff26eb5",
+      "statement": "PiProcess is pi's RPC client: commands go out as one JSON line each with ids search-N, and stdout lines of type response resolve the waiting request while every other line is handed up as a session event; an extension_ui_request dialog (select, confirm, input or editor) is answered cancelled since none is offered; on descriptor 3 a {kind: tool} record is a browser tool call answered once on descriptor 4 with a tool-result line, and {kind: cancel} is a call pi gave up on.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Pi.swift#L166-L212",
+          "version": "repo-lines-v1:sha256:e64044209eaff3b117c5337a427fe504af62de61d40855ed9173e9db736db4db:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0NTRiODc2OTUzOThlMjY0MTBmODAzODMzYzVhYTlhMGM3NWE4YjgzYzZkOGM2MmVkNWVhZTZjYWI1MzRiNmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1NGNhZTYyNDA4YWY3MTcyN2NhYWQ0ZmRmYzM3ZWYyMGUwZTQ1NjVjYjM4YjVmMDNlMTE3MDJhZjgyYTllMGMifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Pi.swift#L221-L244",
+          "version": "repo-lines-v1:sha256:627861f529582c2889faf43cf2aae4fd4325c5e831ba6cc08a90a99f7ff4f855:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1YTAyYWQ1YmNjZDYwZTQ4ZmVlNTZkYmY0YzIwMTBiMTMwYTI3ZjIxM2Y4YWFkZGFlYWU0ZjcxODEzYmRkYzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZmNWMyYmUyYjE4ZWY3ZTBhMmM4MzM4MjYxMWQ2NThmZWU0YjE2ZTkzMTUyYjk2Y2YyNzAyNzBhOTg1Yzk0YzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyYWNjZDM3MDNhMmQ4MzdlNTNiYzdjNmNlMTI4MzcxMmQ2NGM3NDNlYmY0YWMyMDc4M2NhZGM3MzQ3Y2IyZjkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a2c892f8a6c942acbff1a72b2539e1c1",
+      "statement": "PiAgent translates pi's events into AgentSays: message_start/message_update/message_end stream text and thinking into items (ids run-message-index) and end them; tool_execution_start/end become toolStarted/toolEnded with the summary from details.summary; auto_retry_start/end become status; session_info_changed becomes named; agent_settled becomes settled; an assistant message ending on stopReason error is an .error line with its errorMessage, and aborted — or an error whose message says aborted — is the .note \"Stopped.\", so a request in flight aborted by Stop is not shown as a failure.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ChatPi.swift#L173-L231",
+          "version": "repo-lines-v1:sha256:a72fb17fd43e5d06d470f66d75f832bfd3dc7c9badef50992a84c64a878184fa:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1MjRiMWU2MmQ2MTljNmJiNWVjNmRlNzIwMzljYTE5MGI1NTE2YTA1Yzk4YThiZmVmYzJkNTU3NGZkYTU3MjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBhNGFhNDVjNTVlODRmNjYwNjNjNDU5NDc1NmE3ZjRlN2M3NmI4NDU5MzQ5ZDY5YTgyNzMxZDM2NWNhNDgzZjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjMzQ4MDBhYTE5ODBkMDk5OGM2ZDBhMGU4ZTliN2JkOWQxZDMzZmY0NjRmMmEwN2UxOWZiYmVkNDE4OGU0OGMifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ChatPi.swift#L269-L281",
+          "version": "repo-lines-v1:sha256:c9c71d1474a21448214e44c8b8fda45581310a5b928c20c3bc22b21f15ccdb2b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZWQyY2ZkOGRlZWQ3ZjQ5NzVjZTZlY2NlNjI4YmJmZjU1ZTk2OGZlYzkyZGQ5OWUzMDU0YTc4MTEzZjlhMWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4MDBhMzU0MzdlOTU3ZWRkYzFhYTVhYmZiNGY3MWVkMzI1ODgwZDdmYTU0OGI5NmY0ODEzNmNhNzQ5YmQ0ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzNTVlZjhkMTMzMjFkYzYzOWUzZGJjYmY0YWE3ODNjN2YwZTk0ZThhM2Q5OWNmNzdjZGYwZmE1OGMwNDEyNGUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_efea9970c0774d4c830c193779e66a03",
+      "statement": "pi is found on the person's login PATH (Pi.locate, cached once a run under a lock); when the lookup fails, LoginShell.forget() drops the shell's cached environment so the next look asks again and a pi installed since Search started is found without a restart; Pi.executable stands in for tests, run with Search's own environment and no login shell asked.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Pi.swift#L50-L73",
+          "version": "repo-lines-v1:sha256:dfaa400b8fe1ff073ae267119eb6475f4d7341a7d96a367b7e7bed12f5a23fc3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4MDBkYWM4MTc1YjU1MmY4M2EzNmY4NjgwZmYxMjc0YTEwNDQyNmQ2ZDQ3NTg3ZTk3NzRmNjVjZTQyOGEyN2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU0MTE4ZTRkMTgwNjcxNWM4ZDdlOTJmYTE4MmMzNmU3M2U1NWUzOTFkYmI1MTk3YjFjNzU3NzNlYTMwOGU2NmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzZjE1ZDk0MTAxYTJhNGUwODExNTIyYWIyNWY4YTM5NzViYjUyYmY0YmY4NGEwZjdjNWY5NmEyOGExYjYyNjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cae9399bf02a458aad4e215da06bf9cc",
+      "statement": "The pi adapter's requests are pi commands: prompt sends the message and, once, learns the session file from get_state and says it as .session; cancel sends abort; set sends set_model (provider and id apart) or set_thinking_level; name sends set_session_name; the menus are asked without waiting (get_available_models, then get_state and get_available_thinking_levels), every ask is try? so one that didn't come leaves what was known, a model pi uses that its list didn't name is added, and a thinking level is offered only for a model that reasons.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ChatPi.swift#L285-L330",
+          "version": "repo-lines-v1:sha256:347d1dae303b3eff562bfc1feee72daae61ee4a5da6b2760cfff42880f4bba84:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkOWFjYzUyN2I5NDJhOGExZWJhZTdiY2NkZWZjMzY1NGNhODM4OTMxYTNmNzMwYmQ5ODQ2OWU3NTAwNTk3MjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkMzEwYWMwYTU4OGQ3MDQxOGQ5MmUxNTdkOWY1OGE5YTIyZjFmMGViMzY2NDVlN2I1MDdlOGY1ZmI3MGIyMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzNTVlZjhkMTMzMjFkYzYzOWUzZGJjYmY0YWE3ODNjN2YwZTk0ZThhM2Q5OWNmNzdjZGYwZmE1OGMwNDEyNGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyM2FlYmNmYTRkMjViZGM5MDEzMTdjNmE0YmQ4MzcxMTNhZmQzN2M1MTUwNWY1YzBiOTU1YWE1MjEzZThjMDMifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ChatPi.swift#L332-L378",
+          "version": "repo-lines-v1:sha256:bee22f2e24c124d61fa7d35ad0dcbcb608c21c750e5ec2816af1c5b1e012f5e3:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlMWZjNzliMTM4NmJiNmNhNThhN2VkMjVjMDA5Yzg5MmVhNTdkYTE4OThiNzM5MGNlNWYyOWY1NWU1YzE3NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3MmNkODFhYTZmOWMzNDg0MzBmOTYyZDkwMGYwYzhhZDY1ODA0MGYyYWM0MjcxOWM1MmQxZDIxZjkzYzkyOWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0c450e8f207b4235a2827f75ed824823",
+      "statement": "ACPConnection speaks JSON-RPC 2.0 a line at a time on a LineProcess, and every line from the agent is taken on the main thread in order, responses included — a session/update said before a response is heard before the request that response ends returns; a request past its timeout fails as one that didn't answer, and a cancelled task is given up on with the agent told nothing; the timeouts are initialize 30 s, a session 60 s, a start option 30 s and authenticate 300 s.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L100-L163",
+          "version": "repo-lines-v1:sha256:2732b67c8582bc5485bfe2823162451b8857a50751c81293e415f4a52af588f3:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkYmNlOWI0MmQxNWE4N2IyNzQzZmExNzQ3Y2Q0MmI3ODBlM2NkMjNlZGE4ZGRjNjMwMDRlY2ZlYTQ4Nzk2MmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQwN2FhNjRkMzhmMjZmNzY3Y2M5ZDI0ZWM1MDQ2ZjUzMjBhMWIzNmI5NDBjNmVkZWJhZjk1NmFhODQ0MWIyNTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4YWRiYjNhMTViYjE3ZDlhYzMzNzBkNzRmNjNhMGY0NDA5MWI4NTIyZDdmNTIwNzQ0NjliOTU3MDIxMThiMzQifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L315-L323",
+          "version": "repo-lines-v1:sha256:cb25ba89f3ef2d02264bd9b370c6c4d17decb15e2be9f07d9c0f8b551c33b1ec:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDkwYTkxZjlmNmQxMjM3NDAwYjA4ZmIxNDdjYjRiNmQzMmRkZmUxZWVhNzI5MTBmZDI4OGYwNjQ3M2Q1MTM4NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTllNzYzNTVjZjExOTk0ODBjM2Y5OTgzNmIxNDg2Yzg0MWQ4OTFmYWFkOTA0YzYwOGUwOTMwMjJkMzc1N2FlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWE5ODA3OWVmY2QwNWIyYzdiYjFlMTFhOWRjNzdiNDQ2ZjVmOTc3NDVmMzI0ODhiMGNiMzIyNzU5YTVjYzk0YSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0a6091cc6b5541ebbeb83e85c755c851",
+      "statement": "An ACP agent is started in an empty folder of the chat's own (Chats/Workspaces/<chat id>, the same each time, so an agent that keeps sessions by folder finds its session and its own tools get nothing of the person's): initialize with protocolVersion 1 and clientCapabilities fs read/write false and terminal false; session/new (or session/load when the agent has loadSession and the chat has a session) with cwd that workspace and mcpServers Search's stdio MCP server on a door only this chat reaches — a one-shot with browserTools false gets mcpServers: [] and so no tools at all — plus the spec's _meta, and then the spec's startOptions set with session/set_config_option, each only when the session listed that option id (every listed id kept, including categories Search never shows).",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L387-L483",
+          "version": "repo-lines-v1:sha256:1155eaddd531b1d8272e7fd43cdef2964a0f6a494a1607e6d9e055da33766941:eyJzZWxlY3RlZExpbmVDb3VudCI6OTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkOGNhZTMwZDBiMjlkODUzMjIwOGViOTRkZGUwNjVjZWRmMmQ4OTdkNmFjMzY3YjE3MmJjN2M1ZjVhNjg2YzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZiOWU0Y2FlZWRhOTkyZjgzYTgyZmE5NTNiM2U5NGQ5YzViMzNjY2ZhYzkzNTdlOGI3YTZkNzBiZDQyMjJhNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxYTdjZGM1OTI3ZWFjNzcxNzFhZGI0ZDE0ODZjYjg0NzJkZGU4OGJiMTNkZDVhOGFiMGI4ZmQ4YTU2Nzk4YzUifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L794-L805",
+          "version": "repo-lines-v1:sha256:f39ce97c716d0f740cba5796a8afcdb31c2c42374bfc77728a72333e50a92418:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzOGIwYmU5ODczMzYxYjE0ZWRlM2Y4NmU1YjFiZjE0MTViNjdjZjA0ZDVlZGI4MmE0ZTRhNmI4YTE5OWRhMDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxNDIxYTBhYWViOTU2NTAxZmJlZjE5NTQ0NGJkNTg5MzdhMmQxOTA2ODVmNWQwMzc5NjQxYWM5MjNlMmUwYzkifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L765-L770",
+          "version": "repo-lines-v1:sha256:5d71f9135eaeddcb6193fb6376922debec45f113a2e828e3010d33151d53f706:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjY5NGM5Y2E2NGQxNWM1NDI5NjZjNWE2NDBmNjYzMmIzYjZiOWYwZTFlZjAxM2ZhZDhkN2QwNGU2ZDViNzc0NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDc1NDU1Nzg4NzBhYjI2ZmQ3ZGU0NmFkNzViNDRhZDBjMjBkY2M5ZjQwNmY2Y2Y0YTM2MmVmYzZkYTExOGRkZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjgxYWQ5MjYwYWEyM2RmZDdjMzYxMzJmMTFiNGZjNjU1YjgzN2I4NjU5NDQ0ODZlMDU3MjVhOTk0MmE1OGFhYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2bcfc2343db14e568ad160808a1958d9",
+      "statement": "A session/new or authenticate answering ACP's auth_required (-32000) becomes the chat's sign-in card (AgentSignIn with the methods initialize listed — one the agent runs itself via authenticate, one run in a terminal, one needing only a variable set) rather than an error line; a remembered method that no longer works is forgotten (stale) and the person asked to sign in again. The child's environment is the login shell's with the spec's own on top and unsetEnvironment removed after the merge, so an inherited CODEX_PATH or CLAUDE_CODE_EXECUTABLE cannot run another binary than the one chosen.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L292-L302",
+          "version": "repo-lines-v1:sha256:d732eb3447ffa4f52d374a1ea1944c49ba6a23897462856d332a574ad8146a71:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NGQ3MzNhMDYxN2M5ZDIxZjJlMmI4MTZkMWVkM2I0ZWU5MmYxNmVmMGRlMDAxYmVlNmEwMDEzOWUyZmJiNmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyOGNmNWIxYTFlNjVkYzgzODYzYzY0YmU5MDQ0M2Q5MjE3N2FkYTkxYzI0MTQxNTc4ZmM0ZDBkYzU3ZTRjYzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyMGRjOTI3NGFhOGI4M2MwYTY1ODI3OThmYmNmZjQ1OWIyZDA3MDAxMDU1M2RjYmEzZDc0M2U0MWE4MzM2NjIifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L443-L480",
+          "version": "repo-lines-v1:sha256:8db494d0f8172e6b6fe7bb578d3c68449a1ba3abe45e68125961860cb1bf0881:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzZDI0ODg3ZTMyOTBlNmU4YjFiZjdjNDdhZDZkOGI1MjBlOTQ3OTE1Y2MyMGFiMTgxZjk5ZTBhOTgzZjhlOWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiZWNkMDQ0NWJmNGEzYTg5NTcwNTczNGE0YmEyYjFjYzQxMjRiNzM1NzYyYWY0ZWYxYzQyODcyNTkyMThlNzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhNzExODQxNjllMWUxNzg5NGI0MDQ4NzQ2YjgzNjA2OWIzMjc3ODVhMTU5Yjk0YzYzM2JhOGUxMzY3MDhjODIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU0NTQ5M2EwYmEwODA0NGQxZDJkYmNjOTI5YjY3NGZhZmIxOTU2M2Q0MDAwYmU3Y2Q1MDEzYzgwZTE1OTcwMzcifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L52-L78",
+          "version": "repo-lines-v1:sha256:0105bf7ac32e62cd86042f49b50740f5522dc9641623518d7a971b903f0182e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2OGI4NjI2ZWU1MjNiNjFmMTZiNjM1ODFiMjhmOWM4NzQ3ZjA5M2EwNGU0MjIyNmZkYzhmZGExMGJmYjM3NmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiYTkwMjI0NzljYzM0ODYwNDc2OTVmM2Y2NWE0NjRhMTJkOGFlYzcxN2VlZDE4ZGYzOGQ0OWQ0OTJjYmMwODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyNjRlYjc2MzBlNWM3ZWQ0MDgxYmMxOGE4OTU4YTY3ODRmMTRiMDBmNDEyZDM0M2E2MDQ3N2Y5NTRjOGM3ZWUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2c0855a1185246148e27a650696334f2",
+      "statement": "session/prompt's answer settles the chat by its stopReason: end_turn means finished with nothing more said, cancelled becomes the note \"Stopped.\", and refusal, max_tokens or max_turn_requests each become an error line saying so; the adapter says the person's .user itself because ACP doesn't echo the message while live, and Stop is a session/cancel notification remembered (cancelling) so a permission request arriving mid-cancel is answered cancelled.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L834-L855",
+          "version": "repo-lines-v1:sha256:d5496f96c9f50aa62e01112e12475488bd3db978309651401d82a2bf38f3cc1c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkOWFjYzUyN2I5NDJhOGExZWJhZTdiY2NkZWZjMzY1NGNhODM4OTMxYTNmNzMwYmQ5ODQ2OWU3NTAwNTk3MjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzNTVlZjhkMTMzMjFkYzYzOWUzZGJjYmY0YWE3ODNjN2YwZTk0ZThhM2Q5OWNmNzdjZGYwZmE1OGMwNDEyNGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyNTcwOTI4ZTc4Mjg2OTg1OTBhZjhmYWRmMGY5MzQ4MWE5YTA5M2E2ZWZjZjVmZDUzMTQwNWFiYmY4ZDNlMWIifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L883-L904",
+          "version": "repo-lines-v1:sha256:60e446e8d66a857209606dddf613a2b559ee6f18545b31442bace94017ff38e9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViYjc2YTFhYzNmZGM3ODgwZTA0ZjFmNWY2ZGRiNGFkNWZiMDAzNzc3OTJlMDFjMDM4NGExY2E5NDZiODE5MmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgyOTc0ZWFiZjI0ZGRlNDg3ZDAwZWE1ZjdkYjI0ZmRiOGE1MDc3YmMyYjc0MWRhNTNlYTMwZjZkYTkyZTZlNjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2ZDYyNWJmMTEzYjUzZDhmMDUzM2Y5MzI2YjE4OTFiZDliNzg0MTA4ODgxYzA1OTQzZjJjYzBjNjIyODI3NmYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_af1e4a09ca4b4af6973ba4f99a1ad492",
+      "statement": "session/update kinds map to AgentSays — user_message_chunk buffers the person's message and says it once the agent says anything else; agent_message_chunk and agent_thought_chunk stream text (a new item when the kind or messageId changes, the last one done); tool_call and tool_call_update begin or merge a step and end it on status completed or failed; config_option_update becomes .options and session_info_update a name — and the rest (plan, available_commands_update, current_mode_update) are ignored; only model and thought_level config options are offered (modes are how an agent's own tools come back, so they are never shown), and an agent answering the legacy models gets a model menu driven by session/set_model.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L487-L556",
+          "version": "repo-lines-v1:sha256:5cce2d906763092fd72c6e3d98d68e4fae45f1aec1b30953a80be08ca362ac64:eyJzZWxlY3RlZExpbmVDb3VudCI6NzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3YTY2Y2Q5Y2ZkNThhMTFmNDY4ZmM5OTFhMmZjMGZmZDk1NzlhMGQxYWE0ZjA0MTI3YjZjZDg5MzdlNDg1ZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxYTdjZGM1OTI3ZWFjNzcxNzFhZGI0ZDE0ODZjYjg0NzJkZGU4OGJiMTNkZDVhOGFiMGI4ZmQ4YTU2Nzk4YzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkZTU1OTQ5MGMyNDllNTZhN2NiMmY4M2FhMjFkNzJlYTcxMzhiNzMwOTdkZDA1YmFjY2VkMTkxNWU2ODYyMTYifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L760-L830",
+          "version": "repo-lines-v1:sha256:1685e941140a9b653b40fb1e3d67b9a35ec373b6b342943f155e914f3cdaae49:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlMWZjNzliMTM4NmJiNmNhNThhN2VkMjVjMDA5Yzg5MmVhNTdkYTE4OThiNzM5MGNlNWYyOWY1NWU1YzE3NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhYTU0YmEwM2EwMmM5ZmNmMDhhMGU0MWFmOTBmNmRmMDUxN2QxNGUwOWRiZDJjMzVhMDFlOGI3YjZmYzY4MzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzNTVlZjhkMTMzMjFkYzYzOWUzZGJjYmY0YWE3ODNjN2YwZTk0ZThhM2Q5OWNmNzdjZGYwZmE1OGMwNDEyNGUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_acaf569e61124d278480b0e1c1145851",
+      "statement": "A session/request_permission is allowed with allow_once only — never allow_always — when the call is structurally identified as one of AgentTools.names (Codex's rawInput.server == \"search\" with a rawInput.tool that is one, marked _meta.is_mcp_tool_call, or an approval naming no tool marked _meta.is_mcp_tool_approval for a step already known structural; or Claude's _meta.claudeCode.toolName == \"mcp__search__\" + name) and only from an adapter the spec trusts (ACPSpec.structuralTools: .codex, .claude), whatever kind the agent gave it; or when it is an exact one of AgentTools.names after at most one of the MCP server's prefixes (mcp__search__, mcp.search., search_, search/, search.) and its kind runs nothing of the Mac's (other, read, fetch, search, or none — a kind left out falls back to the kind the step was begun with). Anything else is answered reject_once, then reject_always; when no option of the wanted kind is offered the request is answered cancelled.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L282-L290",
+          "version": "repo-lines-v1:sha256:8846c3746029c8d391101cfd904481aa976e9dbc6a49444562fec08099873d8b:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTBjYjVlMjY1MDJjOGIxMWQwNzU2NDE1ZmYwMmVkNDk2NGI1ODA3ZmEyNDMxMTRmZjQ5NGNiYjkyOGY2NTdhZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOThlYzA5MzMyMzM3OWZkMTcyMzAyMzgyYWU0MmZmMTU1YTMyMDUzNjJkNDEwYjFlY2QxNGM4YjJiZWUwNmNkZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTBmNjgwZjJjMzQ3ZTZiOGM1ODEwNjYzNzYxYTcwYTQwMjQwY2NjZjJlNWIwMjc2N2EyNzEzNDA5NzJiMjU5NSJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L684-L740",
+          "version": "repo-lines-v1:sha256:514b887004b842f3b3bb33094cb3f3bcf3b2e03b66c82a2c7c217230dfd3c975:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwMWI2MDViOGMwNDMxMTE1NTdlZTU3ODFlYTBhMGUzMTEwYjk1OTgxOTU1OWQ1YTdiZGI1NTllMjhhNDgxODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY4YWNlOWI3NWYyZWQ5ZTRiMDk4NTZlNGJjYjFhMDJiMzVjNzY1MzRjNzhiZjM0MjZlYjllYWQxNWM2YmUyYTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY4YThlNTk5ZGU1MGFkNTg3YjIzNWM5NTMyN2JjZjg0MTBjYWFkZjFlMjI3YjkyYmI0OWJjMzY4MjIwMjYyZGIifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L908-L969",
+          "version": "repo-lines-v1:sha256:628c6eeba2c59525611cd3662526944b6d0a85c5f5b794baf459d0b89540fea0:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlYzRhMGMyZTg1Mjg1ZGY5ZDIwMjU4YTVkOWFiYTk2MDIwNDJiYzRjNjBmNmE5MDJmYmQwOTdiOTcwNzZjZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2ZDYyNWJmMTEzYjUzZDhmMDUzM2Y5MzI2YjE4OTFiZDliNzg0MTA4ODgxYzA1OTQzZjJjYzBjNjIyODI3NmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyOTVlNDFhZTQ0M2RhNWQyMTA2YTY3OGI5NGQwOTE5NTJkM2NlNDQwNmFkNzBmYzZkNmNiNWE5NTk4ZWE4NWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2474b88d21db4669811559a5ee97cd27",
+      "statement": "Any request from the agent other than session/request_permission — fs/*, terminal/*, anything unknown — is answered method not found (-32601, \"Search doesn't offer <method>\", the same an unset handler gives); a one-shot with browserTools false rejects every permission before any browser-tool identity is considered; and ACP has no way to rename a session from the client, so the adapter's name is a no-op.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L196-L205",
+          "version": "repo-lines-v1:sha256:2da1cd6cb1fe349050bf26b4fbd9c4e182d5472202272e1e12a6f6e1e4b1982f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5ZDU1YzczYjc5NzViMGEzZDRhNGU3OWIzM2RlM2ZmZDEyZDk5NmM3NTVjNjA3NzU2NWMxMzQ3ZjFmOWJmM2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhNzc3N2JmYTY4MjE3ZWM5NTAxMzAwMmYwZjI5ZDcxNTcxNmQzZmQ3MGU5MGM0Nzg1MjU5YTc4YzU2YTdhNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4YmRlMWE2OTUyMjIxYjlhY2NiMjYwNzAzYWFjZWMxZGQyMWIyMWVjMjBlN2ExNzkzMDBkMTBjZjY1NjNlM2IifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L874-L876",
+          "version": "repo-lines-v1:sha256:99dd6f7faf321c4a42a79a8bd933dd162fe6a5c8976ca7e3f31f946a4333d713:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGI3MWJjNmM1NTI5MDU1NmEwNmQ5ZDBkYzNmZGM0M2E4YzFkZGNmNGQzNDQzYWUyMDc5OGJlYWMzOTQ0NzEzNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTk5YmRlZmVlYWNhNjM0MGUwMjkwZGM4NmU4ODljODlkNWUxODlhYTViYTQ0YjU4NWIzYjcwNzM0ZjRhNjJkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODUxMjAzYmE5NjYwMWJlM2FmMDI3MDU5ZTUwMjJlZGJhZjYxNTJjMTE1ZmMyODFiYWIzNjQ1MzYwMzdkYWZkZCJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L908-L928",
+          "version": "repo-lines-v1:sha256:2720d66691305bff0394d32d91d06c2437e14203a83b175a36581514c3393dbc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlYzRhMGMyZTg1Mjg1ZGY5ZDIwMjU4YTVkOWFiYTk2MDIwNDJiYzRjNjBmNmE5MDJmYmQwOTdiOTcwNzZjZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2ZDYyNWJmMTEzYjUzZDhmMDUzM2Y5MzI2YjE4OTFiZDliNzg0MTA4ODgxYzA1OTQzZjJjYzBjNjIyODI3NmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxYjJmNzk3OWQyNGM5YmE4NzVmODE1NDIzODQ0Y2I1NDEzYTlhOTkxNzQ0OWMzNjhiNWY2ZDRhNWNiNjRkZWIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f47ff280d7814d09a2223650a31fd84c",
+      "statement": "A browser step's line is Search's own answer to its MCP call, matched back to the step by the tool's name and its arguments (a FIFO queue keyed on name plus sorted-JSON arguments, so two calls to one tool with different arguments keep their own lines even when their ends arrive out of order), with Codex's nested rawInput.arguments unwrapped so the step ends on the catalogue's summary of that same call; a reopened chat's steps take their lines from keptSteps — Chats/Steps/<session>.json keyed by tool call id, read before session/load's updates arrive and written whole after each live one — and a non-browser step that failed with nothing to show says \"Search gives <agent> only the browser's tools.\"",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L589-L661",
+          "version": "repo-lines-v1:sha256:ad0b8ee555c8f226248b236e168a87902e6fc834409949ecdde17a9b90a6fc95:eyJzZWxlY3RlZExpbmVDb3VudCI6NzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkODM1NmUxY2Q0ODViNDFlMGRkNTk5MzI4N2FhYzZkNTIyNDFjNDdiYjUwNWY5ZmRkNzgxNTk1NGNhMDcwMzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExZDU0YTZiYjY3NGNhZTNmZDJjOWYyMjFjNzVlMTdhMjAxNmVlMmI3ZmFiZTAzNjg4OTAxODllMTJmOWFmMGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY4YjE4YmY5MDE4MWE2MGZkZmY3NGVhNDU4MTY5MTg1YzJkMmU1YTdkOGU5NzM4Y2E1MTZhNDFhYWU4MzE0NWUifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L623-L645",
+          "version": "repo-lines-v1:sha256:71642b873efb6214a24e214509d449c151bf77e8bd3b65c9880e537165a8c034:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4N2QxNzNlZDhlODI5ODM4ZjliNGQyYmQyNjdhODczNDE5NWZlZjgzODgzNmJjNjdkZjVlNTE3ZGVmZDRkZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiMzg4YjFlOWQxMmRkMDAwYTRmZDRhOGI5ZGFlZDcwMmJhNjAxODdlN2RkYjU3MTY4YzE1OGJhZDFlNDJjM2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzZWE0NzNlMzBhMDAyMjkyZmFhYzRkOWIzMTc0ODMxZmFlMDIzMmFhMjU1MDczZTRlY2RjOGIwODZmYWIyNmMifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L771-L779",
+          "version": "repo-lines-v1:sha256:628eb42aacbda68f62fb8f33f4bea401825f019729e0b094edd295a470fce56c:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmJlNjgyOTczNzE5NWE4ODVhOWQ3ZjQyNTA3YjQzZmQwM2MwOTMzZWU0ODE0MDI1ZjY2MWQ0MTk0MDdlM2RhOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmE2ZmQ5MjA3NjFiM2IxMjk4YTYxNWU3NjQyYmI5NWViYjQzYjU1N2YzZmVkNWZmNGZkMzIyNTQyM2RlMTYxMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGEwZGJlNGQ5NGE0NjVhZGFmOTZlNzBlOGE4MjAwN2Q0MWNkNzc5YjZjODg4OWYzMjg0MDU0OTg5MzAxMjdiNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_54347e3abc7147358c60c8594c224c39",
+      "statement": "A chat's title never comes from its own agent: both adapters' ChatAgent.title runs PiOnce — a one-shot on the side prompts' agent as Settings chooses it — so naming a chat is the same whatever agent the chat runs on.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L325-L334",
+          "version": "repo-lines-v1:sha256:18904983ca5b3092f899facdf08e59bc9cac4c9bb796462a7fafa6add649a518:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxNTExNzg3YzIyNjM4YjQwMjFhZjM0ZGJlNjk1NzU0YmQ0MzIwNTFmYWQ1NGMwMWNmMzY3ZjI4YjI0YWViMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5M2ExYjA1ZjNjNjIyMzJiNjEyMTJkNDNkZjNkYjI4NWMwZjNhOWEyNGE1ZDEwNTM1ZWMzMTQ3YTMwMzhmOWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkzYThmMTU3ZGY0NmU5NzBkYWE2ZGNmZjcxMjdmZGFkZDg1ZGQ2OTE3MDY5ODBjZGUwZjg3ZTRmMzkyODJkYjAifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ChatPi.swift#L75-L93",
+          "version": "repo-lines-v1:sha256:8d0dc5e9a0504ad9c90ee7ddccf47547c2adcfeff4f680644a83dd9d9e9a0e36:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzMjMwMTY5YzU5ZWMwMzkwMWMyN2ZhY2RmOTIyZjllMGE1NDg4NWRhZTBjMDI5NjMzNzYwMTE5NzY5ZmRjZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExY2YyZjA5MGI2MTg3MTM0OGJmZjk5YzU0YTc5YmNlYTc2OTdlNjVjNWQ5YTVkMjZhOWY0YzRkZmYwNTFmNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhMGFmNGFmMGY4NDMxNzVkMWYzZjJlYjdlYWE4MDQzZTllOTkwNWI5YTk0N2ZhMTU1MzcxMzlkMjFhNzc3M2YifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Suggestions.swift#L147-L161",
+          "version": "repo-lines-v1:sha256:3c98228c244f9aaea336fd0ceea294a69e5462cc8b2de34a117b4b66e92bda20:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2MDNhZWRiZDVmNDA0ZWNmNjQxZGZiYjNhZDZmZjljMmRjMGZlYWY3ZjczMjMxYjg1MDhkNjk2OWIwNmJhNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyOTcxYWQ2ZTI2YWY0OGM1YjY1Mzg1ODNlMTI2MWM5ZDFmNTEyNWI2MTMxNWVhNjAzOTFjNDY3ZTRiNzU3MWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRmZmM2MTU1NjFjODBkYzU1NGRlYzU3OGVjOGE0NDhlNTQzZTllYTFkNDM2MTM0ZjIxYmQ4NjIwYWMyYjM2NDEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_94eafbb6535e472ab2d79346e194fff6",
+      "statement": "LoginShell reads the person's login shell's environment once ($SHELL -l -i -c with a NUL marker and env -0, five seconds at most, the marker leaving out whatever a profile prints first) because an app opened from the Dock doesn't get the shell's PATH — without it pi, and the node it runs on, wouldn't be found; the usual install places (~/.local/bin, /opt/homebrew/bin, /usr/local/bin, ~/.bun/bin, ~/.npm-global/bin) are added to PATH, the result cached, and forget() drops the cache so a program installed since Search started is found without a restart.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/LoginShell.swift#L1-L76",
+          "version": "repo-lines-v1:sha256:1f2df8262eb4a26c80bee46b9dc4585ef2ffcc651ffee2c0a13a980046331a62:eyJzZWxlY3RlZExpbmVDb3VudCI6NzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkYTliNzVmNjRiMTA2ZWI1NDRkZTIwMWY1OTkxMjJkNzVhYmM0ODNjNWIxNTZiYmE2YzA1YzBmOTU2ZGJjM2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fea9daa29775466f9696d45cd84f2900",
+      "statement": "ChildProcess.spawn starts a program with stdin, stdout and stderr on pipes (and, when the caller asks, the bridge's two more dup2'd to descriptors 3 and 4), nothing else Search has open inherited (POSIX_SPAWN_CLOEXEC_DEFAULT) and a process group of its own (POSIX_SPAWN_SETPGROUP) so a signal reaches whatever the program starts and nothing it leaves behind can hold its stdout open; wait() blocks until the program has exited without reaping it first — the pid and its group stay signallable until the reap — and writes are flagged F_SETNOSIGPIPE so a write to a program that has just gone fails rather than taking Search down.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ChildProcess.swift#L112-L171",
+          "version": "repo-lines-v1:sha256:c903d883f278e24339d02b418b2a13f7ae2549f60e82c0ac56dda7df1b05c73d:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlYjAxZDFlYjZkYTIyYTNiOThiYmFlOTU3Zjg2YTVlNjkwNWJhOWVkZWVhZjBkMjVkMWIyNjRlZDYxMGY1ZTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhNjUzNDI1Mzc4ZjdlYTM4NzIwNTI4NjA1OTY2OTUyODg5MTE2ODQxM2FiODI4ZmQyODQwZGM2ZWMzN2YxMDQifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ChildProcess.swift#L61-L109",
+          "version": "repo-lines-v1:sha256:f4319097ccdde49aee9652a41bc3982abf800edb93e2b5adedf34f86bce2c34c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3MzdkNDJhOWE2Yjc3ZDQ4YzczMGEwOWFmNTMzMmMyYTI0ODE4M2EyMzI1Y2NhZDE5ZTA3NDVjM2RlNDFlNGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmYTMyZjc3ZWU4NTlhMTI3MjQwNWRjNWMxOTE2ZWYyZGE5ODNiMDI3NmYyYWY2Mjk1N2M5MjZhOTNkMDUxYTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhNjUzNDI1Mzc4ZjdlYTM4NzIwNTI4NjA1OTY2OTUyODg5MTE2ODQxM2FiODI4ZmQyODQwZGM2ZWMzN2YxMDQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2ff05023c5a140e49a7b37b89547d8e6",
+      "statement": "LineProcess, the frame pi's RPC and ACP's JSON-RPC share, splits the child's stdout on LF alone — JSON strings may hold U+2028 and U+2029, which Swift's newline splitting would treat as breaks and cut a record in two — and drops a trailing CR; each line is parsed off the main thread and handed to the adapter in order, and writes go out one at a time on a serial queue of their own so a program that has stopped reading (a full pipe) waits there and never holds the caller.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/LineProcess.swift#L1-L70",
+          "version": "repo-lines-v1:sha256:4c547395b977c92b59f5b1b8849b6a2e7cc449a23712130cceaf1a335e208d03:eyJzZWxlY3RlZExpbmVDb3VudCI6NzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkYTliNzVmNjRiMTA2ZWI1NDRkZTIwMWY1OTkxMjJkNzVhYmM0ODNjNWIxNTZiYmE2YzA1YzBmOTU2ZGJjM2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4MmNiODEyNGFiZDA0YThjYjcxNTg0MDllOTQxM2Q5NGYwYWVhYzZlNWQyOWM2YmQ3ZjA0YjViNWE3MTEzODEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_08632d666a484a5d92f921258d58aadd",
+      "statement": "Letting an agent go escalates to its process group: stdin closed first (the orderly shutdown a line protocol understands), then SIGTERM after a grace of three seconds, then SIGKILL two seconds after that; stdout closing means the program is done talking, not gone — one that stays is signalled the same way a few seconds later — and a LineProcess dropped before its program ended still reaps it in the background, so no zombie is left.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/LineProcess.swift#L81-L138",
+          "version": "repo-lines-v1:sha256:b545ed434d3b443f79e64a1c43bcff477129f6ac08ec9240ed3f605099629fba:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1OTk1MzI0OWMxZmU2MGQ3YzQyNTk3ZDNkOTdmYmNjZTBiZDlmYmVmNDAxNzg0Mzk1YjQ5ZDAzNmM2MTFkZTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU5NzBkMTA0YTI5NGM1MGMyY2JlZmIzM2U5ZTY4YWM2M2JlODQ1ODJjMGFhM2ZiNzc3ZTZmYWU3ZWY3NTA0YWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c961e43b2bc04dd1b8d092585659b037",
+      "statement": "A chat holds one AgentLink at a time and a start in flight is shared (a second ready() awaits the first rather than starting another); the link is let go of through Chat.close — the chat closed or deleted, its agent switched before it has begun anything, or signing in again — and a start that lands after the chat moved on stops its own link; .exit, which may arrive before start returns, fails everything still waiting and is said once, and the chat settles with an error line only if it was busy (the person closing it settles quietly).",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L481-L500",
+          "version": "repo-lines-v1:sha256:b3766dec25ebcce07b1b7e854977b7de739e10143d201ff269c0899c895aaeae:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4YjBlYWQ1N2RlNDIwNmI2OTliMWQ3NTk1NTBmNDc3NmYxMzFkMWRlZjdjNTUwY2NmZTM3ZDcyZWQzOWNkNDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE2YmM5NWEzODEwMjAyNjM0YzQ4MWI4Yzg3ZDUzNjk4MjI5Zjk0NTkzMWFkMTE0MGMyOGQ2Yjc3MmU2MWE4NGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmOTFlY2JiN2M4YmQzYWRhNDI3N2M5NTliNWUxYjQ5ZmYxM2RjNThhMjhiMWY0ZDNkNjk3NGExMjMxYWM3MGMifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L516-L608",
+          "version": "repo-lines-v1:sha256:8b66ef8fc42a90f1b9f825c2aa61496fe2e947db7422edf28a1833deaf5121ee:eyJzZWxlY3RlZExpbmVDb3VudCI6OTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzZGY1ZTdmNTQwYTU5MDE2NGRhY2FiOTBhNjg1ZWMxYjhjOWI0YjNkMzk4ZmVkMDU5YTMyMzUyZGNjN2JiNjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlYzBkZjQyNWQ2NDNhNWM4MGEzOWVlYzU1MDdjY2Q4NDM1ZjczNzE2MTI5Y2ZkODYxMjFmN2E0OGZkNDMzNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkMjUzYzNmMGY3MWI1ZjE5NTg0NWU2YWExYzY1NTQ4OGQ4ZDFhMGJjMGRjMTFlODE5YTBmMzk3NGVmODY3NGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkNDExM2ViMTk4MjA5NDdmYWQ3NWRiOTNmYzcwMjcwZmJiOTllMGM5Zjk0ZmRjNDVmYTIyZmEyODJhOGFhMjkifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L611-L644",
+          "version": "repo-lines-v1:sha256:272183ef2c9aa018a537bff25ca9f31d3f5f4e42e3f012303e078e0e84b1b239:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4ZDU0ZDJiZTY2MzYxYzVjZDYyZTIxMDhhZDI4YjRmNDY2ZDRkYmE2NDIxYmVlMjFjZTQxOTgzOTZlMWM2ZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4ZGI4ZDkwZmExN2NhNDNkNTQ4N2QxZGNlOGM4YzZkOWQ4NTk5NjQ1YjI0M2JlMzM1YzIxYzIzM2I0ZDZkODAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ5MDdjYTI1ODI1ZjhiNjI2MWI2MGU3Y2RhMTM3ZmUxMjM3NTk3MTI0NGQ0M2M5Nzk2NDgwMDJlYmI1MTA0NzQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8b4c4a9bf6f54ca6b590d9ffb8b3a328",
+      "statement": "ScriptedPi is the scripted agent behind the pi adapter (ChatAgent.pi(script.pi)), so the chat and pi's adapter are tested together without a provider: a test says what pi answers, emits the events a real one said (PiTranscripts — recorded lines of pi 1.2.0 in RPC mode with Search's flags and extension), calls the browser's tools, stops or kills it, and the chat's lines, status, asks and titles are checked.",
+      "evidence": [
+        {
+          "resource": "repo://Tests/SearchTests/ChatTests.swift#L1-L43",
+          "version": "repo-lines-v1:sha256:ca2f5d1fe33f292a7cf7c9d73a58883d5c98a196e1860f535e1119b288b36897:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjMzYyZGQ0NjUwMDgyZDM0N2RhMTFjMmRlYzc0MjBjNDJjNmMwZDEzMzYwNTAzYjg4OGZjOTgxZmU3Njk3ZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzZTYzMDM3YmNjZWVkODExMjhiMjI3Mzg2OTlkMTFkMTUwMDA2NTU4YzBiYTgwNjBmZGQ1ZjUwMDFiMGUxMGYifQ"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/PiTranscripts.swift#L1-L9",
+          "version": "repo-lines-v1:sha256:1bc1de678be8b97b0eed8d7e68c93268757810166433c18ccc25144f835dcb95:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGRhOWI3NWY2NGIxMDZlYjU0NGRlMjAxZjU5OTEyMmQ3NWFiYzQ4M2M1YjE1NmJiYTZjMDVjMGY5NTZkYmMzYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmQ4NTQwNDA5MjAwNzJlNDcyZDk4ZWI4ZmRkYjA1ZjI1ODM1Yjg3ZDkwYjIzM2JjZTVkYjE0Y2M4ZGMxYjcwZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDAzZDZhMmI3MWQ4ZjU2Yjk1M2IyOWM2N2Y4ODhkNmMzNWZlMjY1MzIzZWNmYzcxZTQxNTk5OTc5NmQ0ZjYxMyJ9"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/ScriptedPi.swift#L1-L60",
+          "version": "repo-lines-v1:sha256:76f11cb03a769d4bece529ddcf23f93a51e5b1a3b95696443c4c888ec61519ae:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhYTQxNDRiNTBjMDQyN2NkZDY3ZDg4NmUzNDUxOWM4ZWMwNjc5OTMyNmVkYTA1OWUxNTg1MGFkNzdlZGE3MTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJhY2RlNmYyN2E4ZGRkM2ExNDY2M2QyNzlkMjBlOGNlMmE5MzU0M2VkNDkzNGFmMWU4MmM1ZjkxMTExMGU2NTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_88256b74c0824b349fb00c0b0fb2a79e",
+      "statement": "ACPTests drive the wire itself and ACPChatTests put the same wire behind a real Chat, both against a scripted ACP agent (Tests/fixtures/scripted-acp-agent.py, a Python program speaking JSON-RPC 2.0 from a scenario file and logging every message it receives) — the wire with no provider and no tokens: initialize's handshake, updates heard before the response that ends them, permissions allowed and refused, unknown methods answered method not found, errors with their data detail, config options and start options, Stop, reopening with kept step lines, and an agent that ends mid-answer.",
+      "evidence": [
+        {
+          "resource": "repo://Tests/SearchTests/ACPChatTests.swift#L1-L113",
+          "version": "repo-lines-v1:sha256:5470a8108719f8f4742f1fda5b0cffd43f4c6111f15930cdcd59e0d406636c77:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhYzM2MmRkNDY1MDA4MmQzNDdkYTExYzJkZWM3NDIwYzQyYzZjMGQxMzM2MDUwM2I4ODhmYzk4MWZlNzY5N2QwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlYmE4MDA1ZWU3NzM2MzRkM2IyZGE5MjU5ZDc0MTdlOWRhNDhlOGVhNTUwNGViNjI0OTI1ZWQ1MDg1ZmIxOGFjIn0"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/ACPTests.swift#L1-L65",
+          "version": "repo-lines-v1:sha256:21512f94af99551986e2288d3ab0f969f4fdd1b79ad5d206c3dcdcdc91de7f0e:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkYTliNzVmNjRiMTA2ZWI1NDRkZTIwMWY1OTkxMjJkNzVhYmM0ODNjNWIxNTZiYmE2YzA1YzBmOTU2ZGJjM2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0MzczMDhjMTcxMmM0YTZlMWIwMDc2YzcwMDdmYjJmNGQ2ZDdkMTNiYzYwZWI0ZmMyYWJjNDk0YmVlNTMxNTUifQ"
+        },
+        {
+          "resource": "repo://Tests/fixtures/scripted-acp-agent.py#L1-L46",
+          "version": "repo-lines-v1:sha256:c9cfe2fed5f469257f3b53c26d267d651fb1e2a0903afc6de820dc965e281e30:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2ODJjYmRiNGM4YjA3NTE4YmY0ODZjNTg5OTBmYzM5MTc4M2FhMjBhOTE2YmZiMjdhZDIxMWViMWQ1YzM2NDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwMmRjNTBmYzRmMGZlMWU0NTAzMGQ3YWJlZWFiYWQ5ZTE5NGFlMzRmNDRhMDY5ZmVlNWI1NDc4MTE5YTBhMDcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_51709e606dc64f828ae2ab6d92a27825",
+      "statement": "ACPLiveTests check a real agent, off by default because it spends the person's tokens: it runs only when SEARCH_LIVE_ACP (a plain command) or SEARCH_LIVE_ACP_AGENT (a known agent's id) is set, and records the whole wire through ACPConnection.recorder to a transcript to replay later.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L88-L91",
+          "version": "repo-lines-v1:sha256:6ad156b6ad7e8df68686c35f2ff82bab5d965683e5b14e7e4021eab453f4039a:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDU5MjcwOTU0ZmQ5ZTUxYjEzYWVmYzYxMWMzYzRmNWQyZDZiMDRmMDljMGU4ZDI4NmM1YTdhNGJkZDNlNjY1NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmNjMDJmNTAxNjZmNDllOGI1MjRlMjBiNzRkMGFmY2ZmMjc1NjQzZGMxZTM3MDY0MDY2OWIyNTdiNzkwMzRhOCJ9"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/ACPLiveTests.swift#L1-L63",
+          "version": "repo-lines-v1:sha256:d7c96a613b3acd02ebfb45dd6868ccd85a28e08ec9c21e3919803fff3c6a97c0:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjMzYyZGQ0NjUwMDgyZDM0N2RhMTFjMmRlYzc0MjBjNDJjNmMwZDEzMzYwNTAzYjg4OGZjOTgxZmU3Njk3ZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjczMWMxODQxOTA3NGY5OGM4ZDczYzE5NjM0MTFiNWZkYzgzZDNkZmFmNzRiYjUxYTdjNjhjOGJiMGE0NmYyNGUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-12-02T05:11:14.180Z"
+  }
+}

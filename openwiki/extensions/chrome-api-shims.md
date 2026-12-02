@@ -3,9 +3,6 @@ type: subsystem
 title: Chrome API shims
 description: How ExtensionShims rewrites each installed extension to inject search-shim.js, which defines Chrome APIs WebKit lacks (bookmarks, history, downloads, sidePanel, offscreen, userScripts, identity, tabGroups…) as native messages answered by Search, gated by the extension's manifest, and mends WebKit/Chrome behaviour differences in messaging and workers.
 tags: [extensions, shim, chrome-api, javascript, native-messaging, oauth, security]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-15T01:51:20.926Z
 sources:
   - id: openwiki-source-faa5d04ea4ac6f560c72c945
     resource: repo://Sources/Search/ExtensionShims.swift

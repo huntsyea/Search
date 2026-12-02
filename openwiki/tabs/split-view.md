@@ -3,9 +3,6 @@ type: feature subsystem
 title: Split View
 description: Two pages side by side (1.0.5, off by default) — the TabSplit model and its invariants, pairing rules (pins, private, bench), the never-rebuilt PaneStage AppKit stage with per-page StageViews, the divider (snap, narrowest page, gutter), focus and keys, SplitStage overlays and per-pane questions, the split tab item in the row, drag-to-edge drop zones, session persistence, and the split_view.py probe suite.
 tags: [split-view, tabs, appkit, layout, session, ui]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-15T01:51:20.926Z
 sources:
   - id: openwiki-source-50d9705ad83befb6a5230076
     resource: repo://Sources/Search/Browser.swift

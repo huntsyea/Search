@@ -3,9 +3,6 @@ type: operations
 title: Build, sign and release
 description: How Search is built and shipped — swift build vs ./build.sh, the assembled app bundle (stripped binary, dSYM, drawn icon, Info.plist), ad-hoc vs Developer ID signing and the passkeys provisioning profile, separate arm64 and Intel builds, DMG/ZIP/appcast and the signed appcast, notarisation, publish.sh checks, the Homebrew tap, and the OpenWiki CI workflow.
 tags: [build, release, signing, notarization, dmg, appcast, homebrew, ci]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-15T01:51:20.926Z
 sources:
   - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
     resource: repo://.github/workflows/openwiki-update.yml

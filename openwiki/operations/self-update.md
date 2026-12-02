@@ -3,9 +3,6 @@ type: subsystem
 title: Self-update
 description: How Search updates itself without a framework or daemon — the per-architecture signed appcast, hourly checks, the stages from found to ready, ZIP hash and Developer ID verification of the new bundle, the two-rename swap beside the running app, the DMG fallback, relaunch, what it never touches, and the tests.
 tags: [updater, security, code-signing, appcast, release]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-15T01:51:20.926Z
 sources:
   - id: openwiki-source-155f858ec9b80172d6bbb9eb
     resource: repo://Sources/Search/Updater.swift

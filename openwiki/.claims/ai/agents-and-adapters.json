@@ -1,0 +1,398 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:6295a99151a0a1e6a5ea5a95427f9521798e67990178558da4fc752be7c3c3d3",
+  "claims": [
+    {
+      "id": "claim_c275ea7c02194108a20f21726afcc8cd",
+      "statement": "Agents.known is the ordered table of nine ACP agents Search knows how to start — Claude Code, Codex, opencode, Oh My Pi, Grok, Hermes, Gemini, Cursor, Kimi — each with its program, arguments, environment, own-tools policy and terminal login command; pi is not in the table but always offered, whether or not installed.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L124-L162",
+          "version": "repo-lines-v1:sha256:0688fe0b551d47f73feff3974cd5aa84eb2bc9d5874940f9e013f8eeb5cdd0d0:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2MWE2MTViOGY0ZTdkODQ2NmM1MzBhZjQ1NzdlMzhiYzJmY2E0MWFkM2M5ODNiMDkxNTQ2MTU0YTA4OWFjZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkZDI0NDU4MmI2ZmIwM2QyM2I4NDE1YWJlY2QzNDZiMGM5ZjQ2NmI2Zjc1MmIwNjgxODljZTdlOWEyZGMzNTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgxZjRhYWVkMGM5YzQ3MTFlZmJiYTM5MDFhMmFmMmZlOTEwZjkyMTk5NDgyODIxYjRkZWQ1YjkwZTk5OWYzMmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0NzFhMGZjNGM4OWQ3ZTgwNzMzYjlmYjgwYWFiMGEwNWM3Nzc0NThlNWUxMjhjY2VkOWMzZDkxMzYzY2FmODEifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L510-L515",
+          "version": "repo-lines-v1:sha256:4ab61a04a189fa9b5dabe2b92877068502105ab924828591890946a64edd223d:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY1YWNjY2RhNDUwOTBkMzMzYzJhMjk2NDc0MTU1NjRjNzMyNDIxNTFhNGU0NjRlYTJmMjMwY2YwNjAyN2E0OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTk5YmRlZmVlYWNhNjM0MGUwMjkwZGM4NmU4ODljODlkNWUxODlhYTViYTQ0YjU4NWIzYjcwNzM0ZjRhNjJkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmJkMTFmNDcxMDM4MzFmZTg4ZTZkZGFmM2MzYjZmODI4ZDBmNmViNTdjMWExMmNhZTI0OGU5NjFkNzdjMTRlOCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6b914e5a485d4f8ea02f03f09659b438",
+      "statement": "Every agent's own tools are kept off by one of two policies: switched off by the agent's own settings (Claude Code's meta options tools: [], settingSources: [] and strictMcpConfig; opencode's OPENCODE_PERMISSION deny-all-but-search_*), or refused — Search refuses every permission request and runs the agent in an empty folder (Codex with a read-only start option, omp, grok, hermes, gemini, cursor, kimi).",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Adapters.swift#L25-L28",
+          "version": "repo-lines-v1:sha256:88012ac2b1a2261bb20ce2f4664b3a7622e8894f10c44976299679b40a11fead:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTAwZWEyMTg0NTkyMmI3ZDc5NWIzNDZiMTkzOTY4MTM4ZGIxM2IyMjhjODhkYWZiODY3MzBhODQ3ZmIwNjM2NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjMxZTcyNDBlN2JhZWRkNjUyOTcxN2VlMmVlNTZjZDc5ZDhhYzM5MDExNmFlM2FiNDIwZTIyMzQ0YTM3NTJkNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDFhYzg1OGRjNmE4MzBiZDNiOTQ1YmMxYTNiMjIxYjMzNTMzMjUwMDFkNDVjZjA3YzFlZWIxNzI2ZTA5YTRkMyJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L124-L162",
+          "version": "repo-lines-v1:sha256:0688fe0b551d47f73feff3974cd5aa84eb2bc9d5874940f9e013f8eeb5cdd0d0:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2MWE2MTViOGY0ZTdkODQ2NmM1MzBhZjQ1NzdlMzhiYzJmY2E0MWFkM2M5ODNiMDkxNTQ2MTU0YTA4OWFjZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkZDI0NDU4MmI2ZmIwM2QyM2I4NDE1YWJlY2QzNDZiMGM5ZjQ2NmI2Zjc1MmIwNjgxODljZTdlOWEyZGMzNTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgxZjRhYWVkMGM5YzQ3MTFlZmJiYTM5MDFhMmFmMmZlOTEwZjkyMTk5NDgyODIxYjRkZWQ1YjkwZTk5OWYzMmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0NzFhMGZjNGM4OWQ3ZTgwNzMzYjlmYjgwYWFiMGEwNWM3Nzc0NThlNWUxMjhjY2VkOWMzZDkxMzYzY2FmODEifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L36-L41",
+          "version": "repo-lines-v1:sha256:cb1dafae378842fc888bf02044b6e204ec7cce586cdebdffdbc2c7795afac2fc:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDdlYWM4YWEzY2M0Nzg3NmYxYzMzNjljMmRkOTA2NmEzNmY0ZDY4OGQ3YzY4ZmJlZThhNmY1YzM2YTg5M2MzZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTE2Y2ExYjU1NmM3OGVmYzlmZGIxMjU5OTA5MTc1Njk3ZWI4MTZiNWIxNjUwODgzZmM5NGNlNGNmNzIzOGIwMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWRiMTJiNGU2YjBmZDJlMmZjMjVkY2E0MjVhMjI5MzhmYWZmNjk5MzZhNDk4M2E4NDRlZTRjNWU0YWUzZjA5YiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e725dceec307425488971e6b1b771ae7",
+      "statement": "Discovery runs once per run, off the main thread, against the login shell's PATH: Agents.shared's init starts one look whose answer lands only if it is still the newest generation, the custom tail is re-read when the look lands, and Settings' Refresh forgets the shell's cache and the agents' model lists and looks again. Found agents can be hidden under chat.agents.hidden; pi is never hidden.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L100-L176",
+          "version": "repo-lines-v1:sha256:875b245184bf958115a2e63a1f98a27990bf9357d31df6a6f33ae5e52abbf41d:eyJzZWxlY3RlZExpbmVDb3VudCI6NzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxN2JlY2QzODUwNjVmNTY1MjUxNmRiODQ0MjY3Y2ZjMDA3NTVmMTE4ZTRkNTc1NmI4NzA0YmI3NDJjZTEwYmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI3OWIzYmJlMzdjMTQ5YzEyOGU5MjI1NTIxNzBjOTc1ZTY1NjZkYmY1Y2E3YjFiZTNjZDM2ODEyNGNiM2I1ZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0ZGU5NGI3MWI4ZmUxZmQ2Yzc2MzMyMGJkZDM1MjUyZmQxMDllNWY1MDlkNzlmZmE1YWJmMTQ0MWVhODFkZjUifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/LoginShell.swift#L13-L29",
+          "version": "repo-lines-v1:sha256:9f35bb13c505c4bf5c22d9982f7a0da575e1668216042b91ccf31269b6bb6d6b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzYTUxYWE2ZTBjZDA5OTkyYjY5ZDI1YWZkMzM3ZWZkNjA0MjJhZWI0NmQyNTQ3MjhiZDEyOGQzNWE3MWZkNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwYjk0NTBhNWU0NWZjNzg4ZjVmN2JhYWFlZWYzNjY1N2EyZWY0MjFmY2JlNjk3MWY1YmFhMTZjOWM2Mjg0ZTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIwMDUxOWJmZjQzMzQ4M2ZkZTg3MGFiZWU2NTAzNmYwZGYzNzU1NWE3NzQ1ZDk2NGEyZjg5NjU4ZDI0N2QzMDAifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Settings.swift#L964-L968",
+          "version": "repo-lines-v1:sha256:e89b0985171e9516e0cbf2f0564763e932588554882c3ee1d922d9d9ddd546d7:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQwYTRlM2FkMjQ2YzJlNTFmNzJlZGRkZTI0ZWJiYjhhMmIxYmEyZDIwYWE2YzQxNGI4NzM2ZDg4YjEzYjg0MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDRkOWU3ZWZjZWE2YjZjNGNmZGQxYzM1OGQ5ZDY1ODNkZWI2OTA1NDZkMTdhNWU2MDNhZDFiYzBjYjYwMGM1YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTI3ZDFhNTE4ZDhiMjYwMjZhYWY5NDQyNDI5ZmE5NDhkZDViZWRjZjczOWNiODBhOGYyMWFhYWI3MjUzNjYxMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODZiOWM4ZTc3MDE3NTlmNzNkMzc0MWEyZjE2ZWIyZTcxMDk3YTY5ZWE3NGQzZTc1YWY2Nzg5ZTgwMWRiNTU3ZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_625493c489744d68a9ef930b88b6593e",
+      "statement": "LoginShell.environment reads the person's login shell once — env -0 after a marker that leaves out whatever a profile prints first, five seconds at most — adds the usual install places to PATH (~/.local/bin, /opt/homebrew/bin, /usr/local/bin, ~/.bun/bin, ~/.npm-global/bin), caches the result, and falls back to Search's own environment when the shell can't be read; forget() drops the cache so a program installed since Search started is found without a restart.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/LoginShell.swift#L13-L76",
+          "version": "repo-lines-v1:sha256:d48a8c41458eb5a450fe6d02e1c68fe7014e5281921fa6e22837a272bbd8fe3a:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzYTUxYWE2ZTBjZDA5OTkyYjY5ZDI1YWZkMzM3ZWZkNjA0MjJhZWI0NmQyNTQ3MjhiZDEyOGQzNWE3MWZkNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwYjk0NTBhNWU0NWZjNzg4ZjVmN2JhYWFlZWYzNjY1N2EyZWY0MjFmY2JlNjk3MWY1YmFhMTZjOWM2Mjg0ZTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_26486871f0fc427c9f386668d6d3cca5",
+      "statement": "Claude Code and Codex are found only when both the person's own CLI and node are on the PATH: node is what runs, the pinned adapter's script is its only argument, the CLI is kept separately as cliPath for terminal sign-in, and the look fixes each adapter's structural-tool trust and the variables to unset (CLAUDE_CODE_EXECUTABLE, CODEX_PATH).",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L260-L301",
+          "version": "repo-lines-v1:sha256:0ddef26524d5abc460b374dadd3a7f0d215cf1256528ae9c0639659e20b3be16:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhYzZmZThjODBjMzQ1OTFkMTk1MWQ4NjMzNGViNTBjMDBhNzVjMjY3OWYwMDQ3ZmNlOTdjODViNTRkYTMyOWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2OTUwYjQ2Y2JiZTgxN2ZlMDRjZDAyOGFjN2RkMTA0MThiYzVhYzRiYWYyOGE4OTI5NzAyZTYzMDNjZmE0OGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmNDMwNzc0NDUyOGMzZDc5Yjk3ZDY5ZjViMjU0MTJiYTFlZThmN2Q4MzIwZmU5ZWJhY2UyMWRmYmI1ZjNlZmIifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L454-L485",
+          "version": "repo-lines-v1:sha256:d06d063e8bfa68c162bf8ec036ac9320bcb06e4111c0e3b831d79ace077a5e4f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3ZGFjZmIxYzAxMjI3MzBkOGJkNjUxZjFhMmZkOGU0NzI2YTdhOGEwOWNmZWNkM2JlYTNiYzlmYWIzYzFjZDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1ZTQxNzBiYjVkN2I2Mzk5NDMzNzczOTYzMWFiN2Q0MmY2Y2EzOGE3YmIxMTIyMzhhZWIzNDdmNjk3ZGIzODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhZjQ0Zjk2MmJjNWRiMjVmMWIyNmNkYmQ3NDkzNjNhOGQ0YjBlMzY3MTZkNTkyMzE5MjkyZTU5ZWY2YjZkZDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a3199af4401042bf9e42748e4bee2156",
+      "statement": "A chat's agent is looked up when it starts, not when the chat is made: Agents.chatAgent's start first awaits the first look (ready()), then fails with \"<name> isn't on this Mac any more.\" when the agent isn't there, throws AgentNeedsSetUp when its adapter isn't set up, prepares the spec (Codex's home), tries the remembered sign-in, and notes ready or sign-in under chat.agents.state.<id>.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L285-L318",
+          "version": "repo-lines-v1:sha256:937f894fd28790f7e2eb054cfc1dadcb6e8b7a02b3bacc15fb5c225817791e99:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyODc4NjRjMGVlYmViNGUzMDgwOWI1Y2ZiZGZjYTJjNjJhOGFkMzRmOTNmZGIzN2IwYTM2ZTBhNzEyM2FhMmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ5MTU1MDI0MmM1YmYwNDVhNjMwNjExMWE5ODg4OWU2MDVhZDY5N2RlYmRmZmQwZWYzYzA2YmI3NzQ0NzY3YTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkMTgxMjI0ODFmMTZjYzc3ZmMyZmIwZGIxNjM1NWY0M2Q1MWU3MTBlMDk4M2U1YmUzZWFlZmJiZDMwN2YyY2IifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L535-L546",
+          "version": "repo-lines-v1:sha256:7aa343216c37463c18e69b68ad06798656a98c2a4c73efdd0114850bccb09c39:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxOGJlZjA4NDlkNmI1ZmUzMWU1YmY1NDFjMzFiYjc1ZjA1NzFiOTVmMDFhMjliZmRkZWUwYWY5ZDRiN2Q0ODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ5MmE4YzZkYjQyYWE3NThkY2ViZTcyYTRkM2M3ZGYzNzhmNzQ5Y2FmMzRiMDdhZjdkZDExYjk3YzVhOWIwMWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyOGEzOTBhM2ZmZGU0ODliZmY0MThhYTM4ZTMwOWE0ZGZlNDY0NDNjNGI5MDFlNDQwMDljM2U2NzUxNzMwMjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_138ba7bfb172488ea1ade5b2fd21228c",
+      "statement": "A brand-new chat that has exchanged nothing (no items, no session) whose agent isn't found falls back to pi at its start; a chat that has begun keeps its agent and reports it gone.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L535-L546",
+          "version": "repo-lines-v1:sha256:7aa343216c37463c18e69b68ad06798656a98c2a4c73efdd0114850bccb09c39:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxOGJlZjA4NDlkNmI1ZmUzMWU1YmY1NDFjMzFiYjc1ZjA1NzFiOTVmMDFhMjliZmRkZWUwYWY5ZDRiN2Q0ODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ5MmE4YzZkYjQyYWE3NThkY2ViZTcyYTRkM2M3ZGYzNzhmNzQ5Y2FmMzRiMDdhZjdkZDExYjk3YzVhOWIwMWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyOGEzOTBhM2ZmZGU0ODliZmY0MThhYTM4ZTMwOWE0ZGZlNDY0NDNjNGI5MDFlNDQwMDljM2U2NzUxNzMwMjYifQ"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/AgentsTests.swift#L211-L223",
+          "version": "repo-lines-v1:sha256:b2ee53ecc4c65a1bb83a57e6eec143bde37e5a86eaf935fd921a535783e31233:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1N2ZhYjgxMjMzYzViYjY0ZWQ5MmQ0MWZjYWFmZWEzMGRhYTMyNjE3Zjk3MzFiN2RhNDEzYjQ4ZDQzMTFmMjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjYmVkOTE0OWIwZWQ0MzI4NjFhZmE0OWNlYzMzMjZmZjU0MzU4ZWFmMjA3YTc1NDEzOTM4MDlkZDUwMmI5MGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA2M2E3NjQyNWYwNTdjYTIyYTllMjM4OTI4NmZlZTQyNzE2YjdjNjY5ZWVkODNiZWY2YWNkNzc0YzNhODc0MjAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a63df6d2fcb6454fa30bec54a2d3e66f",
+      "statement": "Search installs Claude Code's and Codex's ACP adapters at a pinned version — @agentclientprotocol/claude-agent-acp 0.91.0 and @agentclientprotocol/codex-acp 2.2.2 — with the person's npm from the login PATH into Store.folder/Agents/<agent>-<version>, using --ignore-scripts so nothing of the package runs until the agent starts, one install at a time per adapter, five minutes at most, off the main thread.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Adapters.swift#L17-L20",
+          "version": "repo-lines-v1:sha256:16492f02a7f958a879222a829f48e9f8992c47db89b9a2e9e442032c57ffb631:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDFiMGRjOGZiOWFkNWEyYzIzN2Q3N2ViMzZlNmMzMzBhNzEzYjEwMjlkZmYyOWYxMTY3MDU5MGY1YmYwODU0YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTRlMDM5MmMyNTA1OTFkY2RjY2JjZjdhZDJkZjRjNjBlNjM0YmI2MmViZWI5M2ZiODFjZjc5YWJmMThmNzRmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTUxNjY0ODEwYTdlMWVmYjJlNTU3OThhZTMwZjdlMTVhNjk2ZTIzNTZkNjY0MjY0MzE2NmFjYzM0Y2JmZDgyMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDI1MWM1MWEwN2FjM2MxOGZiMzM0NWJhYzE2OGYzMTI2OTY5MWEyMDFjN2EwOWViNmFiNzllNjVjMWMwN2E0NCJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/Adapters.swift#L64-L101",
+          "version": "repo-lines-v1:sha256:7241c0687ce754d3d9d72e721f0b44f7f6511748791d7804b001a4a7d108f7b9:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjYWZkNGJiOTMzOGM3ZmI3Zjk0YTU5NGE3ZmE3MDdkN2Y4OWY5YTM4Y2JjNmMyZDcyZDQwZmEwZTAyOWY5MTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwNmU3MWE5NGUwNTdhODUxMzA3MjFkYmU2YjA3NmEyYzc1ZWU1MTRlNWVhZjM3YzQyOWVkZGVmNTI1NzUxYWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxYWMzZjVkNDQzODg3YWJjMTg2N2Y2NTA0NGU4OWY5OTdlNWQwNDVjMGUyYjQ3NDRhOGJjZTYwMzYzY2FjOTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzMDE3YzliNzg3NTU0MzJhMDRmM2IxZjllODNkYjQyMzAyMmNlYzYwYzY2NGI4YjNiNTkwOThkYjZmNGVkMWYifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Adapters.swift#L84-L115",
+          "version": "repo-lines-v1:sha256:de8f1874132d1966071b2af10166b81767fcc3a6456d10130fcae5c11cc90881:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2NjY2YjE4MmQyNmJkYzA2MGIyMDYyMjZhZmRjMWViNDdlY2UxMDE4ZWNhMzhlMDEzOTY1NDc0MjI5ODYxNTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1MzhhNjM2NDMxZWE4MTI3YWQ1NTcwYzI5ZGI3MTZkNDFiZDMwMGNmNGZkNTFmZmEzNjQ2NjI3ODY3NzQzMGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwYzYwODA3NmIzZDEyYTdiYTBjMjJjZWNmNjI3OGExZTg5ZWI4NDBmYjAxZGZiZGFjMDMyYzQ2ZWVlZjI5ZjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_acb6e8017cd143dd82bc3bb8b70a29f4",
+      "statement": "An adapter install lands whole or not at all: npm installs into a staging folder beside the final one (<final>.partial-<uuid>), the final folder is replaced only when the staging one holds the entry script and a package.json naming exactly the pinned version, and any failure removes the staging folder and leaves the final folder untouched.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Adapters.swift#L48-L62",
+          "version": "repo-lines-v1:sha256:532c6ededaec7896155fe0e87e826c35a707ced85ffb9c229eae9efb3f108d1b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiNmYzMWUwYTc1MWMzNzkxYjczOTNjMTIzMmFhMzI2ZWI0NDg4OTAxMThjN2ZiMmY1MjM5NDIwN2YzZTY2ZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxMTdjNjk1OTcxYTA2ODliNjc0MzQ0MjY5NGZiYjA3MzIxY2YyYzg5YTE3NWI1NjJhYmFjNmE4MjFmY2M4YjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1N2RkZTlhMTViMTc4MzM1YTk4OThlZTFmNzhjYmUzYmRkMDdiZWFiZmE0MTVhZjhkMDIxNzY5ZGVkYWViYTcifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Adapters.swift#L84-L115",
+          "version": "repo-lines-v1:sha256:de8f1874132d1966071b2af10166b81767fcc3a6456d10130fcae5c11cc90881:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2NjY2YjE4MmQyNmJkYzA2MGIyMDYyMjZhZmRjMWViNDdlY2UxMDE4ZWNhMzhlMDEzOTY1NDc0MjI5ODYxNTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1MzhhNjM2NDMxZWE4MTI3YWQ1NTcwYzI5ZGI3MTZkNDFiZDMwMGNmNGZkNTFmZmEzNjQ2NjI3ODY3NzQzMGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwYzYwODA3NmIzZDEyYTdiYTBjMjJjZWNmNjI3OGExZTg5ZWI4NDBmYjAxZGZiZGFjMDMyYzQ2ZWVlZjI5ZjIifQ"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/AdaptersTests.swift#L131-L148",
+          "version": "repo-lines-v1:sha256:b04426d29b6e87c3019d43e272599cbc930bd5a9c355117283baea084c00d6b4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4NTQxM2UzMDNhYWJjNTkwOTVkMDBhZDU0MjU0NjYyNGMzOTM5ZmI3MmY0NWRjNWU1Y2EwN2VlZWVlNmQ3ZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1YWY2MjRiZTE5NTU1NDYwNmZjYTYxY2RiZTUxMjNjMGQ5YjFkZDU3Yjc0YjcwMmQ3MWIzN2NhMDJjMDFlMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5ODlkYTBjMTEyNjBlZjAwNmQxZjMyZjczN2NiNWRlMzdiMWZhMmIzZGY3NzU0OTY2NmFmZWVmZDcyNjQ4ZjcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b124d6052804487a9e7bddd0ed7e1a4d",
+      "statement": "Until an agent's ACP adapter is set up, a chat on that agent starts by throwing AgentNeedsSetUp, which the chat shows as a Set Up card over its box; Set Up installs the adapter and retries what the card interrupted, and a guard on the chat's life keeps an install finishing after the chat moved on from retrying into it.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L296-L300",
+          "version": "repo-lines-v1:sha256:a06aa514f37cc393253dfc14a6fb513258e0bb1bd197ddc6d76a4ffea9b9bdd9:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjJiMjI5Zjk0YzQyNjVkZjhiYWExMTkxMDk2MWE3M2ExYjIwZmNhZGRhMjEzMzY4MjJjNTEwMzFlMjAzOWUyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUyMmM0MmNkMTljNmQwM2Q4MDhjNDUyNzIwNTUyODI1YjdlYTFjNWI0OTFiMjE4NTExY2FjNzQxNWNmOWQ5YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGJmZWIxMmUzNzYyMTE3ZDg2N2JjNTM2ZjAwMzgyNWExMjM0YThkOWY2MWU2M2E2YjNhYjYzYTM3MzZlMzRjYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGE4YWFjNjdjNTVmZmMwNWM5YmM0ZTlhNzMzZDIwNTQ5ZmJiNWExMWZhYzJjZTkwOGVkM2VjN2UxYmE2NzQwOSJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L65-L70",
+          "version": "repo-lines-v1:sha256:338b262b3a32085094c864bd3da0c7dabd4c17236b4a8ef710e5dddcf5880fc8:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjZhNjc3YmVlMzczM2ZkOTM2ZTYyOWMyOWJmYzBjODhhMjQ3NGU2NThkZTJhYWVjODIwNDY1YzU5NTZkNmU0ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGU2ZjA5NjFlZjJlNWU5MzFhNDM0MjM5YjY2M2E2ZDBjODhlNzg4YmFjNjFlZWMyYzdiN2JkMjhhZjQwOTU3NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjJmZWQ5ZWU1OWQ4N2U1N2FhZWUyYjMyMjhhZWVjNmM4MjIyNGE0Mzc1ZTE0NjdiNzBlM2ZkNTgxMmM1Zjc5YyJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/ChatPanel.swift#L547-L583",
+          "version": "repo-lines-v1:sha256:1acbe7f77716dc4da5530ff30410c4c6263b9ab86d941290ea2a48c6dfaa97f8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwOWYxN2Y1MmIzOWQyZWFmMDM5OTI2NDlmNWNiZTY1NDI1ZmUzYTdhMjgyNTNiMGE5ZDI3MDZkMzk5ZjBkNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ1MDM1YjA4ZGVkYzU5ODI2NTkxYjk2NmNkMGM3OGYwMDdkOWU1YWNmZWYxNzdmZjVkNGI0YTQ0MTdiNjBmYWEifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L457-L477",
+          "version": "repo-lines-v1:sha256:fda38a115056ad2d7c818c8033ee62b7e2f2d2e419d5770a88ac13b0d9f3285e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzNzdjNTgxYTllYjdiOTAyYmZjZjEyMmQzNmNhNmVhNzYwMjE5NGUwNjg2YjFiNTg2MTViOWViN2JjYjg3ZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkZWRlYTQzODkzZjljYWQyMGI0Y2FhOWE1ZjBjOTNmMmM1YTEyMGU1MzA0ZTZiYTE0MGMzMjhjYjkzM2MxMGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2YmM5NWEzODEwMjAyNjM0YzQ4MWI4Yzg3ZDUzNjk4MjI5Zjk0NTkzMWFkMTE0MGMyOGQ2Yjc3MmU2MWE4NGQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7f94cd9dcd464749b87f5d7082c250be",
+      "statement": "Codex runs in Search's own home (Store.folder/Agents/codex-home), prepared fresh at each start so a failure stops that start: Search writes config.toml with sandbox_mode read-only, approval on-request, web_search disabled and every feature but code mode off, links auth.json to the person's own Codex home (CODEX_HOME from the login environment, else ~/.codex) so their sign-in is shared both ways, sets CODEX_HOME in the child and unsets CODEX_PATH.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Adapters.swift#L120-L150",
+          "version": "repo-lines-v1:sha256:6f56c855f86cb50e6e1b589d6c411d8954034d299439865737b5a8411f43310a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiNTA2YmNiMDVmNzM5ZTYxZDlhZGQxNDZjZTUxYjY1Yjk4OTNjMjZlNDdkYzk1MzY0NDQzYjQ4ZDBjZGYzOGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjYzE0OGNlYTYyMTFkOTQwMTFjZjMzODA1YTMxYzZkZWI4ZGZkZWFiN2YzZGIyNmViOWY3MWU2Nzc1YWQ2MDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRjOWZlODJmZTA3MzE5YzY4YjYxMDZiMjNhNDNiYzcwZDFjY2YzMDgwMzVjMmVlMzk5ODRhOThhN2RiZDBhNDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyOGEzMTllMzA4NDRlOTEzZWY4M2UzOWQyYzExN2I2N2E4YzdjMmZlZDI5YjU4NjU3ODE1NjY1YmI4NDljYjUifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Adapters.swift#L193-L215",
+          "version": "repo-lines-v1:sha256:a7d958e5820db99063ed4b8c63d6ca2f457eb13790953d29a91a4a282dbe4d8f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmNTczYjk5NzMxOWEyZmE0MGY2YTEwZjVjY2FmMjhlYzBiZmVhYjljMWU5MjA4Yjg5ZGZiZDJmMzk1ZjFlMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2YTcxNTI1NzJlZTg0ZjEwOTA2Yzc0YjlmMmE5MjQzNGRkYWIwZTNjNDI4MTNiMDRlNTk3ZWZjZWM5NTFiMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhMGExZDljN2FkY2FhMjAxNjU1NTFkMGM1NDg4ZmQyZWRhMzBlNzY5YTVlNWQyN2QwYTczMGVmMWM4YmNkMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L487-L500",
+          "version": "repo-lines-v1:sha256:c82ff2a21df4a2b260e0d67f9a1a55f54c7a340978f9868bf15e7986ef2d7b77:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2NTJkM2I0YTZjOGYzN2IxNTQyNzZjODE4NTJlNzU0ZmE2OGRkNzZkYzk3ZTkyZDUzN2YyNzdhMGRhZjFiZTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4MTNlYmU0NzcxYWNmNWQ5YTQ3MmJlMzVmOTlmZWUyMzc1ZWUxZjVmYjFiNjhmNmI4YWJjZmMwNDYyYWE0ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkNjlkYWUwNDE1NDIwYTE4M2ZjYzA5NDg5MTk2M2IzZmQzZWY0ZjFmOGE0ZGNlNDMxMTc4MmVlMjhkYTMxZmMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e2c8b56380bb4d70a3ffa052192ac2a0",
+      "statement": "Sign-in is never probed ahead: initialize's authMethods are read only to reuse the method the person used before and to say how when asked, and a start the chat already asked for that answers ACP's auth_required (-32000) becomes the chat's sign-in card (AgentSignIn) rather than an error line, with the methods the agent listed (one it runs itself via authenticate, a terminal command built from its own launch line plus the method's args, or one needing variables set).",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L32-L78",
+          "version": "repo-lines-v1:sha256:7c7c53ea1dbf56aa7be746eed9b56c741b03936b13fadafed708122c37421ed7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlNmJiNzY5ZTg2ZjVkYTMwMzNiZGZkNWQwNDc3ZWYyZDA0MzQ2NWY3OWFlYjBlOWViNzRiOGI4ODA4N2Y3M2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyNjRlYjc2MzBlNWM3ZWQ0MDgxYmMxOGE4OTU4YTY3ODRmMTRiMDBmNDEyZDM0M2E2MDQ3N2Y5NTRjOGM3ZWUifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L425-L481",
+          "version": "repo-lines-v1:sha256:cfe76962157e450dcd261b653844bf9d903ae282f418a0329ea18171039be07b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzNTQ0OWE4YzIxZmRlMzc3YWEzNDg5MzU1MWE2MTg1NDBkOGRlYjk2MmE5YzhjMmQ1MmM1ZWZjODdiYjY1ZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjOTVjNGM0ZTU2ODcyZTIzZjA0OWMxNDYwYTRlNzI0ZGM3Y2ZhZmRkOGRhZWMwMzE0MDI4M2RiOWEyOTk4YjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2NjFiOGY1ODljNjI5YTA4ODYyYWExZTM4OWQwYTg1OGRlNDk5ZjVkZTEyYzFmMWM0NmVkYTI3NmM3N2NmNDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b07295fdb38e415eabc8da669b199b1f",
+      "statement": "A sign-in method is remembered per agent under chat.agents.signin.<id> only once a start that used it worked, then asked with authenticate inside each later start when the agent still lists it; a remembered method the agent rejects comes back as a stale card and is forgotten at once so it can't trap the next start.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L441-L451",
+          "version": "repo-lines-v1:sha256:4503b49703bfd76de61f6f2720244623f77df011764403c8e41271ef6fb84a42:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlNmMyZGU1ZmRmZDU2ZDlkOTNkOGZmMzM0MTY0YTFjYWJlM2U3YTIwZTczNmQyMWFhMWVkN2VmMzFkMzFjNTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlMTZjYTNlYjM2NDRiNWFiZmM4ZmM0ZDNiYTAzYTllN2NhODlhMmY0YjIwMjZlZTNhYThjNWM0ZjVmNzA1ZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwZjM5NTlkZmJlYjcyNTgxZDI5MDIxYWViOTljMGYzNjVhYzc1NWYxOGU1ZDI1ZmFmYTAyZTljMDEwYjM0OTgifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L194-L203",
+          "version": "repo-lines-v1:sha256:14869da39234c2443dfb04fc5f79835fa0e2d858bffdcbe32528f5f1bdcde03e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5MDk4NWVjY2M3NTY3OTVmOTJmMDkyYzAyNzVlZTc4YzMyMWY0NDM5ZTJiYTg0MzQ3YzZjOTk3ZGVkYmUyMzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViZDUwYTdkN2Y1YWM5M2I2ZDBjN2QwMzhkNThkZGQzMTdkNzhlNGFkZjA3NTk0NTBjZmYyMjAwM2ZiYTU3M2QifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L301-L314",
+          "version": "repo-lines-v1:sha256:e15415752a2f2498501aa48d99cac62ba9bbbad303da4cfe68e8d6f7f37611e2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3Y2IwZjZhYTZiNDA3OTI3MTVhYzhiNzlhMzBkYmU5M2Q4MmQxZTZkMjc0Yjk2MWI3ZmFlZWZmYzZmZDEzZWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3MzExMTg2NGI2OGI0OGViY2EzMDVmNmI5OGRiZjg5YWFlNzc2YzFiOTY0YTEyZWIyOTY5ZjM4MWNkY2MyM2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5NzZiMzZjN2JjNjdkMDE5ZTcyMzdlYmYwMDU3N2IzZjcxMzU1MDAxMDVmMmEyYmQwMjU3OWJiOTRjN2Y2ODYifQ"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/SignInTests.swift#L309-L319",
+          "version": "repo-lines-v1:sha256:4c6f7b442f042c4ff8cb55fa4380d7941d7de9de554c6412fe96a8ff13213685:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwOWFiZjNjN2ZlZDJlZjMxMjk4ZWZkZWVhMjVlYzNkYjMxYTZhYjRiNDQyOWNhODUwMzA2MWU4ODdhNjIxOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwYTNlOTUzNzcyMTBjMjliNjM2ODg3ZTMyOGJiNWI2ZjJhNjJjMzJiZTY0ZWNjYjYyZWE5ZTZhMGEyZWI5YTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1MTA0MGVkMGQ2MmY0ODIxN2IwY2JjZmQ1OTUzM2FhZGQ4MDUwZDQ5M2QxYTM0MzViZTQ2OWNjMmI2NjIxMmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6e8d32e15cda4f879e2c1befa7349961",
+      "statement": "A terminal sign-in is written as a .command file in the temp folder (Search sign-in – <name>.command, mode 0700) and opened so Terminal runs it: #!/bin/zsh -l, the method's variables exported, the command with every word and value single-quoted, and a last line telling the person to go back to Search and press Try Again; for adapter-carrying agents the command runs the agent's own CLI, not the adapter's node.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L368-L409",
+          "version": "repo-lines-v1:sha256:8c12eedc28eef748bb96cc35612b5ec05d49ce7680c1e40a7bbebf73d1cb86b5:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0NmMwMDcxMDMzMmNhZjFmYzM4MGIyZTI3OTJkZjZhYWZiMmU5NWJlZmFhODZjMTk4MGM3NTRmYzNlMTA3YzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM0YzRhZDg4YTFhZTgxMDFmOGNmOGViNjJjMDE1MTYwOGI0NDEwYjMxOGU1OTk2YmEzYmVmMDQ1MDhmMzQ3NjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyZmYzOWJmOTFjYTY1YjUwYjhiYTk3YTgxMmI2NjIwMGNhMjI0N2UxM2NhOWE3MDRlOGUyNTZjYjBlZDE3MTAifQ"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/AdaptersTests.swift#L239-L252",
+          "version": "repo-lines-v1:sha256:bc9c813780fecacb22a4daefa044406e9603c5bb9b29d7513c7dc991bf844c15:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzNGI0MmJjZjY5YWE4NDA4Njc0Y2FmYWEyYWJjNjg3MzliNDMwZmI5YjNjMjZiNDkwOTlmOWEzMzczZjlhOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYwZGE1NDhkZDY4MzBhMzY1MzQzZGVmZjg5MTVlNGJiZjZiOTcyMDhhMjkzNjRmOTlhNTE2ZjcwOGZhZmJkN2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyNzVmYWFkOWZhNTY0ODlkMmZiYmU5MTc5MzI0NDI1MGVkNmRlYzdlYTdjYzdlNDI1Zjk1YWI3NGMwNjE4NjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_90811b88ce4d4975a59a43f297797adf",
+      "statement": "Settings › AI's agents card lists every agent in all (hidden ones included, since the row is where they are hidden), each row showing the program's path, the own-tools policy, the adapter state (ACP adapter <version> or Needs its ACP adapter), the sign-in state (Signed in, Needs you to sign in, or nothing), and Set Up, Remove for a custom one, the visibility switch for everything but pi, plus Refresh (disabled until the first look lands) and Add Agent….",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L211-L227",
+          "version": "repo-lines-v1:sha256:648e182081ed016a46464e7f0dee5650b73a662346a6d3a0ba5a689b5e512250:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxNDE4M2E4ZDM2MjI1Y2I3ZGE2NmZhZTE0OTc0OTJkNWM5MjUxNmI4M2RhOTk3MDExZjViYjU2ZDQ0YThhMzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllMmUwNmE0M2I2YmE1ZTkwZTdhYTE4NjgwYmM2MjRkZmMzODViMGQxMGNjZjJhY2NkZGE3NjQ0YjU5MGZkOTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyNTJkZDIxNTZmNzQxNzBjMGM3ZDgzNTFhOGI0N2M0NTYyYTlhYjQzNDU0OGUyNzZlYjA4MGQxZDkyMGU0YjAifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Settings.swift#L928-L1058",
+          "version": "repo-lines-v1:sha256:7dd4986c0cd0e4daadd7308a1d5a293b432e3ca06eaf5ee43658b058e7c516dd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhMjExYjViNDQxZGNiNzc0YjEyNWU4YTJiYjc5NTg4Y2E4MDI3YmQ3MmU2NGRhOTAzMGE4YjgxN2EyNGE4MjBkIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxOWU3NjM1NWNmMTE5OTQ4MGMzZjk5ODM2YjE0ODZjODQxZDg5MWZhYWQ5MDRjNjA4ZTA5MzAyMmQzNzU3YWVlIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIyNTI0N2RlYjdkYWVhNDc0YjgzMTg0NjQwZDA0ZDczNjRlODlmNjdmNzQ5MWM3OWFkMDhjNDU0NWQ1ZTA0OGM2In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_b460313d152b4c4bb851906e26dc338f",
+      "statement": "A custom agent is added by name and command line, stored under chat.agents.custom as {id, name, command} with an id of custom.<uuid>, appended after the known ones, read back by the next look, and run as an ACP agent under the same rules (own tools refused, empty folder); the line is split like a shell's words and refused with why for an unclosed quote, no program or a relative path (only a full path, ~/ path or a name on the PATH).",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L248-L278",
+          "version": "repo-lines-v1:sha256:e778acf5c0ba54250a4dc1b908d948a7ff75f69167f3d7ee1d0408126b0d02e0:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5NTY1YzVlYzkxZmYzOThlNDkzZWY0ZmY4YmY2ZDU4NDJlZmNkZWY2MjNjODlhNWI3N2JmZmZlOTZiODhlNmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzODUzOTdiZWVkYTEwMzc0OGQ3ZWZhNzJkMjljZTcwMjJiMDkxZTdmMzY4NWNjMjliOWE4ZDkxMjYxODZiNDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0MmJiNThlODk4MGRkNTQ0OTczMzMxODA3MDViM2EwNGFjMmJhYjdhMmUxZmFkOTI1M2FlNWMxNTllZjAyYzYifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L517-L538",
+          "version": "repo-lines-v1:sha256:94fac2c7630dbd76262a79d9351d6a99373d7b7e5391aee0e3f5c91c640de7da:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhODA0N2ZiZTllMzkzMzNhNGE2OWRiZmQ4MTYwOTczMTg3YTM1YWMyNWU1YjllZjNiNTk4MTA5MWFmNzZkNTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmOWVlN2U1NGU4YWEzYzcwMDUxMzdhMDZmM2E3MDA5MGE0NjAzOTdhNTRhNDA4NmNmODUwMWUzMjgxZDIyYzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYjNhZDZjNTAzMThmMmI1ZjMwZTZmOWRhZmRjYTcwYWY1M2JlOGY2NzBmMDk0NWYwYzEzODRhMmUyZDExYmIifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L584-L637",
+          "version": "repo-lines-v1:sha256:e2d62e503907ebc66a2d86baafff0760cfd7f828055c50d85eb3b8c3f52de180:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlZjY5NDgwNGFlMjdiOWM0ODJhMzMyZTg2NjgwNThkMmY0YzFiMTNmMjA0ZDFlN2JkNGEyMDI1YmQyZjkwNWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1ZGY3OWY0ZjgxOWI3Mzc1YjJjZjQ3NmI0MjM2NDZhOTZjNDU0NThkYWRjNzc5MTI0NjQ0NTY3ZmRiNjE2YmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/AgentsTests.swift#L87-L143",
+          "version": "repo-lines-v1:sha256:3671b28508a705068b28413dc6891313368e60fb3dcc80ef94aaf12b2141e867:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjNWE5MTExYzZjYmUyOTgyNDM3OGRhODdmNWY4Njc3M2VlZmFjNmI2MGVmYjU2NDBlZWQ3MWQ3YTQ3NzU4Y2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU3NzEwYzQ0NzRjMzZlMDgyNmQ1ZTQ2MjNiYzUyYTFhMjJkZGMyYTY0YWU0MDJjZmUyMzA2ZDI0MDdiOTNiNjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0NDcxMjYwZjg2YzdmODFiY2Y0ZDgxOWM1NWVmYTNhNThmNWIyMmU5ZDY2YWE1MGI4ZmY2NjQwOGY0NDQ1ZjcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4ec20350b5e748cfa55766af94656764",
+      "statement": "Settings › AI (the Settings case .chat, ChatSettings) sets the agent for new chats (chat.agent, pi), the agent for suggestions, titles and Sort Tabs (chat.side.agent) with its model, the models for new chats and for the side prompts, the suggestions switch (chat.suggests), the always-allowed sites (agent.site.<domain>) and the Sort Tabs switch (tabs.sort); choosing another side agent clears the model kept for the last, and when the side agent isn't pi its models are asked live, with Set Up, sign-in and failure each shown for what they are.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L752-L764",
+          "version": "repo-lines-v1:sha256:1d87fb4a65346c522cb6ff5ff70f22387f1aeb5e3368a9dcb1f91fa99b561357:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2MzgyMWE4ZTAxYzI1Y2RkMzYzOTAyOGFjMWIwYzlkZDcyOTEwOWM1YzI1YTg0ZmNkNzkzYTY3YjA2OTFjYTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjUxMmJmMmIzNmQzYThiZGVjNjEwZDhlMDAzYTkyNWQ1NjExYTViZDFlNWFkOTg5MDA2MWFiMGNhMTkxMmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRkYzY4MzlhYzFlZjZlNjBiODEwNGI4ZWM3NzNmZjdiMGZkOTQzY2I0YjNlYTU5Y2MwOWVhNTY2ZmJiNTFhMzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwZmY4ZWU1OGNkMmJhNmE4MDExZjkzZmIwYTIxZGEwNzMzNjc4ODVhM2NiMzdiZDAxMjk3NTNlMWViNzZkNjkifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Prefs.swift#L322-L356",
+          "version": "repo-lines-v1:sha256:b2537d95cf4c30284eec30e5fc0451599915ccc2a9a472a86999a524942d07bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2NjUzNGQ3YTNkMWI3NmQ2ZTc1OTg4YjQzZmEyNGVkOTRmZGQ5OGMzMzg1Mzc1ZDRmOTdiMmE3MmZkNDc2NWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVhZmMwZTZkY2M4MWRhZDZhYjA0Zjg1NmU3ZTQxZTkyNmVhZTZkODcyMWVlNTliNzBmOWI1Yzc1M2RkZTExNjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3MTQ0OTljNDE2MTBhNGM3OTc5YjgwODAyZjBlMWJjMGM0MzdiNTZkMDk3ODU0OWVlYjk4NjBiYzFkMDRkOTMifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Settings.swift#L1064-L1134",
+          "version": "repo-lines-v1:sha256:4cf15cabfe2fb66319e0ef5673f4b11247bf06d09e0876968aebf1f6789902a5:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjODVhNTE5NzRhMzUwNTI5YjhkMjE5ZjQ4YjVhMzU5Mjg0YjY1MDYxZGIxOWYwM2JiM2I2N2JjOTlhNDM0N2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlMjhiMzBiZjI4MWMwZTc2OTQ3MzVjZDAyNWJjMGRjNDk3ZWJkYzEzMDExM2MxMTRlYzkyOTRlZmY4NGY5MmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlOGQyMWEzMTljNzAyMGZmNGQxZjQ2MTcwZmJiNzU3MDRiZDhjOWZjMWJmZWY4M2FlZWVlZjY1YTViNjY3ZmIifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Settings.swift#L1192-L1269",
+          "version": "repo-lines-v1:sha256:f0bbffa51f07ea073a3a06cdfc455c5154b4955fe4f26b7a3212ddcd3469e80b:eyJzZWxlY3RlZExpbmVDb3VudCI6NzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2ODhkOTY1ZGY2NzNhZDY0MjgzZmE5YmQxMTdiZjY0NTJmOTkwZGMyNWMwY2EwMDljNzI4ZTliNmU1M2E3MDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0OTNkZjUzZDgwOGEyMzVlNzM0ZjVkMmVhZjRjMDUzZmQ2YzdkMjZmZTMwZDBjMmJhZTFkMGY0ODNjY2RmOTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiYTcyYTg3OThiZTM5ZGRiYTQ0MmNmOTY2OTE5OTlkZGMyZWFhYTZmNmYyNTkxMjNjYmFiYjZjNTQyZTExZWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1246bc7cf1c941b8961706523fa22dda",
+      "statement": "Cursor's agent (cursor-agent) keeps a model chosen over ACP as its own default, so Search never chooses or remembers one for it: KnownAgent.modelIsTheAgentsOwn guards the model a new chat starts on, the model remembered for the next chat and the side prompts' model setting.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L155-L158",
+          "version": "repo-lines-v1:sha256:b6722c8ecf44498fc5b637a082da1e657bf84b9b6e478a335dd3c89deb45560a:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzhhMDkwNTkxNzlkZTQ2ZjI4NDhmMjM4M2IyZjNkZTFhYjY2ZmI1M2ExNWNjNmYzMDEwOWUwODhlODRmMmZhNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODdmZTdlZTYyMWRmMmI3YmRjNWE5NGU4Y2JlMmFhMjk3ZmRlYTc0Mzc2NzgxYTY1MDljNDcxMjg1MDkzNzUwNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODQ4YzkxYzA1YjU0M2VhZWI1NzNkYTUzMWFhNWQ1MWZiZmZkZDkzZGFhMWYyMTU4Nzc5MjRjNWU1ZmZkNDY4NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTg3NGNhYmVjMDU4NDFmNTI4MmU3ZjZkZDM1OWJlNzMxMDE5NzMzOTg3ZTJlMzkxN2NjMjJhMzE5OTg3YmEzMiJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L81-L83",
+          "version": "repo-lines-v1:sha256:5ef74574636036b5ab2fa3e064974e4da6d39cf44f6417c00f244bf41b46034f:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTYxZWUwMDM2NmYyYzhkMWJmMDg4ZTY3NDZjMjFhMzllYTY1NTk4MzZkNmQ4MDgxMDUyOTc2NDk0ZTUyYzU5NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2FmNDQ2YzFmZWQzOTdiYWMxZDRhNWM0M2I5ZDgxNTY4ODJmYTYxZTZlOTFhZDEyZDAxMjBmNWU1MjVkMzkwMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjA5NGQ0YTJjOGFlOTAwNmZlYmJhYWU3NDJlYTFmYmJkYjViYjEzNmNiOTVmOGFlMDM1ZmQ2Y2NlY2NhYzc0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGQ1MTc5OTc5MTgyYzc1ODkzNTg4YjEwNTE4NDg1NGE5NzBlZTE1NzJmZGYwMjZiNGM4YTYyYzg1NGEyMTU1YiJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L305-L311",
+          "version": "repo-lines-v1:sha256:dd44a72df1a2dedb5136305cd5047334798bb23d596562da5f3067bf4eaa68b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGQwMTRiZTgzODgzN2NmODY5ZjVhOTE4ZjExZDkzMGUyZDJlY2MzYmU5ZGE5NjE3NDEzMjI5NGMzMDYzMTRmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTljOTMzYTRiMjUwODEwYzdjNjk5ZWRlZTVlNzUyYTllZTllZWVjZTM3NmFhMWQwM2M5YjU0MTMyZDY4OGRiYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjY0NTkyMmNhMzdhNDQ4ZTI0ODg4YTA1YTZlODkyOGMwMDY4NzYzZGE2MTE2ODNmMzA5MWNiY2Y4NDY2ZjI1YyJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L594-L601",
+          "version": "repo-lines-v1:sha256:6a89ca310b12b2426aedcf0bc80134b02c188d5d41f9112b6d67c6dc321ec30e:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTUyMWU1MmVmYmUxNDNlOThhNzAwZDIwNDZkYzZmY2ZlMDA0MTg4YTJkYThiNTYxMWQxYmFjMTdmODJjNTU1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGQ1MjRhYTY2ZjhiNTdjOWZiYTRjNzRmNTczYjMzNzg5ZGFkZWI3ODYwNzMxMDRkOWI4ZjNkN2FlMTVkMDMyNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmY2NGZlNWViYmU3MWVkYTcyYzNjNDNjZThiOWE3YTg0ODExYjBhM2UwYmNiNTVkNDBjNTc2MDhmNzVjMmI2YiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0a025613bdda46f88fef3495a680b457",
+      "statement": "The one-shot agent (Agents.oneShotAgent) is started as a chat's would be — its sign-in, its adapter, its settings — but with browserTools false so session/new is given no MCP server and the run has no tools at all, and for Claude Code with persistSession false so nothing is left in the person's own history; it runs in one fixed empty folder of its own under Chats/Workspaces that no chat ever uses.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L395-L396",
+          "version": "repo-lines-v1:sha256:620169e7a27b158d9d6ebbe6720ae01128bf0be25e7e2596f3f2c0a7d48a475a:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTdjOTM3YWQxNmYyYWU4YzQyZDU5MmU0NWU1ZmFiZjAxMGYzMTcyYWUxMzkxN2YzNDg5YzViODk2MDFiYzc3OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2M2ZDA4YjYyZWM0ZTJkYzYzOGY1NzM0ZjljMmM0NWI2Y2NlMmFjZGQxYTYzYjc0YTBkYWNkMzZkYzQ0ZDI4NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2IxNGFhYTRlODgzNTRlNzNkMGNlNjRlMTE0ZTc0MjY2YmE3NGM3NjYwNDUzMWRlMWJjOWRkZWFkZjZiYzNhOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDJhMzk1ZGNjZjlkZjVjYzIzMWQyZDFlOTg2YTY4ZDc4OTQ0OGI1NzQwZDhiYzY2ZjlhNjc5NzVlNjdhZTIzOCJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/AgentOnce.swift#L13-L17",
+          "version": "repo-lines-v1:sha256:ba4ae5dbaa17bad9e83ef116a7d5b582e62df203dd3e7cdfb948f153e0cb8919:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTNlNjE1ZDNlODc2MTRkYWFlN2E2ODEwZGUyODJhNWNmZTM5YTA3ZmFkYjQxZmVmNDZiYmMyZGY4NjgyNmM1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTIyMzg1OWJmNDkyODY3ZDU1ZGIzODRiZTk5NmUxMmQ5OTA2MGFmNGU4ZThlNjk0MjE2ZmE0ZmJlMWFiMDdlOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2FiMDAyMTBhMThkNWE1ZmQ1MzJlMTkwYzFhYWVhZjVmYWFiNTMyODQwYmY3ZDdhNjRmMWRjNTQ2MDcxMjcyMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzdiNThiYTgyMzY0OTg5NTNjMWQ5YWFjMDRjMGMxMTRiZDk4NjU1NGZlODcyYTU4OGI2MjFlMzNlZmYzYjVjMiJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L320-L366",
+          "version": "repo-lines-v1:sha256:849ca2cf408866c566c5a08752e57cc261b25926f53eb0a08964627472217379:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxNTA4MDc5OGRlN2RkZGNmMDAwYmI1ZTdkYWQ3NzkxZjYzNThhNjFjYzE5OTdiNGUwNDlkYjg0NDUwNGFmMWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViOWEwOGJjMjlmNmViZWJlOWE1ZjAxOTAzZDk4NDVkYmNiNTg0MmE0NTVmMDdkNWY0MDAyZGFjMzJhNWM2MDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljZDM2YmNkNTFhZDg1MDYwOGY2YjhlZmFhYTk0NWQ5Y2RlYWU2YmZlYTU1YTgwOWNiYzM5ZGE2ZGIwMWIwNzUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cea99ee1ebd646e2bdceaa18285b458e",
+      "statement": "Each chat keeps the agent it was started with, written in chats.json as agent and agentName beside id, title, session, updated and mode; the footer's picker can change it only until the chat has begun (a message sent, an item drawn, or the chat listed at all), and a saved chat's agent is awaited (Agents.ready()) before it is called gone.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L184-L192",
+          "version": "repo-lines-v1:sha256:292680a00f7b8c2cd9f50892e91589f3aaffc9ab601be6e3ff1338f431e9eab6:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmMzYzQwMWMwYWIzZjg2M2U5ZGM1NTAwZjA0NDJkYzlmODU0MDk0OGUwMGY1ZTgyZGRhY2UxNzk5OTc5MDVlZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjI2MGY5ZjQ3YjZhZGQyMjNmMTZmY2M4ZTI1NTM0ZTk0YjIwYTNlMDA4ZDY3MDQ1MjQ4NDc4ZmE3OWE4Y2Y3NyJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L29-L31",
+          "version": "repo-lines-v1:sha256:c5fe8263fa72f26b99277f0133da443ad455aeb1809b02fddb0d5add4ab35f94:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI4ZTU1MDcxNGQ1Y2NhOTk0MjhjYjJkNWYzNTJkOGE5OTAwYmYzOTVlOWJjMTAwYzcyMTIxZDdhZjk5ZTQ0NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmRlNzkzY2NiODVlZjQ0NjE2ZDhiYzIxYjM1MzU4NGMzMDJiZjg5YmNkYWU5OTJjMDBkOWJlZDYzMTQ5MWI1ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTQzNjFkODc0NDNiZDcxNTFjMTRkYmQyOWVmZDU3MWI4ZDI4ZDEwMjNhZmEzODEyZmM3NjcxMmI2ZWVhODNiMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNjNmIyYWU2NmY0OTU5ZTk4YzI1ZjZmNjVhZDY3NjAxZjNiNzc1YjI1ZjBmNjg0ZWQwZDNlYmQwZDM1YTg1YSJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L782-L845",
+          "version": "repo-lines-v1:sha256:5ff0d408f192bb888ebe53c22b14ba7a314b02fe34ca932dca7686c3755b1b74:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyODMyYTBjMjEzZjY1ZjBiN2RiZDBiYTM3N2RlYzI3ODIxMzQyZGEwNzVmNGNhODBkMTVmZThmMzA4YjY3N2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwMjI5NjA5ZDRlMmE4YzU5N2RiYmM0ZjQ1OTFhZTk3ZWQ5ZjlmNjM4ZGFjYjdkODA2ZjI1NTRhMmEwOGM3NDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L799-L805",
+          "version": "repo-lines-v1:sha256:4c9b36c2d6305facd066a1627fe83c77f880ac7efa997febe90d856047504f8f:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQ1YWMxZDkzZDUwZmE1MWZlNTI0MzU4MzFiYTJlNDdhYTA5YWRlZGUxZjA5MjE0M2I2N2RkNzY4NzBlMGQ1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTNkZWMyMzk1MzQ5ZTI4Zjk1NzU3ZWM0YTRkOWUxYmYxNGMwMDZkZGE0MzIyZTdjZmVlOGUxYjJmMjQwZGZkNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTI4Y2Y5MDQwYTdlZmQ1MWE5ZDllNDAxNGQ2MmIzNTdhMDUwZDdjZmI3MjBhMjYyNDc2YWE2N2VkOWE2ZmVhMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_eed8b1657eaa46bf9923f40ee64f32f2",
+      "statement": "Settings shows each agent's last known state per id — Signed in, Needs you to sign in, or nothing at all — from chat.agents.state.<id>, noted by each start that succeeded (ready), was refused a sign-in (signin), or cleared.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L211-L227",
+          "version": "repo-lines-v1:sha256:648e182081ed016a46464e7f0dee5650b73a662346a6d3a0ba5a689b5e512250:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxNDE4M2E4ZDM2MjI1Y2I3ZGE2NmZhZTE0OTc0OTJkNWM5MjUxNmI4M2RhOTk3MDExZjViYjU2ZDQ0YThhMzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllMmUwNmE0M2I2YmE1ZTkwZTdhYTE4NjgwYmM2MjRkZmMzODViMGQxMGNjZjJhY2NkZGE3NjQ0YjU5MGZkOTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyNTJkZDIxNTZmNzQxNzBjMGM3ZDgzNTFhOGI0N2M0NTYyYTlhYjQzNDU0OGUyNzZlYjA4MGQxZDkyMGU0YjAifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L58-L63",
+          "version": "repo-lines-v1:sha256:e9f0145f44dd86db72c6c4e0259b8f3979b1872011c544db8edbb626a3b9f910:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTNiNzU4ZGQ3MjYwYjM3MDE1ZGFiZDdhZDA2NjY3ZThiMjJkNzYwYTQ5MjU5OWRjOTM3ZjUxZmVjMmQwYjJhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTllNzYzNTVjZjExOTk0ODBjM2Y5OTgzNmIxNDg2Yzg0MWQ4OTFmYWFkOTA0YzYwOGUwOTMwMjJkMzc1N2FlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzEwMmFmNjA1YWVlMDdlOTkzY2IwNzQzOGI5MWEyMjc0MjMxZWFiMmFkNWRjZjhiNjAzODM0ZjJiMjMzMTliZCJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/Settings.swift#L993-L997",
+          "version": "repo-lines-v1:sha256:fd1994a620decd760d76a97ff2d072d67fdd27a42e50a515043b7b36a71196bc:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjk4MWUxMWQ1NWU5NzIzMWQ4ZGYzMDk0NzJlZjBhNTM4OTkxMmRmZjRiNTUwNzIzNDlhODE1Y2M5Y2MyZjk4OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGUzODkzZTM0Y2YxMzY2MTkxN2FhZTE2NDMyMTI2M2JlYzkzNzk3N2JiNDNjZTVjYTRhODczNzUzODIyMzk0MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODBmZDZkMzIzZWNjZDliYWE4NGMzYzczMjAzNTgzZDI3ODFmOTRiNDMwNjk0NWIwOTc1NDFmMzhkOTk1MzFhZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5499c5b1fa9947adad4311b4ac57fa30",
+      "statement": "An agent's last chosen model is remembered per agent under chat.agents.model.<id> and set inside a new chat's start before the first message is sent, only when the session lists it and the agent doesn't keep a model as its own; pi's model still comes from Settings, so only the other agents' are kept.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L205-L209",
+          "version": "repo-lines-v1:sha256:71b57621320186e0717cc74b762e4005018553e9a9c090910642bd4987189a1e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDBhY2ZmYTlhMjQ5ZGY0NTAzM2M4MjkxNmE2MTQ3YjFlZmQ1OWZhMmY4ZTFkNjU5YjQyNGYxNjBkZGMzZTc3YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTUzNzZlNmRlZTMxMGJhNzk3YjAyODg0MjQ2OTY1YzlkOTM0OGY1MDZkNGE0ODIwMGY2Y2Q4ZWU2NTU4ZGNkYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjZkMmRiYjJiZWNmY2FiM2U1YmI0NGQ0MmMwNWMxYWFlMzMxOTNiMDJjZDc5MzhiYWFkNGUyMzRlMDllMmQxMyJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L559-L564",
+          "version": "repo-lines-v1:sha256:181f9001eb441de9158169f1fc6f59a5bb699c0f4db5fa2891dfbd7f31a8f7f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTFiYjlkY2ZiOTdiNGYzZTE4NjE2YWI4Yzc5NzNhMzAxMTVjMjEzYzRmN2U0OGVhYmQwM2RmZGZjNmYyZDdkYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzBhYzhhZWE4NThkZDBkMWNhMDBhNTU0OWQ3ZDYzM2RlOGVhMGZmZTJmNDA1ZTkxNDgzZTlmOTA5NTQwMDczNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2VhMTEyYjY0YTk3YWVhZDYyZDRiZThmMzc0MzFiYjFlOWZlNmMwZjU1YWJhZmUxOTViZTk5YTc0NGUwOWFmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDliOWE3NzMxYjMxMDUzMTAxMjI2NjVmZGI2NzczYWIyOGZmZjVkNmEwZDhlOWY4OTFlNDE2ZGQ1NzgyMGJmOSJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L594-L601",
+          "version": "repo-lines-v1:sha256:6a89ca310b12b2426aedcf0bc80134b02c188d5d41f9112b6d67c6dc321ec30e:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTUyMWU1MmVmYmUxNDNlOThhNzAwZDIwNDZkYzZmY2ZlMDA0MTg4YTJkYThiNTYxMWQxYmFjMTdmODJjNTU1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGQ1MjRhYTY2ZjhiNTdjOWZiYTRjNzRmNTczYjMzNzg5ZGFkZWI3ODYwNzMxMDRkOWI4ZjNkN2FlMTVkMDMyNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmY2NGZlNWViYmU3MWVkYTcyYzNjNDNjZThiOWE3YTg0ODExYjBhM2UwYmNiNTVkNDBjNTc2MDhmNzVjMmI2YiJ9"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/SignInTests.swift#L224-L256",
+          "version": "repo-lines-v1:sha256:c10d45b66ea8a7224ce4e5d7b0fc33f1499c596b93d2cfd55e8984b89cf627b2:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ZjUxNWIzZmViYjcyMGEyZjhjODQ4YTVlOWUzOGNmOTE5MzNkZDU2ZTA2MTc1NjJkZWEzYzA4ZGRkMTYyNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg3ZDk4Y2RlZThlZjVhZjZiNmI4ZjJiNTBkMzQ5OTgxYmFjMmE5MWJjYjQ4YjliZDllZmFlNjAxZTJlZjg1YmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmMDliZGU5MDNmM2JiOTk0NGI4Zjc1N2Q4MmRlODFmZDAxNjgzMGNhNjA2OTcyMzQwOWVhYjBkMzA3YWQ3MGQifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-12-02T05:11:14.180Z"
+  }
+}

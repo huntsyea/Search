@@ -3,9 +3,6 @@ type: feature subsystem
 title: Importing from other browsers
 description: How Search brings over passwords, bookmarks, history, icons, extensions and Arc spaces/pins from Chromium browsers (Login Data + Safe Storage key), Firefox and Zen (logins.json + key4.db), Arc's sidebar file, and exported files (Netscape HTML, password CSV, Safari's export ZIP) — the ImportPanel flow, snapshot copies, previews that never prompt, ImportRecord-based Replace, cleanup, and tests.
 tags: [import, chromium, firefox, arc, safari, passwords, bookmarks, history]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-15T01:51:20.926Z
 sources:
   - id: openwiki-source-1b91af10ad5375b1fe623b19
     resource: repo://Sources/Search/Import.swift

@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d61be25c87a05e1eb29596215ca1b49c425798b425c5be73f5e8e16c3a53362d",
+  "pageVersion": "sha256:0021708241e20b2f096f03340fb03fb175b9176119572fcd27698a001ed0f479",
   "claims": [
     {
       "id": "claim_c831b08a284b4ad89141493da9ed4636",
-      "statement": "The AI add-on is compiled in but held back: AI.shipped is false, and Settings, Welcome, What's New, preferences and Browser.startAssistant all gate on it (test runs excepted).",
+      "statement": "The AI add-on is compiled in but held back by AI.shipped = false: the add-on's own Settings page (case .ai), its View-menu items and their shortcuts, and the Welcome and What's New lines are hidden, the ai preference is forced off and a Settings page remembered as .ai opens on General — while Settings always keeps its AI page, the chat and agents page (case .chat, ChatSettings), and test runs still exercise the add-on.",
       "evidence": [
         {
           "resource": "repo://Sources/Search/AI.swift#L13-L20",
@@ -15,12 +15,36 @@
           "version": "repo-lines-v1:sha256:4fa86b249f34d706cf50931bb181ac42d220bd194c6146b9eaefc7983e2cf035:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWQwNWM5YzI4NTllMzk1MGYwNzViYjg0MzdhZWMwODA3YTBmMzM5ZjZkMmFhZmU2NDAzMWNlNmMyZWNhZDZlMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmMzODRiNjEwZmU5ODhmZDYyZDJlMGZhZDY5NzYwM2QxNzgyMzdkNDJjN2NlMzhjYWE3OWM3YjM5YWM1MWRkMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmE1OGY2ZWNiZTZiNzI0NzRjNjhhOGU3ZTgxMDg0MDlhNTE0ZjJkNTc2Yzk1NjcyN2QxMDVmODJjMTg0N2Q2OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2Y5OWYzN2U0NWQ5ZjZhN2U5YTY5Zjg2MGVjNWU1NDUyNjkyMTQ0NWU0OWJiYWY4YmYwMjlmZWQyZmM2MDBiZSJ9"
         },
         {
-          "resource": "repo://Sources/Search/Prefs.swift#L317-L319",
-          "version": "repo-lines-v1:sha256:276482e39c7c79cde4b07dd3f82ce0f0aab973b67c96af142c4b37435f279cd9:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjI4MjFlNWY3Y2I5MjVjZTc3NWNkYWM0OTM4MGIwNDljMmY3Y2UxMjVhNGNlNjVmNDI1ZmU1ODhiMjRlNmU3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGJiYjI2YWY1NGM4NTVkMjljNjNmMTcyNGM5MjFmNDkyMTU5ZTVjYzgxNDVkNzJjNjk3NjE2ZTZlZjU5ZDU2OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWYzNjM4ZTFkYzFhZmQxYTM0NDZiMzI4YWU3YTUyN2RhMjU4NzdkNzkwZDAwNmEyYzdkOTExODEyZjQ4MTkzZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmViZTc1YTRkZDlmYmYzYmNhODk3ZWMzYTI5MzQ1NzU4ZWRlMDIyYTlkYjUwNzM2NzkyOTY1MWFlMmRkZjkxZSJ9"
+          "resource": "repo://Sources/Search/App.swift#L137-L146",
+          "version": "repo-lines-v1:sha256:a3c30bf77f4ff88a22d221666a1a44b9b074cb0b99a8e14b5751dd093818c742:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3ZmY5MWY3ZWE0MzY3YjBjMWUwMDBkY2MyNGM0YjRlYjZhNTY5NGY3NGJkYzZiMDc3NzczOTM0N2Y1Y2FhM2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjNjQ3OWNjMjMwNDQwZmQ0MWU4MjI0MjE4Njc5Njk4NTU5ZDI4OTNiZDY3YjQzODBhZmFiODExYjM4YTU1YWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUyNGE5Zjc4NDU2OGU2MTIwZGYxOGYzNWZjZTkzZjc3MDI4ZGI0OGVhZWM1ZDFjZDRkMzQyMmVkYWE4YTUyNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkZjczYzc5YTY2MTRjOTE3MmI3M2M3NjBmMmYxMjA3NzhhZDgxZjk2Zjg0M2I3MTliYzc3OWM4MzdmYzdiOGIifQ"
         },
         {
-          "resource": "repo://Sources/Search/Settings.swift#L81-L81",
+          "resource": "repo://Sources/Search/Browser.swift#L399-L406",
+          "version": "repo-lines-v1:sha256:d2a01d2351e32a614e35ee1e8db409a50af981d65711f18cf108093961b0a3ca:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzYxMzMzMGJmMmRhYmU3ZWQ2NGVjODFiMDc4NThjMjMxOGZlMjlkOTA2M2ZhNzc2Yzk5OGYxZThkMDgwYzkwYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmYzZTM3ZjY3OWNkNjY3MDJiNzFmM2Y5OGQ3YjJiNjJlMDAwYTMzYWRiNDg5MTU0N2M2NmE5MmQ0MTI0YjE3OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTg2Yjc3ZTc0ZWNjZTgyYWY5YmUzN2UzZDlkZTRjOTI3NTVkMmViOTY3MGE0OGY5ZTc2MGVmMTM1YzNkYzA1ZiJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/Prefs.swift#L357-L366",
+          "version": "repo-lines-v1:sha256:f4565d68b3d26afc46dfbbf9eb79e82a7045d50d40f7f102a798b55fd0d1a1c6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyNzBhNmM0YjljMmNiN2MzYWU2Yzg0YWFiMjhkMTFhMjFiYzAzYTdlYjAwMDMzMzU1MTZkZDM0ODczYzQ2MTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5NzI4M2IxNWY0MWYwNTdjMmE0ZTA4Yjc1NTE0MTVlZDJlMmZmNDczOTdmOTEwMWRmOTM4MzEzYWExOGY1OGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ5MWVkZTBiYTgxODViMjNmOTNhYjEyYmQ2MzgwYzFhZjVjMjI1MjljMDE1MDJjM2Y0NjJhYTE3NWM5ZjJhNjYifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Prefs.swift#L490-L490",
+          "version": "repo-lines-v1:sha256:47e70b185bac2f896581846530a952ddcc3d742d8fe3cfdcfe8bfb78d729d35b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDdlNzBiMTg1YmFjMmY4OTY1ODE4NDY1MzBhOTUyZGRjYzNkNzQyZDhmZTNjZmRjZmU4YmZiNzhkNzI5ZDM1YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDdlNzBiMTg1YmFjMmY4OTY1ODE4NDY1MzBhOTUyZGRjYzNkNzQyZDhmZTNjZmRjZmU4YmZiNzhkNzI5ZDM1YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2YzMDk3OWRkOTllZDE2ZTI3MmZkMGM0YWUwNjVmMzUxMjVlYzkyMWUwOWM0YzliYjJkYzAwOWM1ZGM2NGZlYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmE4NmNiZjZhZjAwN2NkMjU3MzBlMjdlMTFiOWIxNTUxZmEwMDIzMjM4NzIyY2Y1MDk1MjI4MzZkNDJiMzZjYSJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/Settings.swift#L141-L152",
+          "version": "repo-lines-v1:sha256:5f5f0e80418c203520e0e6887e1968266de7cf6094297a7439879262052af22e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NmE2ZjIxOWVhODRiMDI0ZDNjMjUwMmY4N2EyYzNlZjE0ZTRjZjhlNjNjMzgxNjY2OTNjOGU2NGI2MzZiMDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4MDYwMWFjNjlkNDEzN2I3MzM3YjAxMTRmNTEzOGIxYWFlODQ1NTEwZGYwOTI2MjMyNjhiNTRiODZlYjE2ODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdlYTA2Mzg2OTg2NmZjZGMwODQyNjU0NjNlOTI2ZWM5NWRkMzUwZmU4NWRmOGFmNWNlMWFjZjg0M2M4N2U5ZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyZGUxMDZkOWMxYmJkZjMxNzIyZTZkZjlkNTRiNjc5ODExZWU4MDE1ZmY3NDZhMjU3Mjk0ZjcyMTMzZTgzNmIifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Settings.swift#L83-L83",
           "version": "repo-lines-v1:sha256:5162d137375cc9697feea0ef87e570b59df44b32b52bbcf97b18a4e32737c476:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTE2MmQxMzczNzVjYzk2OTdmZWVhMGVmODdlNTcwYjU5ZGY0NGIzMmI1MmJiY2Y5N2IxOGE0ZTMyNzM3YzQ3NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTE2MmQxMzczNzVjYzk2OTdmZWVhMGVmODdlNTcwYjU5ZGY0NGIzMmI1MmJiY2Y5N2IxOGE0ZTMyNzM3YzQ3NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmM5ZGZkZWU4ZjRlMmFjOTVkMTNiYjMyMWM0ZTZjYTM3OGVlOWI4ZDM5YzVmNGFiNWJkNGM2NDliZDEyZTRkNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDU1NzcxYzk0MmY4ZDRiYzNmMjdjNTcyZmRmNWYwNzMzMTJhNDQ3YjJiZjU5ZTMzMTIwN2ZlZjQyNjAzMTJkMCJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/Welcome.swift#L188-L190",
+          "version": "repo-lines-v1:sha256:3e20d5b00decc818f4968c2e969f0b248ff8137853a07524484feb7815a5e94e:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTdmNzM1OTEwNGJlODdjYTczZjdjM2ZjN2VhMWY5NzNhNjllZWVkYjdmMzM0Nzk5ZjQ5MzZhMTIxMzUyY2E1ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGM2NDc5Y2MyMzA0NDBmZDQxZTgyMjQyMTg2Nzk2OTg1NTlkMjg5M2JkNjdiNDM4MGFmYWI4MTFiMzhhNTVhYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjk0ZmU1NjE1OWZiY2M5OTA3YWU0MDRmMGNjODMxMjk1N2Y2MDI4YzFhYzQyMTVhMWI5Njg1YjhjMjUwNzg3ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmYzZTM3ZjY3OWNkNjY3MDJiNzFmM2Y5OGQ3YjJiNjJlMDAwYTMzYWRiNDg5MTU0N2M2NmE5MmQ0MTI0YjE3OSJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/WhatsNew.swift#L34-L37",
+          "version": "repo-lines-v1:sha256:6a30f2465f1d0b16883de3d860f6f05c8373d9fdaee6bfe5e9474498635a926f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTNlODA2NzllNWU4ODVhZmYxNzZiZWE5YzBhYzA0MjlkY2E3YzUxZDlmNWM0OWM1OWQzNTljODhjNDdkNzg0MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjIwMDM1N2U1ZDc1YjUyNzc5NjUxZDM3MGJmN2YxYjg0YTI4YWFiNzAyMTE0NjgxYjlkODNjNmIxYTJlOWNiZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTQ1OTFmMWIyMDVlZDM5ZTIwNWUxOTlhZmUzYjcxOTBmNzNiNDAwMDhkNWI4NDVkNGNkYWY3ZTBlZTEyY2U4MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDhjYmI3ZmUwNjY2YmQ4OGI5YTkxYzgyMWQ1NTM2YjljOWE1Y2ZjZGRmNTEwY2E2OTQzZWVmYTZiMDNkMjYyMyJ9"
         }
       ]
     },
@@ -187,14 +211,70 @@
       "statement": "The update feed may offer an AI engine (version, https URL, SHA-256, size under 64 MB) which Updater hands to AIEngine.",
       "evidence": [
         {
-          "resource": "repo://Sources/Search/Updater.swift#L329-L340",
+          "resource": "repo://Sources/Search/Updater.swift#L350-L361",
           "version": "repo-lines-v1:sha256:4d96692c2997ac513e3157dfb1bde92e00ab4f5d15dbb38aa66e32156418bcf1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyYWUyMzQyYjU0YmJhZjEwM2U3MWIzY2I3MDg4YzdlMTg0YzczNTYxZTNjOGUwODRkZjE3ZTA3N2MzYjNmYWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0MWEyYTRjZjQwM2U5M2YzMmExMzE0YzdlYWE0NDg5OTRjN2RkNGZiYmM4N2I5MGJhYTEwMmVmNmUxOGEwZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlZWRhMjcyYWZlZTFkMzY1NWQwNjA2YjM0Nzg3MGU0N2E5ODU3ZTM4NmVhODM2MDlhYWI0YmIxMDI0YWEzNDQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4059bb46fdc14e378dee4a95f982c66b",
+      "statement": "AIPage is shared page-reading code beyond the add-on: the chat agent's browser_read and browser_find tools read a tab through AIPage.read and fence what they hand back behind a fresh AIPage.newFence, stripping any look-alike marker, and the suggestion pills over the chat's box read the page once per address through AIPage.read and send its first 8,000 characters fenced.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/AgentTools.swift#L428-L449",
+          "version": "repo-lines-v1:sha256:4f7b050296c16905d87ef2602cb994436844675904492ce14f4e0de656397218:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4MDM0ZGY5MDcyYjdlNDQ2YWZmYmIwYTE1MzJjOGUxZjcxN2E2YjZkY2JlNDEyODg0NTU0NDE4MWVkNTFkNzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkY2JhZjQ5MTQ0MTcxYzBjNTc0YTYyY2I1ODZhNTdhZGYxYTRhZGQxZjU2YzNiMTUyMTViNjA5NzZjZWQzMDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllNjRjZGE2YTNhZWJkZGUyYjBmMjFjMzk5ODg0MmExNDM4ZWFhNTRmMjg4NmNlNGMyMDc0MTU3OTY5N2IxNmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlZDAyYWZkMWVjZmI5MjI2MzE5ZDRhN2ZmY2RiZDJiMWM4M2Y0ZjNhY2QzOWRkN2FlYzUxOGRkMDE1NTdkYTcifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/AgentTools.swift#L492-L499",
+          "version": "repo-lines-v1:sha256:e27fd14f4644f2e74ea94a353692db8e177ef8fba6c12d7b4c9531de74b38fcd:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODZiZDJjODc0ZDdkN2NlYmJmNzM0YzQxZjY3MjZlYzBmYjBkYmEyOTI4ZjkzMDk0YTMwZGE3MDZmZDc5NDNiNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDAyOTFhZDg2NWZhZTVjZDMyOWQyOWUwYWY0OTk2M2M2NDc1MzI1MTQ0Nzc1NDI3OTY1MmY3ZGU2Y2E3M2EyMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWM0MmRkNThhYmE5NTJjNzZhY2FmNzFiYjhkYzBlNjk0NTEzYzk5YTFiMTFhNTJkNzY1ODE0NjdlMTM2MGZiMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTBiOTVhYmM0NjI1YmJiMWI3ZmMxZTYyZGI2MTFiNjI2YTkxMmE3YzZlODE4M2E1ZTU1YWJkNTM0NGRkZWE0ZSJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/Suggestions.swift#L202-L244",
+          "version": "repo-lines-v1:sha256:62c641a20b53a224549351fccde4bd20f9780b6bc91240601b4143ef72e40322:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhYTEzNDZhNTYyMzBiNDRmMmMwZGYxYTQwZjM0NGYwNDYzYjgzYzgzYmRlMjJiODNmMTRiNzIwYTk3YjY4YzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3YWJiMDMzNTA4NDNiOTllNWUzN2FhYzdjMWRiNjhiYjQ5YzAwMGY0MGYzNTEwNThiOThkMWIzZmJkMGM5M2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwYmQzNTVkYmIzZmM5OTlhODlhOWU0OTU2MDIzYTYwMDYyODE3NGEzMDk2MjUzOTI1Y2ZhMzc3Yzg1ZGM5OGUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5a1ecc893735489aa010dbd909ebcb72",
+      "statement": "Nothing downloaded for the engine is taken on trust: AIDownload.fetch takes https addresses only, follows only https redirects, and keeps a file only when its size and SHA-256 match what was pinned.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/AIEngine.swift#L508-L579",
+          "version": "repo-lines-v1:sha256:4de2941bf1dad077eb880a2554fc493bcc70995521b3ab0c63c9593309276df2:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhMjVhZmIyNWUxODhkZDc4OTUwZTFkOWExYWMwYWJiM2IxM2Q2ZjRhYzM0ZmUzZDU4N2MzNWE3ODQ0MjJlM2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM5ZTFhY2I5MjE4NzA5ZWNjNmY3ODQxNjhmMzk3ZDZhOGE3YzJjMzA5ZTZhYjNmYjY4YWE5MWExMGRjYWZhNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_052605e9e68748f0860bac5e10d28338",
+      "statement": "Local apps (Ollama, LM Studio) have no default model; Settings asks the app for its list only when its page is shown — AIClient.localModels over the loopback allow-list, Ollama's api/tags with its cloud models left out, LM Studio's /models.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/AI.swift#L72-L83",
+          "version": "repo-lines-v1:sha256:bb977a67f45568abc0415392758d4d2fedfa70aff3e4bc8e1524194728a32cab:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjMjU0YzljOGU4OTI1MmEwZGE1M2IyYTBiZDY1Njk4YzcwNWNlNTY5YzFjZDliZGU0ZGY3M2I2ODMwYzFjMTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiM2QwN2Q4ZGJmMGI0YjQ5Y2FlMGVkZmU2YWNkNmMxYzliMTY4NGRiZWYyMjJiYmYwZWE3ZmY5MTc5ODcyNTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3ZTkyYjQ2ODVjYjMxZDNkZDljYTdhOWVlZTBiYTAwY2JiZDZhYjM3ZmJhMjUwY2Y2ZmQ0MDQxNzFkNDliMTAifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/AIClient.swift#L216-L240",
+          "version": "repo-lines-v1:sha256:393e750fcd4bba4be9414de24527a57315db47d66e691921b384c54c7bb305c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3YmQ4OTE5MzVkM2RiOGRlM2Y5ZjQ4YjhhYTRmNTEzMTA3OTliZGNmNTViMjFlYzYzZjg2ZGZkZjk4YmEyYjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiNmI5MzAyZGNjOWE1MGFiMjNhZDQ3OThjNmFmM2MyZTU5NjUzMmY0NWNhOTU2ZDM4Y2E5OWE1NDJhYjFjNmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwZmYxYTM1NGVhNzU2YWY1MTYwZTU0NWJhNjdiNzgwMDUyYTRmNTgwMDU3YTI1NDJlOTFmZjUwNTI4ZGMwNGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5cc4cf5009434657a4bd9b84356cbca7",
+      "statement": "An Assistant conversation lives only in memory: an answer over 16,000 characters is cut off, a turn that failed is removed from the message history so it does not shape later questions, and closing the panel drops the conversation entirely.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/AIAssist.swift#L116-L156",
+          "version": "repo-lines-v1:sha256:ab206cebbfd11f7017b42a18fdf1db42a728cd0f833310a23601b8abd40b66cd:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzZDJlMmMxMGQ2MTNjYjBjMDRhZGFjZDcyZjIwOTMzM2VlNmUzOThkZjM0ZmVmZTNhNWU0YmRmNmUyNTQ3ZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIyZjg1Y2QyMGM2ZDljNzUwZGU1OTU5NzNjMzQ0NzhmOTU5YmZhMDgwYTUzNjllMzQ5YTQ0ODFmNDBkNjBjNDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQwZTA0YTJhMTdhNGUxYTExMjVlNjc3MjU3NDM3MmJiYjlhNmNmNGU2ZDk5YzY1ZGQxMzk5MGFmMmI3OTM4YjAifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/AIAssist.swift#L232-L235",
+          "version": "repo-lines-v1:sha256:e87f195a297875165f3e1cc129ebf6ae52478cb54f04a3692abffedde93daa04:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTMzMGI3ZTU3NmZmZmFmOTg3ZjQwNzFmZjNhMWNlNzJmNmM5MDQ1MzQ3YjIwNzQ3NjU0MjAzNGIwM2ExNTdkOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDY3YjFjNDViNWI2OWIxYTdiZDAzMDI2ZjZjNTU1YmIzNTVjOGMyYjdjM2Q2NDVlY2FlY2U3YzVkYzA4MmIyZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWE0NmQ1NmViODFkYWI5ZWViODAyNmNjZTU5NTg5NDM2NGY1NTg4NzQ0OTE0ZTE2NDgzNDUxMTYyOGI2ZTk1MCJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.2",
-    "at": "2026-10-15T01:51:20.926Z"
+    "at": "2026-12-02T05:11:14.180Z"
   }
 }

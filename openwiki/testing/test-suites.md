@@ -3,9 +3,6 @@ type: testing
 title: Test suites
 description: Every kind of test in the repository and how to run it — the SearchTests XCTest target (swift test), standalone swiftc harnesses (test-find, HistoryRegression, extension files), Python probe tests that drive a hidden built app through the bench in their own worlds, and what is deliberately left to hand checks on a release candidate.
 tags: [testing, xctest, harness, python, probes, qa]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-15T01:51:20.926Z
 sources:
   - id: openwiki-source-16a6a536c0a5303df5e05c6c
     resource: repo://Package.swift

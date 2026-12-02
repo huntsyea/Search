@@ -3,9 +3,6 @@ type: feature subsystem
 title: History, bookmarks and downloads
 description: The browser's own records — History (visit identity, frecency, capped JSON file feeding address completion), Bookmarks (tree model, bar, panels, Netscape HTML format), downloads (FetchEntry/Fetches pause–resume–retry lifecycle, private downloads, Loot memory, save locations), favicons, and the tests and harnesses that cover them.
 tags: [history, bookmarks, downloads, favicons, persistence, frecency]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-15T01:51:20.926Z
 sources:
   - id: openwiki-source-3fce78f1ecf9d16c3307e665
     resource: repo://Sources/Search/Bookmarks.swift

@@ -3,9 +3,6 @@ type: workflow
 title: Contributing conventions and roadmap workflow
 description: How changes land in Search — off-by-default features with a Settings switch and a What's New entry, no dependencies, why-not-what comments, no force-unwraps on fallible work, zero new warnings, CHANGELOG Unreleased and NOTES.md, the ROADMAP and the ./ideas tool backed by a database, secret scanning with gitleaks, privacy boundaries, and private security reporting.
 tags: [contributing, conventions, roadmap, changelog, security, workflow]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-15T01:51:20.926Z
 sources:
   - id: openwiki-source-727b56653fd0103b1858eee2
     resource: repo://.gitleaks.toml

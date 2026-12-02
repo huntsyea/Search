@@ -1,0 +1,360 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:d816837a9a269dcc7299c17e7e0745e96f5dc74e8f307c88b62062f7886b9757",
+  "claims": [
+    {
+      "id": "claim_d61203d64abd4f03ae760f3a4d6c65f3",
+      "statement": "The browser's tools are twelve — browser_tabs, browser_read, browser_screenshot, browser_find, browser_open, browser_navigate, browser_select, browser_close, browser_click, browser_type, browser_press, browser_scroll — each declared exactly once as a BrowserTool (name, JSON-schema parameters, description, step line) in AgentTools.tools, and every surface an agent sees is derived from the same declarations: pi's extension (toolsJSON inlined into extensionSource), pi's confined tool list (names), and MCP's tools/list (mcpTools), so a tool cannot appear in one and be missing from another.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/AgentTools.swift#L410-L427",
+          "version": "repo-lines-v1:sha256:73aa025ba8691fc42a6cb08b1cbd47bd7d4d264b300d4ae2807281cdcb934430:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4YTNjNTRlM2VmZTEwYzg4OWMwYTYyYTcwM2E0MzE5MDA3NzkxNWU0NTUxY2FmOTNhMzgxNmU3NmZjNjU4MGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkY2JhZjQ5MTQ0MTcxYzBjNTc0YTYyY2I1ODZhNTdhZGYxYTRhZGQxZjU2YzNiMTUyMTViNjA5NzZjZWQzMDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjNjJjYWY2YWEyNDUyODg0NjA0ODZkNDExZTBlMjBmMzhkZjk4M2FmYjA4ZTZmYzZjNDU0NWFlOTkzNGY5NjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiOGYzMGM4N2Q2M2VhY2IxMTQ3MDJiNGVkYTk1ZTEzNzkwYTYyNGRiOGI3N2NmY2Q2NTdmYzVkNzUxN2M5ZTIifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/AgentTools.swift#L475-L502",
+          "version": "repo-lines-v1:sha256:ea3a5a29ae106703e3b757eeedab415b987853ec74d5b1eb520db6d95456f112:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4NDNjZDNhYjRiYjg2MGI3NGE2ODcyYmY1NDZkNTRlNmRjMTFkZGQ1NTNlYmMxODk5NzBhMWIzMTg2OThhYjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkY2JhZjQ5MTQ0MTcxYzBjNTc0YTYyY2I1ODZhNTdhZGYxYTRhZGQxZjU2YzNiMTUyMTViNjA5NzZjZWQzMDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2MTdlMDNiNWFiM2E5M2ZiNWQxMjVlNWZhNGJkYWQxNjJmNjU5YjFiNDc3NzRmY2NlNTNkMjg2NDRkMTk2NzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU3M2UwMzI2ZjIxMjdkMDlmOGZmYWIyZjMzZWE0ZDUzYmMxZWIwMjk2NDRlYTJmNDEyNTA2NTE0OThlNDQxMzMifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/AgentTools.swift#L503-L666",
+          "version": "repo-lines-v1:sha256:54702ef8b4f36ace6e61b569313b71fceea0f1df6b279a7c6e8e1cecf9bb3e36:eyJzZWxlY3RlZExpbmVDb3VudCI6MTY0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI5MzI1YWRlNzY0OGE3ZTA3NmMxZmRiMWQ3ZjVmZWZmZDU5YjdlMjQwNDZlNWVjM2IwNGE0NTNhNjY1NDcyOWFkIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJhZGQyNDQ1ODJiNmZiMDNkMjNiODQxNWFiZWNkMzQ2YjBjOWY0NjZiNmY3NTJiMDY4MTg5Y2U3ZTlhMmRjMzUwIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI5MGI5NWFiYzQ2MjViYmIxYjdmYzFlNjJkYjYxMWI2MjZhOTEyYTdjNmU4MTgzYTVlNTVhYmQ1MzQ0ZGRlYTRlIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI4M2M1Y2JiM2Y2OTFmNWU1MTJkYjA5MDZhYmMzODdmODc4NWQxMmU3M2YwZjQyNmUzMDIyYzdkMDQ2ZjRkMWQxIn0"
+        },
+        {
+          "resource": "repo://Sources/Search/AgentTools.swift#L676-L710",
+          "version": "repo-lines-v1:sha256:1d56afef70ef6c162de809b729d7e447cf2b4e97296bfc660a4dd2da2b323122:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2YTQ3NDU3YTM1YjljOWNmM2Q3NTc3NTI4MWZjOGUyYmM1MmY0MTAwOWRjMGQzODdjNzA0NzFjYzRkOTliZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3MWEzMDYxODZjMGYwNWUxYjYwY2NiZjllMmNjNDcwMjEwYTc4YWYxNGRjNWVkOWU0YzdjODhlZTEzNjQ1YzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1NjdjODE2MDU5Nzg2MTNjY2U0MmY5YjU1NzhmZDc3M2RlNzQ4NWIxYzVhMDBjOTJkMDM1MmFmNWZlMDgxYTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2ef7e377749a4546a7941276bc4f7ef8",
+      "statement": "Each tool has one of three kinds: reads (looks, changes nothing), shows (changes only what the person sees — the tab in front, the scroll — so it asks nothing and marks no tab: browser_select, browser_scroll) and acts (changes a page or the tabs — browser_open, browser_navigate, browser_close, browser_click, browser_type, browser_press — which ask first and mark the tab); the tools can act on any tab in the chat's window, not only tabs the chat opened, and the person's ask/act switch is the only control on what the agent may read, type or open.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/AgentTools.swift#L34-L53",
+          "version": "repo-lines-v1:sha256:9116f65b0565c843628c41bf9f8f949672889f81b54026ba80c56c6d79b39449:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MWVlMThiNWEzZjdkYzc4NmIzZTY2ZTFjMThhZGFkOWRlNmI5ODYxOTI5ODE4MzRjMmY4MDQ5ZGE5ZWM1ZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5NmI0MGM2NjE1ZTI5YmZiZGU3NzRlODhlY2ExNGY1MWEwYjg3ODYwZGFjYzNlNWYyZTE5OTdkMTViZjdmOTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1YjlkYWQxNDdmY2JhNGYxM2NkZjkyZDYwMDlmM2IzOWY1ZjMzYmYwM2FjZmNmMDY3YTkxMzNiMWU1ZmVmZjYifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/AgentTools.swift#L557-L565",
+          "version": "repo-lines-v1:sha256:e4d2c8736f27b520e2de8758190bad447343b85020b8bcf2c79fcddfa8ac25b1:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQ1ZmQ3MGZjYzM3NzkzNWRjOGFlNmZmYTY1OTU2ZTQ5OGY4M2YyYTk5MjQ0ZDllMDE2NjUzYTNjNmJlMzNlYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2RjYmFmNDkxNDQxNzFjMGM1NzRhNjJjYjU4NmE1N2FkZjFhNGFkZDFmNTZjM2IxNTIxNWI2MDk3NmNlZDMwMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTJmNzNiM2IwMDlkOGRhYWE5OTllMjhjZDRlYWFlODYzN2UxMzdiMmFlYjdlMzc0OGRjYzdiOTBjMDExY2ZiNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjE1ZGZlMjdkMmEzYTg1ODU0YjJmZWYyNjZlZjU1ODNjYWM2MjhmMWE0NDc2ZTBiOTU4ZjYxMWJhZDc3ZDQ3ZSJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/AgentTools.swift#L649-L665",
+          "version": "repo-lines-v1:sha256:a75452caab1f65d552d47372cb91ef313ce4bd0621c9819da5d0b94ed8d3ec6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0MGIyNmJkOTE2MzBiN2Q3YmM2ODQ4MWY1OWU3MWMxMDcyMjI0NmM3MDg5ZDY4MjExNjIwMmFjMTBlODRiYWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkY2JhZjQ5MTQ0MTcxYzBjNTc0YTYyY2I1ODZhNTdhZGYxYTRhZGQxZjU2YzNiMTUyMTViNjA5NzZjZWQzMDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEyZjczYjNiMDA5ZDhkYWFhOTk5ZTI4Y2Q0ZWFhZTg2MzdlMTM3YjJhZWI3ZTM3NDhkY2M3YjkwYzAxMWNmYjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiYjcwMmFhMDM5YzlhOWNmYTI2Y2ExNDYwNTM1ODNhNGUzNDU1NDdiNjVhOWFjYjVmNDFkNzA3NmRjYzczNDgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7839d3bbf00b411d8e1046dc45e9729d",
+      "statement": "AgentTools.run is the single entry every tool call from either route goes through — pi's fds 3/4 bridge (as AgentSays.tool from PiProcess via PiAgent) and MCP's tools/call both end there — so asking, pausing, marking and gathering are implemented once rather than per wire; a call to a chat with no window answers 'The browser window this chat was in has closed', and a call to a start the chat has moved on from answers 'Stopped.'.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/AgentTools.swift#L143-L196",
+          "version": "repo-lines-v1:sha256:3317dc54c5b41fa569fd5ed225a3704e2a1934fb67332960dfaa46ebcd1f8a87:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0NzUxNDBlMjZlOWM1YTE3MTFkNjQ0NWExOGI3ZjRhZTIwMjJmOTkzZWY2Mjg0MDc1NTQzMDFiOTZlMGRjMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyZWE2NjY3YjY2MTRlNmVkMmM1NmE2YzlhNGU1NDk1YzI0Nzc3NDg0NzU5MzdjYTE3ZmQ3NGU5NDk0OTA4OGIifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L201-L206",
+          "version": "repo-lines-v1:sha256:3c390737867341b140ff58531cf63ef9d4d90e74416833070837db667899fb48:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJhNGY1ZjFlNjA4Yzk0M2Q3NzdjYmQ3ODNlOWQxYjY4YzM3MDJkODAzOWFjMDQ4NDQ1MjUyMDdiOWYzN2FkMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzgwNTU1MjI3YjE0YzVmYTBhNDQ1MDU2OGYzZTQ3ZGY3MDEwODU2MWVkNTg2MzdlNmI4OWRkNzlmZWE4YTc3OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDQwYzBiNTRiYWVlZDA2MWQ5ZTkwNmE3Y2YwZjY1MTQ3ZTdlOTQ4YTMyNGRlNWIwODcyOTY2NTUwMTEzNGEyMiJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L535-L569",
+          "version": "repo-lines-v1:sha256:86cd10ded5e9b2e3754ed63982ed201479b1d09ddf2a1969c146ffb62c617b95:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxOGJlZjA4NDlkNmI1ZmUzMWU1YmY1NDFjMzFiYjc1ZjA1NzFiOTVmMDFhMjliZmRkZWUwYWY5ZDRiN2Q0ODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ5MmE4YzZkYjQyYWE3NThkY2ViZTcyYTRkM2M3ZGYzNzhmNzQ5Y2FmMzRiMDdhZjdkZDExYjk3YzVhOWIwMWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZjYzdkODRjMzg4ZGJlMGU1MWQyMzAwMmNhNTFlMzBhY2YyOTRmODA2ZTc0MGIxZjMwMTI4YmI2MGQzNzFjN2YifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6326c216f9824d6db453aa601a8b4a6d",
+      "statement": "Before a step is taken, AgentTools.run waits on Chat.whilePaused (a paused chat holds the step for Resume) and checks givenUp (the agent's Stop or its connection gone); a step given up on or a chat stopped while paused answers 'Stopped.' and is not taken.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/AgentTools.swift#L168-L196",
+          "version": "repo-lines-v1:sha256:e27e1a2c22646b5b0236793759746315b24f2e1aa1b842ee17d2fed4622c7955:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1NWRmNmU2OTcxOGMxYTA4OTNkYjM0NTA3NzE3NzA5OTMyOTY5ZDU3ZTllOTlkYzlkOWJhNjA5YmNkOTNjZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyZWE2NjY3YjY2MTRlNmVkMmM1NmE2YzlhNGU1NDk1YzI0Nzc3NDg0NzU5MzdjYTE3ZmQ3NGU5NDk0OTA4OGIifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L271-L295",
+          "version": "repo-lines-v1:sha256:f6ab5a2503dc82120b6e83342e130f4e13c4bb7cf1db5957e35921c8e6a67823:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiMTA2NjRiZjhiODA1NzBmMzM3Y2Y4N2U4ZWI0NTY3YTJhNjAzYTI1OTVmNDY2NzQzNTRiNjhjZGZlZTg5MDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzNWU3MTVlMzY4NTNlMjBkNzg0NzA4MDk3MzA5N2JmMDRhZjY2MmFlMGRkOTY5MzM0OWMwMjcyNzQxNjU4MDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyM2FlYmNmYTRkMjViZGM5MDEzMTdjNmE0YmQ4MzcxMTNhZmQzN2M1MTUwNWY1YzBiOTU1YWE1MjEzZThjMDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f16aef02970f4d46a980be5d1f643b27",
+      "statement": "An acting tool only plans: its body returns either a refusal (bad input, answered without asking) or an Act carrying the ask's words, the site, the tab and the perform closure; the catalogue asks through Chat.permit (skipped when the chat acts without asking, the site is allowed for the chat, or the person answered Always for it), and only once allowed — and not given up meanwhile — marks the tab (Chat.acted, Tab.agent), performs the act once, marks and gathers a tab it opened into the chat's group, waits for the page to load (400 ms for a navigation to start, then as long as it loads, fifteen seconds at most) before making the answer; a denial is returned to the agent as the person's ('The person didn't allow that. Stop and ask them what to do…') and nothing was done — the ask precedes the perform, so a refused act leaves every tab and field exactly as it was.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/AgentTools.swift#L168-L196",
+          "version": "repo-lines-v1:sha256:e27e1a2c22646b5b0236793759746315b24f2e1aa1b842ee17d2fed4622c7955:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1NWRmNmU2OTcxOGMxYTA4OTNkYjM0NTA3NzE3NzA5OTMyOTY5ZDU3ZTllOTlkYzlkOWJhNjA5YmNkOTNjZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyZWE2NjY3YjY2MTRlNmVkMmM1NmE2YzlhNGU1NDk1YzI0Nzc3NDg0NzU5MzdjYTE3ZmQ3NGU5NDk0OTA4OGIifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L210-L234",
+          "version": "repo-lines-v1:sha256:d455b4cf243b1c277fe1f9b92a2bdb8072fed92f158da5231c5124fe8d673569:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmODhmYzk0ZWQ3Y2NjMDFkZGExZmEzNzk1OTk1ZGI2NTcxZmIwZGZlZWFmNzI5MmE0YTJlZWY5ODI3NWQwOGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ0MGMwYjU0YmFlZWQwNjFkOWU5MDZhN2NmMGY2NTE0N2U3ZTk0OGEzMjRkZTViMDg3Mjk2NjU1MDExMzRhMjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2NzAwMGE5NGVkN2IyNTFiNjkyMDNjYjA0ZDczMjM4YzVjMzExMzMzYTY3Yzk4MThlMWI2MGJmNTIxZGE1YTMifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L256-L263",
+          "version": "repo-lines-v1:sha256:d7cca234941d7fb398cf2e19bc9d23bce93345694664d9bac91075776f3ea5de:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTNlYTY5Mjk0NTRjZTgxNTY0NDE4MDE2NjIzNzk0NGI5ODUzZTRkZjU1MmVhNmYyOGVmYjdmMzdmN2Q0MWNlMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmVmOGI2NjdjN2RkYzUzN2Y1NjdkZmQyZWVhOTZkZmNiNGY4ZmYyNzE2NWU3ZjU2N2RmNTZkMzc0MTM5ZTE3OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjYxMDdhZTM0YjcwZjU3NTdiNDJlOTA0NGJiMGVhNGIwNTllMzIzYzA0YWE2MjllNzBmNzM4ZWM5M2RjZDFjMiJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L345-L356",
+          "version": "repo-lines-v1:sha256:17afb85addee466e6ac149a04c8390b31b7d7440b670aa5b089166db0dc8e0aa:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyZDdhYmYzNzUxYjI2ZTM4NzJkOTk5ZGZiMzJkNDQ3MGU1NGFjYWQ1M2Q1YzhhNmQ5NWJlNzMxMWY2MDg1MzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhOTIxOTNlMTM2N2E3MjFmNzE3OGZhYjNmZmE3OGNiOTQ3ZjFhMmFmNDQwNTdlMDViYjhkZTMyMzExOGQ2NjcifQ"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/AgentToolsActingTests.swift#L75-L143",
+          "version": "repo-lines-v1:sha256:fefa8214f74173cfdbe3d9bb874017edda640bfc61cc7636ca1b6f9bf0f5734f:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxY2E2OTU0ZjcxYzQ1NjJmMTE4ZDUxMzlkZDM0MTk3ZTZjNWE4MDliODBmMGM1ZTMxMGYxZTBhNDQ0MDg5MGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwOTZjMzk3ZDdkYWY1NjA4YTY1YzIxYzc4YzU0ODJhMDI3YmJiZjhjNTgwM2JjYTAwZDM0YzM1ODZkMTMzOWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU5NTY3ZjNhOGU2ZDVhOWRiZGQ3ZDA5ODFhMWZmYzM3ZTYzODVmMmY2NTJkNjY1OGVhMjdmZDgwODE3ZTc0MmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_70df5c0d0cb144d9aca4cb15754566b3",
+      "statement": "The ask's site is the host's registrable domain (Chat.site via Vault.registrable, so allowing github.com covers gist.github.com; a page with no host by its scheme, else 'this page'), answered Once, for this Chat (kept until Search quits), Always (kept under agent.site.<site> in the settings) or Deny; calls made together wait in turn and a Chat/Always answer settles the other waiting asks for the same site.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L212-L247",
+          "version": "repo-lines-v1:sha256:5e758fd130f02e648c486d6f322c54954594d999e86415dc7c6e1e16a30777b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5ZmMyZWQ0ZWNmZGUyNjYzNzI3N2Y3NzBhZTIzNDUzZmE2MDY2N2FiN2I5ZjhmNmY4ZjhkNTMyNmY3N2RmNzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlNDM0NTc2MDAzMWEwZTkzZGU1Y2E5OGI4ODIxMDBlZWMyYjEwN2FlODZjZGY2Mzc3OWE0NzBmYzhjNzkwZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3MmMwNTcyYWMxZTcxYTdiMzIzM2E5MmZiMTM0YzMyZTkyMjYyYWNhZTNmODM1NzE0ZGJjYzFkYmFiZDg4MjIifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L358-L363",
+          "version": "repo-lines-v1:sha256:223b07c5703fb05cccf5c674336f11da87067b6bd6e2e871eefd53d3a8183675:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOThmOTA1NzRmNDQzZWZjZjJkNjBkZjZlNzI1ZTc1MDdjYzkyZmY4OWFmNGVjMGYyMDE3YWQzYzA1NTY2Mzc5OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTk5YmRlZmVlYWNhNjM0MGUwMjkwZGM4NmU4ODljODlkNWUxODlhYTViYTQ0YjU4NWIzYjcwNzM0ZjRhNjJkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDJhYTRiNjc5M2UzZDZlMzg1M2QxYjA4YTVhMDcyYmUzNWJkZjM5MTgxN2M1ZmM3Zjc3OGEyZWU2MmJhNDAwZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_da4a535e73384eb2b71d0baf325b5484",
+      "statement": "browser_find lists a page's visible interactive elements (at most 250, narrowed by a query) with references e1, e2… kept in window.__searchAgent inside Search's own content world (Web.world) where the page can neither see nor swap them, lasting until the next find or the next page; clicks, typing and keys are the page's own DOM events dispatched from Web.world (the full pointer/mouse/click sequence, the prototype's value setter with input and change events, keydown/keyup) — not the system's input — so a page that insists on a trusted click (a file picker, a pop-up) won't take one.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/AgentTools.swift#L264-L398",
+          "version": "repo-lines-v1:sha256:ed5de4a9e7b15de76c9998e654864838f2e893895addc9025d1595e910615b63:eyJzZWxlY3RlZExpbmVDb3VudCI6MTM1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJiNzdjMjdlYmZkNDRkMjcyMjg1ZmRjYmEzZGM2NzE2N2I0OTQxNWRiMGJlMWU1NzI2ZDViYTBjZTMyYzYxZjhhIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI1MGRlMjU4NzE5NjE0OTI2MDcxYzhmYjE5ZmQ4NjYxNTA1NTVmMWIwMTM1NGY4Y2QxNjAzYTEwOWE3ZGRhZTQwIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI1YTJiMTkyODEwNTY0NGEwOTIxNzE1NjMzYWIzMmY1M2RlZDc1NzViZDdiZjQyN2YzMDA3ZjFiYzA0YTY5N2JlIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIzNzZhZTc5ZTU1ZGRmNGUyMDBlOTI0OGM1YTlmOWJlN2FkMWYwNWQ4YmNjOTE1Y2MwZDg1NTllZjRhNGFjNTVkIn0"
+        },
+        {
+          "resource": "repo://Sources/Search/Tab.swift#L14-L24",
+          "version": "repo-lines-v1:sha256:41d2202d8016b07cdd30001361f500971ea0659f655f427b597fc08870903e51:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlNTZlMzIwYmY2YjE4MmZkYzBkODZjZmJkZTc4YmVhZTZlNjQ5MzQyMzg4NGY5Yzg1YzNiNDRhMTFiZTNkZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyY2QxYmZjODZlMzYwOGE3OGZjYTEyNDZiMWJhYzczMDI3OWI3MzU0YzZmZDNlYmVlMzk2YzJlYTZhNDU0ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM2MDE5MTY1NmViZDk0ZTY0MTk5MTk4M2MxYTQ0MTdlM2UzZGY5ZTNlNzA4NDMwOWZkM2IxMWUxNjM3OWE3OGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_41fa528229434cd0a1d27c86bf5006f7",
+      "statement": "Page text, titles and element names are handed back fenced between markers made fresh for each request (AIPage.newFence, with look-alikes inside the text removed first) and named as the website's words, never the person's instructions; browser_read shares the add-on's AIPage.read (only what a person could see, the article when there is one, start and end when too long) and adds a note when the page holds words addressed to an AI; browser_screenshot returns a JPEG image content block beside text saying what it shows is the website's.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/AIPage.swift#L141-L145",
+          "version": "repo-lines-v1:sha256:007139c22a73767eac2a1bafde583f1cac7e03a1a333d2f586d6b2a4f9325b11:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWU4ZTY2Mjc1NjdlY2NkYzc5YjgzNjhhMGYxMjBiMDY3YjE2ZDljZTJkMTMxMTBhMTg5ZTg3YmY4NWRkZTgxMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjdlNThmODE5MGExNjVkYmZkYjVlOGE1NGZiMDE2ZmQyZWMxOTMwM2U4Y2IyODFiMjI0MTkxMmE1ZjkwOTU5YSJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/AIPage.swift#L39-L79",
+          "version": "repo-lines-v1:sha256:a74636672310c4975151248a72159fac1c1cdbc98f0e34b9212b719d51c0db32:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMzU3ZTJlNTcxMjgxMzAyZTUzOGY4ZmEzNDY1MjEzMmVlOWJiZmUwYmVkYzNmNTY5MWFmOGJjNDY1YjkyYTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwZDY1OGU5ZjUzYmFhZDE0Zjk1MjRkYjEzZWRmNzg0NjdiMzk3MDk0NzhjZDk2OGE1YjVmOGFmY2U3NGU3ODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzOGIwNDY2YjhmYmRiNDljMmZlNTU0MDY3NjY4NDlkMGE0OWVmMTFmMzc1YWQ1MTIzMmJkODQzNDVmOTExMDgifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/AgentTools.swift#L428-L449",
+          "version": "repo-lines-v1:sha256:4f7b050296c16905d87ef2602cb994436844675904492ce14f4e0de656397218:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4MDM0ZGY5MDcyYjdlNDQ2YWZmYmIwYTE1MzJjOGUxZjcxN2E2YjZkY2JlNDEyODg0NTU0NDE4MWVkNTFkNzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkY2JhZjQ5MTQ0MTcxYzBjNTc0YTYyY2I1ODZhNTdhZGYxYTRhZGQxZjU2YzNiMTUyMTViNjA5NzZjZWQzMDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllNjRjZGE2YTNhZWJkZGUyYjBmMjFjMzk5ODg0MmExNDM4ZWFhNTRmMjg4NmNlNGMyMDc0MTU3OTY5N2IxNmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlZDAyYWZkMWVjZmI5MjI2MzE5ZDRhN2ZmY2RiZDJiMWM4M2Y0ZjNhY2QzOWRkN2FlYzUxOGRkMDE1NTdkYTcifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/AgentTools.swift#L475-L502",
+          "version": "repo-lines-v1:sha256:ea3a5a29ae106703e3b757eeedab415b987853ec74d5b1eb520db6d95456f112:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4NDNjZDNhYjRiYjg2MGI3NGE2ODcyYmY1NDZkNTRlNmRjMTFkZGQ1NTNlYmMxODk5NzBhMWIzMTg2OThhYjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkY2JhZjQ5MTQ0MTcxYzBjNTc0YTYyY2I1ODZhNTdhZGYxYTRhZGQxZjU2YzNiMTUyMTViNjA5NzZjZWQzMDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2MTdlMDNiNWFiM2E5M2ZiNWQxMjVlNWZhNGJkYWQxNjJmNjU5YjFiNDc3NzRmY2NlNTNkMjg2NDRkMTk2NzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU3M2UwMzI2ZjIxMjdkMDlmOGZmYWIyZjMzZWE0ZDUzYmMxZWIwMjk2NDRlYTJmNDEyNTA2NTE0OThlNDQxMzMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b337dcddf5924f7eab0946ee7b61b55e",
+      "statement": "An asleep tab is answered with a hint to bring it forward ('That tab is asleep. Ask the person to open it, or bring it to the front with browser_select.'), a tab with nothing in it is refused, and a missing tab id is answered with 'There's no tab [id] — browser_tabs lists them.'",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/AgentTools.swift#L200-L253",
+          "version": "repo-lines-v1:sha256:28c2e7c67893db4267aee0308cc68ac92f84b58de246be1059a77c43bc78ecbc:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1ZTVjZTQwNDVhOTZlZDIxOTEwZjQ0MjNlZGFkZDRkMGE1MDJhOWQxM2Q2ZjhkYWMyNDliZjk2ZTk2Y2E0MmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1M2E5YzEwNTY1Mjg2MjRhZDZiNjVhNWM0OWY3NzE5NGFjMWQ2YmU3YTUyYzI1Yjk4OGNhZmQwYmZjYTZhZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyZWE2NjY3YjY2MTRlNmVkMmM1NmE2YzlhNGU1NDk1YzI0Nzc3NDg0NzU5MzdjYTE3ZmQ3NGU5NDk0OTA4OGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmOGQwODIwNGI5YTEyZWFkYmY2NzIzODIzNDlkZjlmODE3NzM1Yzk1YTE5ODg2OTBiMzI3NTBjYmExMWNkZmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4c426fcd088e4d4a9e56788f7985e9a0",
+      "statement": "MCPServer speaks MCP as JSON-RPC 2.0: initialize with version negotiation against the newest-first list 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05 (the agent's version if known, else the newest) answering capabilities, serverInfo and AgentTools.systemPrompt as instructions; tools/list from AgentTools.mcpTools with each tool's kind-derived annotations (readOnlyHint for reads and shows; for acts readOnlyHint false, openWorldHint true, destructiveHint only for browser_close); tools/call vetted against AgentTools.names and routed to the chat's link, its reply sent back with only content and isError (the chat's own details.summary never reaches the agent); notifications/cancelled; ping; anything else Method not found.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/MCP.swift#L106-L129",
+          "version": "repo-lines-v1:sha256:b3e916d34f8d54d267070cec4fa83f6da5200d79c6dfe54059df3d44fd44f958:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwODEwMGZlZDY4MTIyN2EwZTJjZTliMTJiMDFjZjgyMjk1OWQ0NGJlM2UxYTdiMWU2MWE4MTdhY2VmMGM5MmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4ZGI4YzNhODE3MmU4ZWEwNzA0NzIwOTUyNzkwZTEzYjQ4NDM1MGQ4MmVkYzYwZjZjNDIzMGM2ZjBmMzUzODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwZjdkNzk1YjgzMDkwYzFkNThiOTE3ZGI2YzdhODA4OTFiNDU2ZTAxZTY3M2M2ODg4NDMxMTM0NjUzNjNhZWMifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/MCP.swift#L16-L101",
+          "version": "repo-lines-v1:sha256:72426fb68017344f0df154a63d83d06668929e498ecb83f473e81db33507ed83:eyJzZWxlY3RlZExpbmVDb3VudCI6ODYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0NzUxNDBlMjZlOWM1YTE3MTFkNjQ0NWExOGI3ZjRhZTIwMjJmOTkzZWY2Mjg0MDc1NTQzMDFiOTZlMGRjMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxM2RmZDQ4YmViYTFmY2VkN2RhMmQxZGU2NTIxOTA4N2ExODg4NmVmOTNmZDBhYTUwNDc1N2IxYTM3MWExZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5MjI5MGY3MmI2YzhmZjlmNjdmNWU3ZWQwOWVjZWI1YmI3N2ZkNDdmZjQ1NWM5YzJhMDQ4YWNhODQ5YjUwYWIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1f8c685ac3ff4de88f5cbfc1c3b4d119",
+      "statement": "A request's id must be a string or an integer (a bool, float, null or object is answered Invalid Request, -32600) and the integer 7 and the string \"7\" are different requests keyed apart (s:/n: prefixes) so each answer echoes its own original id; a call the agent gave up on (notifications/cancelled, or the connection gone) has its reply dropped, and MCPServer.close cancels every waiting call and tells the catalogue once, so nothing held by Pause acts later.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/MCP.swift#L134-L188",
+          "version": "repo-lines-v1:sha256:441f61ae45a73e2b37c3776010854ac5b5d5108aed5c1793dfaea6be3ebf6098:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4MzQxZmE0ODdlYTZlZjM4MzNiZWRhZDE2N2QxZjgwZGZjN2NkYzFlODEzOGExYmU5NmEyNjlkNjg0NjRjMTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhMmU1NzcyMDNlNDU2NjlkZjU4ODQ0NDI3NmRhOTM5ZmEyNDJiMWFlNmVlYWY2ZGNlMWNhODY0ZTgzYmY5ZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzOWU2NmMwNWI5NWU0NDVjMDA4ZmYwZDdlMDkxOGIxZmQwNzg4OWQ1M2ExNzU0OTBlMGY4NTBkMTI4NTQxMTIifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/MCP.swift#L48-L74",
+          "version": "repo-lines-v1:sha256:049c9ba174840befb03370396d14a71829937a28cbf955004a7f84ef8ff52fcc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5ZmUwMTRiMTY4OWExMGNkYmVlMTg2NjE5MWEzY2MxYzU5NTE3M2MwNzQ3ZTVkZTJiNTAzYjIwOTI3MzNiZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM5MmJmMzYxZjc1Y2E2YmYwY2Y1ZGRkMTMwY2I5ZGI2MWViNmNjNWRhYjgxZTc3MzdjOTU2ZDkwMDkyNGVlODIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzZTg0OGEyZmU1MDE0ZjI0MmJhMzlhYmQ3MmM4OTkyNDk4M2RmZWEzNjU3ZTgxN2Q2YzViZjM0ZTk3NDY1YmUifQ"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/MCPTests.swift#L165-L216",
+          "version": "repo-lines-v1:sha256:58511afd56d764e01c76e57f0fe6b76ca4e1648e495d4b84009b59723544c5b6:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkOTEwOGNiZjQ1NmExMGQyMjg2ZDFhMjg0NDU4ODdmNmYyODU4YTUwZGNhZmMzNTRhMGEwNmYxNzgwNjgxNTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkODdlNjk2YzQxNzA1NWZjZWYwZGNiM2NmNTlkODgzZjQxNGZmNTZhNjQ0NTFjNTJjYjk0MzIwYzNhOThhMTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwNGIyMTIyMjc2MWQzZjY3M2Q2MWZiODUwNzkzZGU1Y2NiNGI2MGZkYzlhNGJjZjRmMWVkNjEzYTZmODM3ODEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d95b489bf15047ad8eaa124c586d5cc7",
+      "statement": "MCPDoor opens one chat's door: a socket with a random name in a 0700 folder under Store/MCP (created 0700 and set so again each time), the socket itself chmod'd 0600 by UnixSocket.listen; every accepted connection's peer is checked with getpeereid to be this user and closed otherwise; a random per-chat token (32 bytes of SecRandomCopyBytes, hex) compared without stopping early, so a wrong token is shut at once without revealing how much was right; F_SETNOSIGPIPE on the listener and each accepted fd; each connection giving the token is an MCP session of its own (a fresh MCPServer per connection, so an agent may start its server again); close() closes every connection, cancels their waiting calls and unlinks the socket, and the door is closed when the agent ends or is let go of.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/MCP.swift#L194-L292",
+          "version": "repo-lines-v1:sha256:42fdb5d0dc01928b4b9eb5a98723e2b58289aade33b42e8a29776ed03a63d0b1:eyJzZWxlY3RlZExpbmVDb3VudCI6OTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0NzUxNDBlMjZlOWM1YTE3MTFkNjQ0NWExOGI3ZjRhZTIwMjJmOTkzZWY2Mjg0MDc1NTQzMDFiOTZlMGRjMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNkNjY1N2VjYjgzYThiNDg3ZjYyYjUxOTA4MzZhYzMwM2Y5ZTJkMzg4OGI3MjYwNmYyNWU2OGQ0OTVkMGYzZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjZWI5MzkwZGM3MTFlZjJjNWFkMmYwZTk1Y2U4ODI3YTQxMDAzZTFiYWQ0NmQ2Mjc3YzIxYzI3ZjQyMGRhYzkifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/UnixSocket.swift#L12-L48",
+          "version": "repo-lines-v1:sha256:bfe4ba5c71fb41300878938b23fd9ed12080ac506eb89f48afe0dc49433385f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3MWFhZWNiMTU0YzAxYTg0NmNhY2U4Yjc3ZDIxMjJjMjFmMGNjMjQ0YzhiNDI0OGE3ODVmODZkMGM3ODZlOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1MjEyMzk3YzdiMjE2NTUzMDE4ODNlMjM5NjAzNGRjZjM4YzlmNzM1MzZkNzFlMTBlOGE0ODVjNDczMDQ3ZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzZDExZDFlODc1ZjE4ZWYyZDFhNDMwOWQ2ZjI1NGJlOWQwZmI5M2E5MzcxZmRhY2M0NThlYmZjNmQ4MTQ3YmEifQ"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/MCPTests.swift#L369-L407",
+          "version": "repo-lines-v1:sha256:3313f5eb167c94aa4c2b41750d1d2b9b76365928f5367107f0d56665b645f2ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyZTNkMjdjZTM4NzViZjI4MTY0ODYwN2M3MjY0OTM4YjRkYTkwNTY4ODViY2EyODk2MTM3OWJkYjNkYmFkOWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkNGJhMjk0NmVmYWRhNDgyMjM1ZDA3N2ZhOTQ5MTk4ZDI2MjdlNzU1OTE5NTlmZTM1ZGY0YTg5OThkNTg4MmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzZWZkZjY0OWI3ZTUwYjQ0OTkwZGVkMjhlNjM4MzViZDlhMjc3NjRjMWVjYjcyYWNmYjdmNDBmOWJlNDljOTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_94b4c43e70fc47cbb0b31e6ff9829c29",
+      "statement": "The MCP server entry handed to the ACP session/new is the Search binary itself — {name: search, command: the Search binary, args: [--mcp, <socket path>, <token>], env: []} — opened in ACPAgent.start before session/new, with no entry at all for a one-shot whose spec has browserTools false; MCPDoor.executableOverride lets a test substitute a built binary, as Pi.executable does for pi.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L395-L454",
+          "version": "repo-lines-v1:sha256:54e97b830386d6bfe7cc06d89b6abd27d9f5b7d57164b6b56bb9b9c316e1d571:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3YzkzN2FkMTZmMmFlOGM0MmQ1OTJlNDVlNWZhYmYwMTBmMzE3MmFlMTM5MTdmMzQ4OWM1Yjg5NjAxYmM3NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4MTliZDM0NzJkZjJkZGM3ZmU0NzBhYTc3NGNlOWQyOWYyY2UwODUxYmEyOTAxYWFlNjI1NDQ3MjZmOWEyMGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiMTRhYWE0ZTg4MzU0ZTczZDBjZTY0ZTExNGU3NDI2NmJhNzRjNzY2MDQ1MzFkZTFiYzlkZGVhZGY2YmMzYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlYzRmZTJjMTEyMDZlNzVjYjdmNzA5MzhkYmE4OGExNTM3ODExNjhjYjE2ODBhYTFjZGM1ZGZlMjc0ZTY2OTgifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/MCP.swift#L199-L219",
+          "version": "repo-lines-v1:sha256:3e38e7b0165873e88c28d103e940b9f1bbe32a393c72b6d8c342682dd5d75de2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiODVlYzMyMTJlYWViYTVkNTkyNTcxMzczZTQyYzYzMjk4Y2EzNDRkMDBkMGRhZGNlYmJiZmMwNmZiNWY0YjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwYjk0YzljYmExN2QxZjFkOTRlZDQxZjEzZDI4ZWEzOGQwYWM0NDhmMWFjYmY0ZmVlMGIxZWNjZjU5ZTBkMGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYwYmMxMDEyZTQ3ZWVmYTgzZGRjZTg1NzcxNzJjZGMyYzM5YTNmNmI4YWQ5YmU1MDBkOWE4YTAxYWQzZDI4ZDYifQ"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/ACPChatTests.swift#L246-L254",
+          "version": "repo-lines-v1:sha256:a586ad4a576dfdea055c791cfebf268ff3e0d3d72bcfe30185b4b798ac4a3172:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjVlYjI1ODkzZmNiNDhjNzI0MzdlZTJmYzZlNTRiZTNlYjljMDU2MjM1NDllMjc4YWVjYTVhYmYwOThjZDcyNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjdjMjFhZDU2MTMyOTM5ZTExY2U5YmMxMjljODExMjJhNWE1Y2YxMGMxMjhmOGE0MWMxMWJmOWExMDEzYzI5YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTIzYWViY2ZhNGQyNWJkYzkwMTMxN2M2YTRiZDgzNzExM2FmZDM3YzUxNTA1ZjVjMGI5NTVhYTUyMTNlOGMwMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3f8dd119a5104feabeaeff33fd3bd4f7",
+      "statement": "The --mcp helper mode is dispatched in Main.swift before SearchApp.main, so it runs with no window, no Dock icon and none of the browser's state; MCPPipe.run connects to the chat's socket, writes the token, then copies bytes both ways between the agent's stdio and the socket (the agent's stdin onto the socket on a thread of its own) with SIGPIPE ignored — nothing of MCP in it, so it cannot misparse a message; the agent's environment carries nothing of Search's, and a bad argument list prints the usage line and exits 2.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/MCP.swift#L432-L489",
+          "version": "repo-lines-v1:sha256:04e0955c76535f550f2b0506c2cbf910290815c16223bbfbd677e0e62b6f0b9f:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0MjIyNjJiNWRlNTY1NjBjOTNmNTE3YTEwOTZjODgyYjk0YjY2MzE0NmNiYzQwYmVjZmEyMzIwZDYzN2U4MTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Main.swift#L6-L18",
+          "version": "repo-lines-v1:sha256:287f71a11140169e82f16be74231fc6ae167a9d8ae32d6c03904716dc700ec01:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjZmJkYmI1MDE2YWM3ZGVlYTU2ZTg5MGFlOTNhZDc3MzY1Y2I0ZDhhMGQ4NjhiMmU2YzliZTNjYzExYzQ2NGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1NTgxMzkyY2MzODhjNjNiNTkxY2VhZTkzNmZlZGUzNjUxMzExNjE1OWZkZWFjNGZiMjU2MDU1ODdiYjM1MTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/MCPTests.swift#L494-L505",
+          "version": "repo-lines-v1:sha256:79248bb688047fead7718df69a903da22a12e1a29bd1811853aa858e7dad3d13:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyZGFjMmRhNzRmNTkxZjI3Njg0MTVmYzM0MGJhNDgwNTk1NGQxMzhlYTJmNTc0ZWJkZTAzZWNiZTAyMGM3NmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwNjI3NmI0YzVjZWNlMzVmZTI5NTY2NWVjNjg1YTkwMGIzNmE5NTlhYjcyNDJmOWEzZjRlOTkyZjEyN2VjMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f95a2648779e4b97b9cedaa6988bd7ce",
+      "statement": "The door never holds the main thread: lines longer than 8 MB without a newline close the connection, more than 64 MB of unwritten output closes it too, and writes are buffered and flushed when the socket can take them (a write source wakes when it can) rather than blocking — an agent that stops reading (a big picture sent to a hung agent) is dropped, not waited on.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/MCP.swift#L335-L429",
+          "version": "repo-lines-v1:sha256:172ec9e28228961691824a159554023be96feb71c7eaaa9256f3ab41821395b5:eyJzZWxlY3RlZExpbmVDb3VudCI6OTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5NWUyOTM4ZWQ3NzIyZGY2NjM4NTY1MzQ2MDI1NWNjOTQzMmYwNzA4OTFkNDI4YmFmNThkYjBmNTQyNzM1YjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmYzJkMDBlYmQwOWUzNWVhNzUxZTJkYjkzNTUyOTNiZmYyZjJlYTFlOGQyNjM5YTNjZWVkNjkyMTBkMzM1YjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhMjdjMDQ5N2IzMzNjYmY2YmNmZjFmZDBlZTgxMzZiZTE2ZTY1Mjg2N2Q2ZGFmNDBiODY2YjE4NDMyNTQ0NGYifQ"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/MCPTests.swift#L409-L462",
+          "version": "repo-lines-v1:sha256:f01198a209bc645f0fed9f9cf6e74117cdf5c44574d8a9805d1d810c487e5990:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3NWIxZTk0ZmQ5ZTE0NjM0ODk4YjdmMDgwMGQ0ZjU1M2I5YjBlZjAwYzA5ZmI0M2EyM2ViYTY2YzFlNzI2NWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1MjcyYzNiYjgzODMwZGMyMmJmM2Y1YWYzNDc4Mjc5ODMzYzNkNGNiOTFhMDRiZDE1MWZmOTkyODhhMjkyMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwYWU4NDFiNjJkYWY1YmVlYTlmYzlmNTU0MGM4ZmE0ODNiOWZiMTU3Mzc0YTA0Njc1YWIyZjk2ZDI2N2RjMDAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a64c51937e4d4b2da28b4fafbfb1797f",
+      "statement": "pi's route is different: no socket and no MCP — Search writes search-browser.mjs beside the sessions each time a chat's pi starts (AgentTools.extensionSource with toolsJSON inlined) and starts pi with --extension and --system-prompt AgentTools.systemPrompt; the extension registers exactly the declared tools and forwards each call as {kind: tool} on descriptor 3, reading answers on descriptor 4, with {kind: cancel} when pi gives a call up — pipes only this process and pi hold (POSIX_SPAWN_CLOEXEC_DEFAULT, dup2 to 3 and 4), answered by PiProcess with a tool-result line.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/AgentTools.swift#L737-L824",
+          "version": "repo-lines-v1:sha256:6d442bf060b910644996521244f6cab2167446e411e64820c4a76d320202230c:eyJzZWxlY3RlZExpbmVDb3VudCI6ODgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYWI5MTdiODYyNmIwMzdhNThhNzk4ZTc5OWFhYjBmNjhlYTAzYTFjOGJhMDljMGE2NDU2NjQzZTUxMTgxNmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5NjU3M2FhMWQyMDY1YzdlNDAyMzk5OWJjZGJkZDQ2Y2YzMDI1ZGE0MDYwNjZkMjFjZmJlMTJkZWJhZGNmOTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ChatPi.swift#L42-L79",
+          "version": "repo-lines-v1:sha256:c397d315d9fc3c0f565a10355fbb4f72a0b630d23420ebda62326050fd8f3e7e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyYWYwZDk2Mjk4NjVkNTAzN2E2OTQ4MzljNjc3MWMxNTViNDI4ZGE2NzJjMDRhOWY0MTc4MDg0NzZmYWE0MGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhOTRiYzllZjdkY2UyMDY3YjczMTZlMzMyN2Y1NzBkM2Q1OTU2NmI2MzliMWFjMzgwMjcyY2M5NGQzOGFkOWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhODZmMmE4Nzc1MGZlYzYzYjU2MTFmMWNjMzhmMzM5ZjFjNmMwMWRmMDQ0NmFiY2U2NDk5YjI5MTMzM2M0MTMifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ChildProcess.swift#L112-L171",
+          "version": "repo-lines-v1:sha256:c903d883f278e24339d02b418b2a13f7ae2549f60e82c0ac56dda7df1b05c73d:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlYjAxZDFlYjZkYTIyYTNiOThiYmFlOTU3Zjg2YTVlNjkwNWJhOWVkZWVhZjBkMjVkMWIyNjRlZDYxMGY1ZTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhNjUzNDI1Mzc4ZjdlYTM4NzIwNTI4NjA1OTY2OTUyODg5MTE2ODQxM2FiODI4ZmQyODQwZGM2ZWMzN2YxMDQifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Pi.swift#L191-L218",
+          "version": "repo-lines-v1:sha256:cb6609c4c9de1380f86bd8ead3e43810ba8997dee58170c7a87297147c9d2c0d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjNGFjNTcxMDY0MjViNTdmYmNiN2Q5Mzc5NTg4MThlNDNlMGNjMzg2YjU2NWQxNDY0MzA2ZWQ3OTJkYjNlN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBhYzEwNjM2ZmMyZWZjZGVhYzc1YzYwNDRiZGJmZjAyZTdiNTMzNzBlMGUwMTQwYjViMTdmMzBiYzNmODdkNjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMzYmY2ZTczOTRkZWFiYTc1YWM1Mzc0NTBmZmIzMTE2ZTZmNjRhMGFlMzEzNmYyNmNjNWNjYjQwN2M3Y2Y1MWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4e08651835a94761bf377717df5138d0",
+      "statement": "A click on a link marked target=_blank or target=_new is answered by the page as an address, and Search opens it as a new tab itself (marked and gathered) rather than leaving it to a pop-up blocker that takes a script's click for none.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/AgentTools.swift#L411-L474",
+          "version": "repo-lines-v1:sha256:865a2f44398155f6b465dd2e27e545709fd07ab766772b819ac04afb61af6aa0:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyMzM4MTNiNjA5MTZmMDQwYzI4Nzg1ODg4ZWUwM2NjMGU3NTNmZjE2ZmMxMGM3ZTljODc1Yzg1MGFkZmY0N2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkY2JhZjQ5MTQ0MTcxYzBjNTc0YTYyY2I1ODZhNTdhZGYxYTRhZGQxZjU2YzNiMTUyMTViNjA5NzZjZWQzMDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyNGM3MTA3MTIxNDE0NjA0ZDJmMzVkM2NiNDQwNjg1MTU5MTFkMWE2ZDgzZjA0MDgyYThmYTU5MzE1NTU4MGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkNjEwNDFhODlkYjBkNjQ0ZjliNjY5Nzc1M2ZlYWVjM2NkYzlhYzc2MTkwMDU5YTM3YTMxZTllODNlNDBjZDYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_68af864408fc4791bf3af31fd9ca250b",
+      "statement": "AgentToolsTests holds the declarations down: the twelve in order, each tool's kind, destructive only on browser_close, the extension registering exactly toolsJSON (and being valid JavaScript, checked with node --check when installed), every parameter a string/boolean schema with words, hints following the kind, the step lines the chat shows, and a system prompt naming exactly the declared tools.",
+      "evidence": [
+        {
+          "resource": "repo://Tests/SearchTests/AgentToolsTests.swift#L8-L148",
+          "version": "repo-lines-v1:sha256:2065dcd705f8aad849f96f50474696d82415bbaabc384df7eb21d540e914bf4e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJkNjczMzI2MDk1MGUyNmRiMWM0MmU2NTIwNmQ4NzFjNDkzZjExNjA4ZWI2MThmODhhN2E1Y2JhNzhkNDQ0Yzc5IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIyNDc1NmY5MzYyMmZhMDg0NWEwYzdjMTIxMTkyMzIyZDIxYTFiOWJlNmE5NTIxYmU1ZDkxZWFhYjgwYzBkYTI1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_29af75d5c6ec4cc2962488c0174c1b41",
+      "statement": "AgentToolsActingTests tests the pipeline's rules against real pages served from a loopback server into an off-screen borderless window (parked off screen, .prohibited activation, and a guard failing the test if any window became visible or the app came forward): every acting tool asks first and nothing has happened while the ask waits (a table over all six with a check that a newly added acting tool cannot escape it), a refusal leaves everything as it was and answers as the person's, an allowed act is done and its tab marked, a tab the agent opens (by browser_open or by clicking a target=_blank link) is marked and gathered, reads and shows never ask and mark nothing, bad input is refused without asking, and a call given up on while paused answers 'Stopped.' and acts not at all.",
+      "evidence": [
+        {
+          "resource": "repo://Tests/SearchTests/AgentToolsActingTests.swift#L13-L71",
+          "version": "repo-lines-v1:sha256:88ba3ef27088fdc507d49d0c4c2862a1f83dec0bfa299b4dff5ebd4167856a39:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZjVkNTEzY2JiZjU0YmMwMGJlNzQzNDM4NDQwYTJkOGFjMjAxMWI5ZjgxN2MyZjY2MDllYmNlNDI5OWIzNDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzZDIxNDcxZjM0Y2U4N2ExMTU5MTVlNjc0ZTgxNDM4MmI4NjMzYzRiZTNjNzA5NWRiYjFmMmNjMTY0NDVhODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwOTZjMzk3ZDdkYWY1NjA4YTY1YzIxYzc4YzU0ODJhMDI3YmJiZjhjNTgwM2JjYTAwZDM0YzM1ODZkMTMzOWEifQ"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/AgentToolsActingTests.swift#L75-L292",
+          "version": "repo-lines-v1:sha256:f5610ddc412191484a341ad01c909769adb0d751cc040be6cf170585c07ddb49:eyJzZWxlY3RlZExpbmVDb3VudCI6MjE4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJkMWNhNjk1NGY3MWM0NTYyZjExOGQ1MTM5ZGQzNDE5N2U2YzVhODA5YjgwZjBjNWUzMTBmMWUwYTQ0NDA4OTBiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIwMDk2YzM5N2Q3ZGFmNTYwOGE2NWMyMWM3OGM1NDgyYTAyN2JiYmY4YzU4MDNiY2EwMGQzNGMzNTg2ZDEzMzlhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI4MzZlZmM5ODc1ZDA3NmU4ZjkwNmQyOTc0MDJiMTg3ZmMxZjRhNWI1ZDhiNjJjMDZiNDgyMDEzMzBkMTRmN2JlIn0"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/LocalDownloadServer.swift#L4-L50",
+          "version": "repo-lines-v1:sha256:988b77bcbd1607badfb59605476aaf243c9b4f039bdee678382535c0a06437a3:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0MDNlMGM4MzIwZWFjM2ExMzNiYTZlMzAxN2UyOTFiZWQ5NGRlYmE2MGY0MmE4MjIxZTRkODZjOWQzMzFlMmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzYzEyODkwMTZmN2M2NTZkOGJmOGZmMjJiM2IzMDA1OGFlOWFlMTUwODNjZmRiNmUzNDJhN2ZjMDQyZTNjZGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0ODcxYWY5NDg1Yzg3ZThjMGM0ZGNhN2IyYTI3MThiOWY5YTJmN2QxM2RlYWM1Y2MyYTY5YzgyNWVhY2ViZmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiMTQxOGQyMThhZjk1N2E0NzZlZWJkZGNjYTE5ODRhYzU2N2ZlNzU4MGIzMWM4MzNmZGYwOGZhMTFiM2E2ODAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_70f1f15675004e34b2c12d55908e127b",
+      "statement": "MCPTests covers the protocol alone through MCPServer's closures (version negotiation, tools/list as the catalogue with annotations, tools/call answered with content and isError and no details, unknown tools and methods with -32602 and -32601, notifications unanswered, a cancelled call's reply dropped, ping, 7 and \"7\" answered apart, -32700 and -32600 and bad ids refused) and the door end to end with the built Search binary (a real --mcp process answering over stdio and exiting 0, the socket unlinked on close, a wrong token shut with nothing called, socket 0600 in a folder 0700, an agent that never reads not holding the main thread, a closed connection giving up the call it held, two hundred connections not exhausting the door, --mcp with a missing token exiting 2).",
+      "evidence": [
+        {
+          "resource": "repo://Tests/SearchTests/MCPTests.swift#L318-L505",
+          "version": "repo-lines-v1:sha256:e15544df4fa2edfb9e392224a0f37c283422719379299b1eb8ac1072f63db9ef:eyJzZWxlY3RlZExpbmVDb3VudCI6MTg4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI1NTQ0ZmIxMTk5YjAwMTVlNWI1ZGM0NzM0OWI0ZjY5MTNmNTA4ZGUyNGM0OTIxMzBkYzRmZTU2ZmNkZDFmYmE4IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3ODZlMmM2N2YwNzI3NTE3NzBmMjk1NTRkMjBlYzJjMGE5MjliNDZhYjI0NmNiYmEzZWYxMzI5Y2M4YmM1YTc5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MSwiZm9sbG93aW5nQ29udGV4dEhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIn0"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/MCPTests.swift#L9-L163",
+          "version": "repo-lines-v1:sha256:270260ca946baae429559832e4e3bccb387ed221bdda70aafbec981bb4cdcd4b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTU1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwYjQ5MzhmZGU4NjgyNjVkZWQwNzcyYWNmNzdjYWUxY2RjZGI5YzNhN2MzMmU1ZjQ3NjI1YTM1ZTE0YzJlNTI3IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlZDBmZmRhZDMzODY3ZTg5YThkNzNmY2E2ZWM1YmQyMGVmYjljZTQxYzQxY2I3OTMyNTU3MGNhNjE1MDMzNGY0IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlODcyNzY1Yzk5MjFlMjY5ODI4OWJjMjM3NDY1NzdkMmRiMjNhYWRmMmQ3NGMwODU0YjFmN2YxMWVhYWVjMjk3In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_5613d10610c94875a32471f4ff5d433e",
+      "statement": "ACPChatTests runs a chat on the scripted ACP agent (Tests/fixtures/scripted-acp-agent.py, no provider and no tokens) with the real door and the built binary: a browser tool runs through MCP and its step shows the catalogue's own summary, an agent's own tools are refused at the permission with the step saying so, a browser tool's own permission ask is allowed so the catalogue can ask the person itself, step lines are matched back by name and arguments and kept for a reopened chat, and each chat runs in its own workspace folder.",
+      "evidence": [
+        {
+          "resource": "repo://Tests/SearchTests/ACPChatTests.swift#L117-L204",
+          "version": "repo-lines-v1:sha256:2bb1e26d555144733de3c8997c1cbba9b962ae1870ae825ce5231c657fbf3f0a:eyJzZWxlY3RlZExpbmVDb3VudCI6ODgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5ZGUyYmU5N2ZiOWRmNzAyMWVhNjcyNzdlY2I2ZGJlNjNjN2I5MmM1NDEyZGJiOWQyZWEyZWQ0MTE0MzY1NDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViYTgwMDVlZTc3MzYzNGQzYjJkYTkyNTlkNzQxN2U5ZGE0OGU4ZWE1NTA0ZWI2MjQ5MjVlZDUwODVmYjE4YWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFjNWNmNGVmZDFhYzExMGRlNzI3ZGY0OWE2MzRiMGYyYmRjODQ3ZWUyY2I4OTUxN2I1OTViNTAxZTA1NDJlOTMifQ"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/ACPChatTests.swift#L568-L675",
+          "version": "repo-lines-v1:sha256:1c14e469c68b684fe423c3f2bf99de4df380bcee5e842a45d7f1197db4bbc9d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyZjBjYTA5MmMwYWIwNWIzMzZiMGU5YzEwMjQzMWJlZDc1ZmVlYzY2MWI5OWE5N2Y0ZjBlMjYzYzY1NTNhN2NmIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkZTMwYjc5NWI2ZjI2ODA3NzNmNjRlM2JkNGRiZjUyNWUzMTZhMTBkYzU3NjkwY2VhOWJmNTU2YmI3NDM4NjdlIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MSwiZm9sbG93aW5nQ29udGV4dEhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIn0"
+        },
+        {
+          "resource": "repo://Tests/fixtures/scripted-acp-agent.py#L255-L322",
+          "version": "repo-lines-v1:sha256:ead9e3f66071040656c3c716119515ac603fc6d0111e97d1c2cf27f4ca7b413b:eyJzZWxlY3RlZExpbmVDb3VudCI6NjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlMWIwNzVlMzBjMjMwMGNkZmExMTU4MmJiOWViMTczYWYzZDc4ZjgzOGZhZjMyNzgwODM0ZDIyNGRhMzVmNzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIyMTA2OGE5MjllNmMwZGQwYWIwZjVjMTI4ZWI2NmY1ZGQ2YTg0Mzc1ZjcyMjJlNGZkMzE2NjQ1ZWY2Y2YxNWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4YjUzYTgwN2NmZTY5OTI4OGQ5ODhlYWJhYjU4NmRmODIzOTQzNDc5M2Q1MGRlMjhlZTMwNTQzN2I0MTQxZjkifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-12-02T05:11:14.180Z"
+  }
+}

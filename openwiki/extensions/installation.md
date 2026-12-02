@@ -3,9 +3,6 @@ type: workflow
 title: "Installing extensions: CRX, Web Store and unpacked"
 description: How Search installs Chrome extensions — fetching a CRX3 from Chrome's update service and verifying that its RSA proof's key hashes to the requested id, the Web Store "Add to Search" button, unpacked folders with path-derived ids and Reload, staging and atomic folder replacement, removal and data clearing, and the tests that cover them.
 tags: [extensions, install, crx, chrome-web-store, security, signature, unpacked]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-15T01:51:20.926Z
 sources:
   - id: openwiki-source-834e25883139255c40974e4e
     resource: repo://Sources/Search/Crx.swift

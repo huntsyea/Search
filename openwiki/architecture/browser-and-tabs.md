@@ -3,9 +3,6 @@ type: architecture
 title: Browser model, tabs and web views
 description: How a window's Browser object owns its tabs and acts as WebKit's navigation, UI and download delegate, and how each Tab lazily builds its WKWebView (PageView) with Search's own content world, relays, sleep/wake, crash recovery, mute and autoplay.
 tags: [architecture, browser, tab, webkit, wkwebview, lifecycle, navigation, memory]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-15T01:51:20.926Z
 sources:
   - id: openwiki-source-50d9705ad83befb6a5230076
     resource: repo://Sources/Search/Browser.swift

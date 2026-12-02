@@ -3,9 +3,6 @@ type: feature subsystem
 title: "Page tools: reader, find, peek and more"
 description: The per-page tools — Reading mode's article heuristic, Find on Page built in Search's own content world, text substitutions, the custom image menu, the link status line, Peek (shift-click), middle-click and autoscroll, Search's own back/forward swipe, and the Web Inspector — with their defaults and tests.
 tags: [reader, find, peek, swipe, inspector, context-menu, page]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-15T01:51:20.926Z
 sources:
   - id: openwiki-source-290f249b86db710f770b1c77
     resource: repo://Sources/Search/AutoScroll.swift

@@ -3,9 +3,6 @@ type: testing
 title: Driving Search with ./bench and test worlds
 description: The Bench — a same-user Unix socket that lets a script drive a running Search in flask-marked tabs of its own — its consent mark, security and protocol; the ./bench CLI and its test-run-only commands; isolated test worlds (SEARCH_PROBE, --test, --world), hidden probes that must never show a window, fresh.sh, and the search-bench agent skill.
 tags: [testing, bench, automation, test-world, socket, tooling]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-15T01:51:20.926Z
 sources:
   - id: openwiki-source-da4e871fee65ff305251146d
     resource: repo://bench

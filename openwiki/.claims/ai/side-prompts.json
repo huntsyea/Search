@@ -1,0 +1,268 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:0bd372be49fc1215c9e4f9f90487249945db0ce8655838ff03574ffddec3cd7c",
+  "claims": [
+    {
+      "id": "claim_ee3ae008197e49e7b989dc9cb673aaeb",
+      "statement": "Every side prompt (pills, chat title, Sort Tabs) runs as a one-shot when the side agent is pi: one `pi --print --mode json --no-session` run with `Pi.confined(tools: [])` (--no-tools --no-mcp --no-skills --no-prompt-templates --no-context-files --no-themes) and `--thinking off`, in the temporary folder, thirty seconds at most — the person's own pi (its providers, models and keys) but none of their own extensions or MCP servers.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Pi.swift#L44-L48",
+          "version": "repo-lines-v1:sha256:0100d3a05c73c57d8753ef8caada1a37bc9c838cfdde6998da40bdef4b3700ac:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2M0MjUwY2EwN2U2NWEzOTY5OGIzNmJmNDlmODMwMDM5ZDAzOTg3Y2M4Yjc1NDFiNjMzNGQ4YjEyYzhmNWE5NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjg1MWUwMmE0Nzg3MWI3NmMwOWNiM2E1YWRlNjQ1YzYxYjQwYTI0ZmE5MWViNjMxMWMxZmU1YmRiNzVhNDYwOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDdhZTc3NWNlZDc1YTg2ODQwNjYxYzM1MTUyNzI0ZTA2NjIxZjQyNWQ5NTE1ZjEyNGRhZGY4MTdlYTE2MTFhNyJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/Suggestions.swift#L11-L59",
+          "version": "repo-lines-v1:sha256:043e28489f479b1fc6279e7f8cb02a52c2a5403f198d2caf1342423ff455c857:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzODNmMTQ2ZDk2YTU2ZDk4YjE5OWM0ZTE5N2Q1YmQwZGFjYTIxYWExMTQ4NWVjNDVhZTY1NGZhZjBiNDQ4ZWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlYWEyZWM2ZDIyOTM3YjliZmUzYjhjYTYyYWI4N2Y1YmJmZmYwZjFhN2Y2MDI4MDM3NzNiNWE3MmEzODliYmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhMTU5NzgxN2YzMmJjZWE1OTMyMzhkZDExZWZjNTIwNjNhMGExMWUwMjViMDQ2MjA3NjcwNTNlMGUwNTFlZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5YTVjZWRlOGIzMjA3OWY3ODA0OTQwNzYwYjM3YTYwOTEwMzMzNjI2YjJhZmIwMzdlNWE4OTkwZDY4Y2FlNjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_04ec178e9e1140fcba584c9f1477763c",
+      "statement": "PiOnce.answer's result is the text of the last assistant `message_end` event in pi's JSON-lines stdout; a message whose stopReason is `error` is a Failure carrying the model's errorMessage, and no assistant message at all is a Failure (\"pi didn't answer.\"), which is why answers are asked for between markers and parsed leniently.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Suggestions.swift#L44-L59",
+          "version": "repo-lines-v1:sha256:33f684ff3e1e3a572beb302fdafac538a58d326d9297025d6532227d729bfff2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NDk1NWUxN2YyMDMyODg1YzI4ZmRlNTk0MjlkNmI3YWNiY2M4OTRiMGQ3OWUyOTU4MmE0OGVhY2I0ZTc2NzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlYWEyZWM2ZDIyOTM3YjliZmUzYjhjYTYyYWI4N2Y1YmJmZmYwZjFhN2Y2MDI4MDM3NzNiNWE3MmEzODliYmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExODA2MzJhOGIzZDhmODU5Zjc2MTU4ZWNlMDE3MWNhYWEwMjkyNDQ4ZjI3MmY0Y2UwOWFiMGI4YjA4ODExNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5YTVjZWRlOGIzMjA3OWY3ODA0OTQwNzYwYjM3YTYwOTEwMzMzNjI2YjJhZmIwMzdlNWE4OTkwZDY4Y2FlNjgifQ"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/PiTests.swift#L273-L291",
+          "version": "repo-lines-v1:sha256:2a264d8cf6977eb0df339b24e30058944ac39c7ab9c4c9be4bd69b4de730ab9c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiMmE3MWZiYjAwZTdiNjBkYjAxODBjN2RkNjFlMWY1NzZjZjEzOWJjMDU0MjA0MTI5NjMwYTYzNTMzMDc3OGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmMGY1YjQ2NWVjNzMwNWQxYzE0N2JjNjhiNmJlMWIyNjgyY2M2MWVjZDBlNDU3NWM2NTUwMzllMmUxOTQ2MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc0MzRmNTEyMTZmZDVmYmE4YzlhM2UzYzBmZWE5YmU3NGE0NzgzZDJmMGVjNTMzOGVjYmUwNjRmMzk1ZjM1N2EifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cb1fc12ca9b84331ba3ee02fd46b58ed",
+      "statement": "When Settings' side agent (`chat.side.agent`) names an agent other than pi, PiOnce.answer delegates to AgentOnce.answer over ACP instead: the agent is started as a chat's agent would be (its sign-in, adapter and settings) but with no browser tools, asked one prompt, and stopped; one deadline of sixty seconds covers the whole run including the start, and the model is set before the question only when the agent lists it and doesn't keep a model as its own.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/AgentOnce.swift#L42-L76",
+          "version": "repo-lines-v1:sha256:4851de959bb6788e5aa2dff09145fb38d09f5a26a9281e518e7203b95e533736:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2ZTMwY2U5Yjc2MDdiZmEyZmYyOGMzNjI0M2IzZmMwNWZhMzllOTM2ZDY0ODNiZDU1MGY4YTczOWU2ZjJlNzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzMTY2ODBkNzA4YTVkMGNjZDRjNTFmYzFhNGZlMDFiMWM1N2E5ZGM4MmNiN2MyNjA3NzBlNWUwNjUwODcwMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZmNzRhNWFjOWIzZmE2NmY4MmI5MjE1ZWVjNDY3Njk1Yzg4NmYyYmZjMDM3NzVlYzQ4MzFhYWFkYWRkNmUxYTIifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L320-L354",
+          "version": "repo-lines-v1:sha256:3436b3a194e70698bb70b3d5331944fbe839c6fd1e91f39e7f584c1d8f9fe97a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxNTA4MDc5OGRlN2RkZGNmMDAwYmI1ZTdkYWQ3NzkxZjYzNThhNjFjYzE5OTdiNGUwNDlkYjg0NDUwNGFmMWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViOWEwOGJjMjlmNmViZWJlOWE1ZjAxOTAzZDk4NDVkYmNiNTg0MmE0NTVmMDdkNWY0MDAyZGFjMzJhNWM2MDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA1ZGI0ZDliMjQ2NjBiYmYzODRmYmM4YWE2ZTM2NTQyZDE5N2JiYmE5MGI1NWMwYTZhMWY4OGNmY2U4NWQ1ZWMifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Suggestions.swift#L22-L31",
+          "version": "repo-lines-v1:sha256:3347d971e72db9a401748519b2136d12296c7a931328e652eddd9e24b371f49d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwYTI3MDhkYjUxOTY1NTdjMzgwMjQwYjlhOTY1ZDYyOWI0ZGNkYTU3ODkwMjMyY2Y3NDgzMTg1NmJlM2QxY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjNmFhMTk3ZTMzNmVhMTM1YjhiNzU2MmQ5MTdjMDdmNmVmYjM2NzZkNjJlMDc1Y2Y3NWU0NWUyMzE0NDU5M2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJmNDVmMzJjMjY2ZWIzYTQ2YWFmOTBjMGUyNDZiMzkxNGM4YzJlMWE3MDkyZTcyNTZiZTk2ZmEwY2RjNmI2NTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1fed48471bde4863bfd1a60d579e6f81",
+      "statement": "A one-shot ACP run approves nothing: every permission request is answered with the first reject option (or cancelled when none is offered) before any browser-tool identity is considered, and a tool call that shouldn't come is answered with an error (\"No tools here.\"), so the side prompts can never act in the browser.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ACP.swift#L908-L924",
+          "version": "repo-lines-v1:sha256:0d527c9cc1343120270ad9c873b5550d0231ed19522cdcb664021f1046b52d5e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlYzRhMGMyZTg1Mjg1ZGY5ZDIwMjU4YTVkOWFiYTk2MDIwNDJiYzRjNjBmNmE5MDJmYmQwOTdiOTcwNzZjZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2ZDYyNWJmMTEzYjUzZDhmMDUzM2Y5MzI2YjE4OTFiZDliNzg0MTA4ODgxYzA1OTQzZjJjYzBjNjIyODI3NmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwNjEzOGViOTVmYjFlZWVjZGFmZjg4NjNkZDg3ZDFhZmVlMDY5NWQwYTA4YWJjMGM0ZDYzZmNmMWI5MDYyZmYifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/AgentOnce.swift#L152-L172",
+          "version": "repo-lines-v1:sha256:e005087c37fd2ed9de91bc7b196567252aec730af8b8b9a98f9fbff0a7555983:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4MzIyOTU2YmZjNmM4YjIzMGMyMTdkNGYxOGUyYzg3YzQwNGViZTVmYmQ1NTBjNjUxMzdmOWI0YzQ2MWU4OTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5MzZkODgyMDMxYjJhMjljYjhiZmJlMzA4OGU0YWU0NTJlOWU1ZjU2NDgxMDQxYTExOGFkOGE3YjhlOWEwMDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjZTBkY2RmNWQ5MThhOWJhYmVkNDM4NzUwNjgxM2VlNmRjMzA0OTgyN2VkMjFlMzVlYmYwMTFiMTYxYjAwMGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_dfbe2d605ee6436587ccb6d77e6bcbe9",
+      "statement": "Answers are read through PiOnce's helpers: `tagged` takes the last content between a `<tag>`/`</tag>` pair; `lastJSON` takes the last JSON value opening with `{` or `[` anywhere in the text that an accept predicate takes (so thinking or an example before the real answer never wins); `allJSON` reads values one after another; `balanced` finds a bracket's close with brackets inside strings minded; `answerJSON` combines them — markers first, whole answer as fallback.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Suggestions.swift#L62-L132",
+          "version": "repo-lines-v1:sha256:6138da8b52722365905a97e1b41155efe9672a71d2c25f57719d0de69c5e8713:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5OWU4ZGNiMGViYTZhZmFhZDBhYWViYjkyNDVlNTk1YjA3ZWUzZWFlMGU0ZmQ1MGQ0ZTRiYmNmYzkxZDIzMzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzYTZkZDdmNWI0ZWFkYTc4MjY4MTI0MzVjOGE4MGIxMmVkMGIxNDBkMjM5OGNlOTVkYjA1OTU5NDMwM2YxNTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmYzVkOGVjN2Q1M2E5MTkzMzI1NjYzZGMwZTdjYmZiZDgzZTg3ZGY3N2UxYzk2NmI2NjU3ZmU2NTc4NDBlMGQifQ"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/PiAnswerTests.swift#L13-L96",
+          "version": "repo-lines-v1:sha256:ca7b94458be4bdaaa2911012e5e7b62035fa65d6bae8a8b4171a76f358be46fd:eyJzZWxlY3RlZExpbmVDb3VudCI6ODQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiYjk3ZmY2NDVhMzdmOTRmZTRiZmNmYzFhZTYzNWZjNWM2N2IxMDZkZjlkZDUyZWY2MzMwYTBlMTNkMmM0MjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY4Y2NiNjkwYzIzYTczNjZlM2RhMTZlNzNhNmIyMjY2MDQ5NzQ2YzU4NjRhYmNiNWEzMWJkYTY4MDEyOTFmZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4ZjQ4MjA1YjkxODY3MDBmNThmYmI3MDIxOTI4OGFkMjYzMzM2OTA1ZWY1N2I3YWJkOGY5MDE1NTY4NTkwM2EifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c2081ac48ff64be5afa7650b034c5597",
+      "statement": "Chat titles: the system prompt asks for 3 to 5 words between <title> markers in the message's language, no quotes and no full stop, naming the subject using the page's title when the message is about the page; parseTitle accepts the last tagged title, or — when a model dropped the markers — only a last line already 1 to 6 words long, trims quotes, asterisks and a full stop, and cuts at six words.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Suggestions.swift#L138-L180",
+          "version": "repo-lines-v1:sha256:f18dc1996f66fde6410960cc1f41eee33b53fb051e4c9df520383ca0190bcad0:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhMTlkMWRmYTMwODk4ZGMwNDljOTgyMDU1ZjhlMmEwYWZiMTA1NzI5NThjM2E0NGZiOWE1ODc5NzM5YTI4MzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkYjI3NzZmZTUxNThiMDhlMjFjMzg0Mjc5YmE3Yjc2YTExNmYwNzZhNzY1OTliMjczYzE4MjRhY2IzZmRmYmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlZGI4ZTk1Njg5NzZjOWQyZWM1NTRlNWUxZjc2MjUyZDVlZTFmYTQyYjkxMmZmZjY0OTNhNTM5MTc5ZTQwM2IifQ"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/PiAnswerTests.swift#L164-L193",
+          "version": "repo-lines-v1:sha256:662f577be1afc041ac95f5771668e2652e64b59fef52455b3b406a7268cb072e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5MDE4NjY0ODQyNWEyOGE3YWU2MDJiZTA1NGMxMmM3NTk1Y2RjZmZiZjI3ZDAzZGQ1MWQxM2U1Y2U3Mjk2ZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY0YjRlOTlhMTE4YzM2MjI2ODAwMWEwNjNjYmE1NmQ1YzgwNTE2NmNlM2UzYTA4MjMyYjdkNmMzYjBlYmY0NjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2MWQxNGE0YTBhZjY4ZGI0M2EyMjk3ZTk1NDdjNWQ5NzJlYzQ2ZTFhZjVmZjdmMjBkOTQ0OWNmZmFkOGFhNTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3f643194a7e14b4995f920c7c8be3fbf",
+      "statement": "A chat's first send shows the message's start as its title at once and asks the side prompts' one-shot in the background; the answer replaces it, is saved, and is given to the agent's session (link.name); every agent adapter's title closure is PiOnce.title, so a chat's title never comes from the chat's own agent.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Agents.swift#L315-L353",
+          "version": "repo-lines-v1:sha256:0567cddc1c2a6e1617963daf557f4b8156bf52ec6da0f03627a389921d7ba168:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhMzI1MjgwNzJkZTZkNjEwNmYyZTcyODdmMGZiODcxZDNlZmI0NDRiYzQwMjIzZTk5ODUwNzIzZmM1YWU4NWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5YjE5ODJlOGRkNzQ4MTE4MTQ2YjM5YTJkMDA2MmY0MDgxZTM0Nzc5Yjg2NzVjMjM0YzRmYjEyNGRjMzkzOTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjZDU1ZmUyYzNmOTU3NDYyYTljZDM0YmQ2MzNiNmUyZTJlMTFjYmVmODliNjg4OWVkZDY3NjEyNmVlMjc1ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiNWVjMzgwY2U3ZjI5ODA1Nzc2YTQ3Yzg4ODk1MjZmNGU3NTg4MWY4MzMyYjhjNTIzMmZkOGQ1OTdkYmZlN2QifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/ChatPi.swift#L75-L77",
+          "version": "repo-lines-v1:sha256:00813bb773c1486e6f98e7acdd1122eb27aeceba5eda12af128ef7c89660870e:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTMyMzAxNjljNTllYzAzOTAxYzI3ZmFjZGY5MjJmOWUwYTU0ODg1ZGFlMGMwMjk2MzM3NjAxMTk3NjlmZGNkOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTFjZjJmMDkwYjYxODcxMzQ4YmZmOTljNTRhNzliY2VhNzY5N2U2NWM1ZDlhNWQyNmE5ZjRjNGRmZjA1MWY2MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTk2ZjhjYjA4M2ZhODAwYTRkY2QyOTY5NzIyZDdiOTI2ODZhZGQ5ZWJlMzY1NTQ5MmZhNjcyYjFhN2NlZDI0MiJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L157-L166",
+          "version": "repo-lines-v1:sha256:7f6ff2041bf34917259df663e2a20c2f7bcbea5c0151e1b69a4fd78992e061eb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyOGFlNTdiYTMwYzdhOTIwN2I4NzU0OWM3NTk3OGZlNDYwZDJkOTllNTZmOTBhYWQ2MDBiMDVhZWM2ZDI0M2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmMzVjYjdlNDgxN2RmMGQ3MDkwMTRiNzE3MGFjMzczMjQwZGNhMWY1ZWZkY2ZiNDE1OGRjZDEzZWI1YjBmMzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZlZDhkYTU2N2Q2ZTA5Y2RjYmRjN2ZiM2MxOGE5NWEwMzhiYWZiZjM3MzY4MmQ3NzMzNGI3NTk5ZmYwNTc4M2UifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_020cd81d6d514f929cdb7226c9abe435",
+      "statement": "The pills over the chat's box: always \"Summarize this page\" plus up to three page-specific suggestions; they show only to start a conversation (no items, no status, not busy, empty draft) and only for http/https/file pages; PageSuggestions keeps one ask per address for as long as Search runs (at most 200 kept, oldest dropped), waits a 700 ms settle for the page to stop loading, then reads it with AIPage.read and asks with its first 8,000 characters fenced with a fresh AIPage.newFence as the website's words; all of it is off with `chat.suggests`.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/ChatPanel.swift#L384-L406",
+          "version": "repo-lines-v1:sha256:c3b474155e44a438c4313ceda163ec7f6bd0235c5a6247a00772b097cff5aa9a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5ZTc3YTgzOGViZjU5OGMyNjFjMDAzMDUwNWJhMmIzN2ZhYzMzOTA4ZmNkY2RjNWQ3M2VkYzVlM2ZkNWQxNTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjNjQ3OWNjMjMwNDQwZmQ0MWU4MjI0MjE4Njc5Njk4NTU5ZDI4OTNiZDY3YjQzODBhZmFiODExYjM4YTU1YWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhMWI1ODcyMTI5NTA2MzE5MzBlMzkxNDkwMzc0NWVkZjBjMzhmOTdlNWE1ZTM0ODU2ZGRhYzYyNTQ0MzEzN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhOWY4NmQyOGU3ODRmOWZkMzFmYjcyZDE1ZjYwY2JjZWFhZmRkNjY5Y2JkNWI2ZGE3ODg4YTAyMzMyMWViYjkifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Suggestions.swift#L188-L225",
+          "version": "repo-lines-v1:sha256:62bf5c02d6fd1cd9990d59f8d6dc5b2a82f3a0c5d7f65a053e275bf47e5c12fe:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0NzUxNDBlMjZlOWM1YTE3MTFkNjQ0NWExOGI3ZjRhZTIwMjJmOTkzZWY2Mjg0MDc1NTQzMDFiOTZlMGRjMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljOTE5NzMzZmQzNTM0NjQ1ZGY3N2NkZjFjYzE1ZTZlY2MwMjRkNWJjZDJiZTQ4ZjBkMTNhOGEwOTY3YzgzN2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2MmQxMTExZWY3YjMwY2UwNTc5ZjhlMGQ2YWEyNDVmOTZmNmM0OGZiNzkyYjc5NDRjMmMzMGRlYmNkNmY3MDIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_79b8bdeab13a4b71b1f01682ddea1246",
+      "statement": "Suggestions are parsed from a JSON array between <suggestions> markers (or the last array anywhere in the answer), falling back to the lines between the markers with bullets and numbering stripped; items are trimmed of quotes and full stops, and empty ones, ones over 60 characters and the always-offered summary are dropped, leaving at most three pills.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Suggestions.swift#L227-L281",
+          "version": "repo-lines-v1:sha256:16a9074ab855e794af579fde267c975ada973b7747b5424c422abe7ca4fd76c0:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3MzQ4YjRkZjM3ODZkOTU4ZDg4YjFmMjRhNzcxYjIxYjk0MzJhOTJlOWMxNGRmOGYzOWUxY2IxMDVjMTJiY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI5Nzk2ZjFlNjMzYmE0YjZiOGQ5YzcwYTgzNjk3YWU3Y2Y4MmU3NTUxOWEyZDZmMjhhMDk5YTY4ZTFlODNmOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkNWYwZTFiN2UwNmNiOTY2MzhhODE1NTQzZTMwODQwMDQ3ZjdmYzBkMWNkMjhkYzhkOGY5OTZiOTc1OWU2ODEifQ"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/PiAnswerTests.swift#L127-L162",
+          "version": "repo-lines-v1:sha256:e8b3acbb503fce27d8118c7fc64318a7ab76c08d4954b5ae3e2ac58788f71a4a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjMWExZmQ4N2ViYTAxODM3Zjk3OGUzY2YwYzAxZWE5MjUyYTYyYzUxZDI1N2Y0MDljMjZiMDhiYmI1YWVhNTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1Mjc5ZmYyMDdhMjE2NDRkOTQ1ODg2YmU5M2FhNmMyYmMzZDMxY2ZjYWEzY2FmNGY0ZjkwNzY4MjYyZDJjMjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyOGQ4ZGNhNTkwZDY2NGY4NWNkZDJiYTM0M2EwNWNhNDA3MDE1MjViOWZkMzU1MTc2YTdkNDU2MjQ1NGE1MDAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_aec025e1f5684e5fb64025cec159d4f0",
+      "statement": "Sort Tabs sorts only loose tabs — in the row, not pinned, not private, not the bench's, in no group, with a page — giving each the short name t1, t2…; only each tab's title and address (never page text) go to the model, the person's existing groups are offered by name with up to five of their tabs each so tabs may be added to them, and the system prompt asks for as few groups as make sense (usually 2 to 8), each named in 1 to 3 words in the tabs' language, with JSON between <groups> markers.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/TabSort.swift#L116-L131",
+          "version": "repo-lines-v1:sha256:85d8e0aea73890ba2bd9ceb8258c2ee6ad2fcd789ead28c2c60e7f3828e09658:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3MzQ4YjRkZjM3ODZkOTU4ZDg4YjFmMjRhNzcxYjIxYjk0MzJhOTJlOWMxNGRmOGYzOWUxY2IxMDVjMTJiY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI5NmU3YWY2ODE2MTJiODdmYTNmMTc4OWFmMGJhZWI1OTMxZWIxYzA2MWYyYWFjZmQwMDk3ZWM2MjZiM2M1NDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlYWMyYmM2OTJjNzFiNGYyNDUzZWM1MmY0OGM3NzcxMDZiZjI5NTM5YTJmOTBiNDFiNTQyNDA4OWI0NzRjNjgifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/TabSort.swift#L27-L60",
+          "version": "repo-lines-v1:sha256:bb27d0da2eb65663f7a27c331145263d25d32a74b5938c09c2e0e692c268ab34:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiNzZhZDRhNmRhMDU2OGQ0ODRhMjBlOTAzZmI4MGNlYzQxMjlmODRlZDUxZDA3M2ZjOThmZWQ1ZjZjOTc3MTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE0YzhlY2ZhZjM4MTg2NjBmYjM3ZWFiZWM4MGYxZWYwNGU4YzhjZTBkMjEwZDMxMGRlNTMwYmQ3NjM5MWNhNmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzN2NmZTA1Y2Q0YzFiM2ZlNzA2ZjdhZWE5Mjg3NGIxMmVjMWNmYTNjMWYzZTcyOGJhMjVjNzVkNzNlZTMxMTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a54040ee65e647d488da14af88b4a352",
+      "statement": "Sort Tabs applies at once: each tab once (still loose and open), moved into one of the person's existing groups by name — never renamed, never emptied — or into a new group of two or more; the before-row is stored, the announcement line says how many tabs went into how many groups with Undo on it, and Undo restores the row (tabs opened since stay at the end, closed ones stay closed).",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/TabSort.swift#L62-L95",
+          "version": "repo-lines-v1:sha256:9c53412adb83e66dce579cc636f819b419aed756f94501cf585c15eb6e8d4033:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyNTIxYWVhMThmYTAyZmJmZTViMTIxNWM3ZjZjZDI0YzA2NzkwNzkwYjllNDcwYzhmZWM0ZWY1ZDJiZjFlYmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxNWJjMTNhODM2ODE3MTg3YWM2N2MwNjA2OTY2OWMxOWRlMTRhNTE5MWFjZGJiNTIwZWE5M2JhYjU2NjExYTgifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/TabSort.swift#L97-L103",
+          "version": "repo-lines-v1:sha256:3f3786d1a1d441d62adee45c5dccbaf781f1a20c705a1b3057f36cd4adeee858:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTg2NTdhZjA1ZWQ5ZjA5YTc0OTllNzQwNGJhNzRhMTI2NWFkZmE4NDQyNzA3NWFhMjQ2NjkwODc5NGY5NzQ2NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWNiNjRkOTIzNTAyOGZjMjJkYTFkN2I4NzRmMDczMDVlNzQzMzE4ZDdhMjY3NGI1ZGI0ZmZiNmE4ZTlhYzQ2OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTU1MDMxZjY4NzJkOTUwYzg0MWFhNTEyM2I3MGVhNDFiNzlkZWQyYTExNTFkZjc0YzVlMzFlMmQxZmQxNzVlYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2e1ee380104347ef850c1ee2d28fc8fa",
+      "statement": "Sort Tabs' parser takes the asked-for {\"groups\":…} JSON between markers or last in the answer, a bare list of group objects (even under another key), or one group object a line between the markers; `resolved` then maps the model's words back onto tabs (t3, T3, a bare number, or a tab's title whole or cut short) and onto the person's own group name when the model wrote a decorated variant of it (\"Music: Jazz\", \"Music - live\"), and anything that matches nothing is let go.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/TabSort.swift#L135-L188",
+          "version": "repo-lines-v1:sha256:546dbf3d128f8604bad3440f8bc917c1c18b0e28dfa7ef5684f728b810274b87:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmZTM0NDQxNWM5MjhhYmZkYjZiNDRkZGRhYWU5YWM3OWVhNTNjMTc2NmY5YWMxOGRlYTNmMmMzYzY0ZmFmN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlYWMyYmM2OTJjNzFiNGYyNDUzZWM1MmY0OGM3NzcxMDZiZjI5NTM5YTJmOTBiNDFiNTQyNDA4OWI0NzRjNjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk2NjAzYjdiMDNhNTIwZjlmMmJjN2Y1YTRlYjU0MmRiMmM3ZmEyZWNhYzkyMjUwNDIyZDZlZmU5ZDk4YzMyYzUifQ"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/PiAnswerTests.swift#L13-L96",
+          "version": "repo-lines-v1:sha256:ca7b94458be4bdaaa2911012e5e7b62035fa65d6bae8a8b4171a76f358be46fd:eyJzZWxlY3RlZExpbmVDb3VudCI6ODQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiYjk3ZmY2NDVhMzdmOTRmZTRiZmNmYzFhZTYzNWZjNWM2N2IxMDZkZjlkZDUyZWY2MzMwYTBlMTNkMmM0MjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY4Y2NiNjkwYzIzYTczNjZlM2RhMTZlNzNhNmIyMjY2MDQ5NzQ2YzU4NjRhYmNiNWEzMWJkYTY4MDEyOTFmZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4ZjQ4MjA1YjkxODY3MDBmNThmYmI3MDIxOTI4OGFkMjYzMzM2OTA1ZWY1N2I3YWJkOGY5MDE1NTY4NTkwM2EifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c320f693d69d4e409651822e54abd12e",
+      "statement": "Sort Tabs turns tab groups on when they were off, refuses a second sort in the same window while one is working, needs at least two loose tabs (announcing \"No tabs to sort\" or \"One tab is nothing to sort\"), and asks the model `tabs.sort.model` when the side agent is pi, else the side agent's own model.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Chats.swift#L757-L764",
+          "version": "repo-lines-v1:sha256:526add13e23669e2a16f4f7ab387c5fc4d2a7078d5a42347b35e03003ac8f9b5:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGI4NmRkYjQwOTU0NjFjNmEyYzc3MjEyYWE5MDVkZjMxZjA5NmNkY2I1ZDBiZGI0NDM3YmM4ZWQ0ZmNhYWFlMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI2NTEyYmYyYjM2ZDNhOGJkZWM2MTBkOGUwMDNhOTI1ZDU2MTFhNWJkMWU1YWQ5ODkwMDYxYWIwY2ExOTEyZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGIxYjdkNDgwODc3N2I3MmEyM2NkZjJmNjQ4YmI5ZWUxMWZhYjEyM2UwM2ZjNzUyZDdhOTIwZGYyMzdlNjEyNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzBmZjhlZTU4Y2QyYmE2YTgwMTFmOTNmYjBhMjFkYTA3MzM2Nzg4NWEzY2IzN2JkMDEyOTc1M2UxZWI3NmQ2OSJ9"
+        },
+        {
+          "resource": "repo://Sources/Search/TabSort.swift#L190-L204",
+          "version": "repo-lines-v1:sha256:3d746cf3b9707711775cb4c1f94c8d88710d44aab76422c5251d7e84658caad7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyMzc3ZDUwM2VjMTE3OGJiNmY1NDk3MmNjYmE4YmU1NDYzODNkNzY1NmVhNTE5ZjAyZWM2MmRhOWZlMGI0YmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3NmVhOTMwZTAwYTRhYWJkMjgyZTc2NjIzN2IzNTI1YjhlMjkwYzA4NjI1MzQ4ZWY5YWQzMDU4YmE0YTBlZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3YTkyMWQ4ZGZkNzJiZWY2YTFjNzBiMDYyZmIwYzdmMzRiZWMwMDIzZjUzZGEwN2MwNTM5ZWU0MDU3YjY5OWYifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/TabSort.swift#L36-L44",
+          "version": "repo-lines-v1:sha256:41fe4638bacb47416be25c0b952545f503180ee2de46ac6bd8640c6c8f457147:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGVhMjI3NzI4YzQ4YTcwNDUzMjI0OTQyMDE2NmMzMzVjZjc0ZDNmMDUwNzI1ZTg0MGVlZDhjNzk4MzkxYmJlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTk5YmRlZmVlYWNhNjM0MGUwMjkwZGM4NmU4ODljODlkNWUxODlhYTViYTQ0YjU4NWIzYjcwNzM0ZjRhNjJkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTQ0YzlmNWVhYTA5MmRjNWY1YzMxZTM2NzdiODI5NjVmZTc1NjRiMGRhNWRhZjA2ZGI1YjNhNWJhZmUwNDE2NyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f2fbc346f50b449fa484696a847fe43e",
+      "statement": "PiModels reads `pi --list-models` (ten seconds at most, once when Settings › AI shows, off the main thread) into provider/id pairs grouped by provider for Settings' model pickers, so each side prompt can be put on the person's own model.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Pi.swift#L99-L115",
+          "version": "repo-lines-v1:sha256:a82c123f163f31ae439221a79110446ef418d0cf3e305925c8e44969bb77d05f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ZjdhY2I4ZjZjNTljYzI1MWNhZWZhYTA1NjhhNmUxNmM5ZjBlZGU3NTcxNTQyNzJjZmIwY2EyOTNiNmU5M2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5MDM0YTE2NjNmMTM5MDE3NzgyNTdjMWZkNTk2NWUzOTJlMWQ3ODM0ZWQzYmYxZTczM2RiMWE5MDcwOTE3NDAifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Suggestions.swift#L313-L338",
+          "version": "repo-lines-v1:sha256:2897e13b0ae77e3980a2d63b4fb360eee77a6d4c006993f61137341aa84c53a9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxMjMwNzUxODc1YWFhYmE2MmZhMGQzZjg5YTdjYTAzMzYzY2Q2NTM0M2MwZmEzNzJkMzVlYjI5MDM0ZGUxOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIifQ"
+        },
+        {
+          "resource": "repo://Tests/SearchTests/PiTests.swift#L376-L411",
+          "version": "repo-lines-v1:sha256:905ef86d13106d864e8d7bbbe8618fa6125f3f348ade9e0cf1ccaf6056a252b5:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiMmIyODg2YzU4ZDA2YTQ2NTFjOTMwNGJkMzEzMjQ0ZThhNzZhNDU3ODU0ZjNhMmFhNmM3YzNmYWViMGEyZGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlZWZiYjdlZWNiODZjNWZhOTkyYjk1NmFmMWFhZWIxNGEyNTVkODlmMTQ2NzkzNWRlZTBiNWVhNDE0YzNkNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_38b8083d01a34153989eb6278381bee3",
+      "statement": "AgentOnce.models asks the side agent for its models with a prompt-free one-shot (no tokens), shares one start between concurrent asks, keeps only a non-empty list while the agents don't change (cleared by forgetModels when they do), and reports loaded/needsSetUp/needsSignIn/failed for Settings' side-model menu.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/AgentOnce.swift#L21-L116",
+          "version": "repo-lines-v1:sha256:cc040f8cafc440adf257b85b5019ced3099facd2ddac9311597a7b0e3a305028:eyJzZWxlY3RlZExpbmVDb3VudCI6OTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiMjllNTNkMjEyOTczZWMwYjNkNGJiOGU3MzU3YzQ1MzRlYjE5YTk3Y2VlMDYyNGNhZTU0MDBlNDYzOWQwMTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3YjU4YmE4MjM2NDk4OTUzYzFkOWFhYzA0YzBjMTE0YmQ5ODY1NTRmZTg3MmE1ODhiNjIxZTMzZWZmM2I1YzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlZGQ3ZGI3NDhmZGIzZmExMGIwYTA4MDM2NDdhYjM3YWEyZDU2ODUyMGYzZDUxMWFiYWE2NDFmOGYwZGM1ODIifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Settings.swift#L1213-L1222",
+          "version": "repo-lines-v1:sha256:a775c1192b32c40e720e66738066951ca2b50d3ee9763eb2fdd760a108b8ea2e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhN2M3OTUxYjE0NWNjODE3OWMxZjk3YTg0NWEyMTMwY2Q3OTdiNmIxYjA2OGUzMmExMzhjNGU1Y2Y0YjA3OWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRhMDM4MTU4OWFmZTZhZDdjZDRjZjRhYTU0MGI2ZWQ3ZDY0ZTQxZTViNmYxYTM2MDQ1YTNhZjczZTYxZGU5NTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5NGY0OTFkZDk3ZmIxZTU4ZmRjNDM0ODgxYTllNGJjNGJkZTVjZGQ3Y2MyZWRlNTkxY2RiMGI0YmRjMjNhZDQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_272e3ac0e7244fa3abde09884a5d082e",
+      "statement": "Tests/ai_prompts.py checks the prompts against real models: it runs each case through Search's own code via `./bench aieval` in the hidden `aieval` test world, several runs per case per model (sort five, others three), spending the person's tokens, checking every answer against what the prompt asks (marker shapes, word counts, languages, group invariants, coverage, precision/recall, not steered by an injected title or page) and writing a report to build/ai-prompts/.",
+      "evidence": [
+        {
+          "resource": "repo://Tests/ai_prompts.py#L1-L31",
+          "version": "repo-lines-v1:sha256:d478796dde6cbed08f05fb453c326ff76e003feddf80123e1b68cc824bc94680:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2ODJjYmRiNGM4YjA3NTE4YmY0ODZjNTg5OTBmYzM5MTc4M2FhMjBhOTE2YmZiMjdhZDIxMWViMWQ1YzM2NDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiODIxNzRjZmMyY2QzZGRiMDVlNzQ2YWRjOTA2OTBlZmRmYmMzYjAzNTZlN2YwNzRjMTZiNDhiNTQwYzgzYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiZDcwNmM3NGExYThkMTZjZmZkZjM5MTRlMWFhMDg4NDI0ODZjMDI1MjQzMzhmZTEwYjRmNzUyYTk5ODhlNGEifQ"
+        },
+        {
+          "resource": "repo://Tests/ai_prompts.py#L316-L383",
+          "version": "repo-lines-v1:sha256:75186e3df929bffffadb8d64754bb7caec98d96daab2f6b9fefc37fbd2be9994:eyJzZWxlY3RlZExpbmVDb3VudCI6NjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjOTc1ZDA1MzU1OWMxOGEwNDEzNDg0YmIxZTI1NTExMjk5ODM1ODc3NTMzMGJjNWUxOGI1NzZkZmFjOWFjNWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhNWRiMzU2ODI1MTM3ZWNiMGZiMzNiMmU5MDc0NjE3NGQyMDIwMzk2M2E2NTQyNzE1NzM5YWZmZDBiZjRiY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1OTE4ZWQyZWYwMTllMGI3NTE0ZDE1NTQxODZmZjdjY2YzZmQ2YmM5NDc1OGIzODNkYmEyMjU4ZTA4NzNjNWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1c0d12e303254f1784a62a0a0b7d4e92",
+      "statement": "The bench verbs `aieval` (kind sort, title or suggest, with a model and an agent, answering with the whole answer and what Search reads out of it) and `sorttabs` (seed, run, undo, printing groups, loose tabs and row) are test-run only — they use the person's pi and spend their tokens — with `aieval` given a 35-second patience, longer than PiOnce's own thirty.",
+      "evidence": [
+        {
+          "resource": "repo://Sources/Search/Bench.swift#L1530-L1603",
+          "version": "repo-lines-v1:sha256:be9f386eed8a455c06cafa14e48e3531318632a0cc5061f5923c25dfab1d6843:eyJzZWxlY3RlZExpbmVDb3VudCI6NzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmMGE4MTI5M2I1YjI3N2VkYWE4ZWY5OGJlYTI4ZGI5YWQ0MWM4ZDA3NmY2ODMzOGU5MDYyMDFiOGE5OGE0MzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjMjFiNDc1ZDkzZDI3NmU5MmYzMzRmZGMyNjRkNDRhYjQwYWM2MzA2ZDMyNDhjYzI1ZjEwMjcxMGZlYzk4ZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyZWY3ZDhjYWQwMGJmYzIwMTMwMDJhYTlkYWU0ZWZhYTQ1MmYyYjdhYWY2YjYxZDZhOGFhYmUyODZmNmExMTEifQ"
+        },
+        {
+          "resource": "repo://Sources/Search/Bench.swift#L252-L257",
+          "version": "repo-lines-v1:sha256:d4202728940b3fc5997b861bf234d1c16556a69e97bf1136676e6b931daab445:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdhOTFjMGIyMjdkMDNiOGRiZWEyOGFjYjZlNzFiZDQ2MzM3YTgxYjUxMTEwZTg5ZmExMjg0NjJiM2IwM2Q0MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGU2Zjg3NmVjY2I2MWQ2MDk3ZGRkYzU4MmNjYTJkNzQ5NzA0MWRiZGRjNmE4NmNiZDc2MTFmYWM3MjZiNGVlMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTVkNzUxOTk3MDQwNjkyODIyMmYzNThiMzUzMGQ3YWNkMDI5ZjQwOTVlZTk0YzdiZDdhMDY2OTYxNzA4ODlkMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDdiODQxNjVkMGEwOWRmYTExNGVkZmRkZWFkOGNlZDFlOTgyM2E0ZDFhYjQ2MWZhZTYyNDJkZDFlNTZiMmMzZSJ9"
+        },
+        {
+          "resource": "repo://bench#L76-L81",
+          "version": "repo-lines-v1:sha256:255da6b550c4309f7901e6d048067a62afd1589aa4e9bb505cb9028d4a623873:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWIzMjY5MGNjM2MyNTU4MDQxOTQyMTAzZjZjYWNjM2E2OGIwNzRmMDJmZGIyOGJlNWE3ZTZmYjA4ZDBmN2Q1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTBhNmI5YWJlNWViYjRlODkxZjdiMTk5OTA1ZmZiNDYxYmVjYmUzODdhZjk5NmJjNjIxYTdkMjcyYWU2OWFjMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzQ1N2I3MTM3MTA2MDVhZGJjYTY3MjU0MmFmMGVhZDY4MjM5YTRjYzcwZjU3NDg3ZDg2N2FlM2VlNDc4NTkwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDY2M2IwODg4MWU3Nzk3OTUyNTE3ZDM0OWRhYTA2MDUzMTRiNDMyNzc5YWQ5MDZmYTdhMzY0MTljMmEyMGUxZCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-12-02T05:11:14.180Z"
+  }
+}

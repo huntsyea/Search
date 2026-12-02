@@ -3,9 +3,6 @@ type: subsystem
 title: Chrome extensions on WKWebExtension
 description: How Search runs Chrome extensions on Apple's WKWebExtension (macOS 15.4+) — the Extensions controller and installed.json, staggered loading and stale-worker clearing, ExtensionTab/ExtensionWindow adapters, permission policy (granted at install, never extension pages or files), the puzzle-button slot and Search-owned popups, popup windows, and daily store updates.
 tags: [extensions, webkit, wkwebextension, chrome, permissions, popup, security]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-15T01:51:20.926Z
 sources:
   - id: openwiki-source-20366afd416d2f9db3617d79
     resource: repo://Sources/Search/ExtensionPopup.swift

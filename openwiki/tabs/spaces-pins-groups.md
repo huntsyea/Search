@@ -3,9 +3,6 @@ type: feature subsystem
 title: Spaces, pins, tab groups and the tab switcher
 description: How Search organises tabs — Spaces (separate rows and optionally separate WebKit data stores, parked rows, deletion), pins (letters, squares and rows, put down by ⌘W, shared across windows via pins.json), tab groups (Chrome-numbered, collapsible, ordering invariant), dragging tabs between rows, spaces and windows, the ⌃Tab switcher, and space swiping — with persistence and tests.
 tags: [tabs, spaces, pins, tab-groups, switcher, gestures, session]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-15T01:51:20.926Z
 sources:
   - id: openwiki-source-50d9705ad83befb6a5230076
     resource: repo://Sources/Search/Browser.swift

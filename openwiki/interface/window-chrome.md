@@ -3,9 +3,6 @@ type: interface
 title: Window chrome, design system and panels
 description: The visible interface of Search — tab strip vs sidebar, folding them away (⌘S), hand-placed traffic lights with no toolbar, the page as a card, the Palette/Metrics/Motion design tokens, the shared Plate panel pieces, Settings pages, the Welcome and What's New cards, and user-customisable keyboard shortcuts with extension command keys.
 tags: [ui, swiftui, design-system, sidebar, settings, shortcuts, onboarding]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-15T01:51:20.926Z
 sources:
   - id: openwiki-source-f8a0c692de846759bafa2f68
     resource: repo://Sources/Search/Design.swift
