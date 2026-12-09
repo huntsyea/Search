@@ -266,6 +266,9 @@ struct SiteCard: View {
             if let safety {
                 Row(safety.title, submenu: true) { deeper = true }
             }
+            if tab.isWeb, !tab.shy {
+                Row("Capture to Easel", keys: ShortcutStore.shared.key(for: "file.captureEasel")?.display ?? "") { after { EaselCapture.begin(in: browser) } }
+            }
             Row("Copy Address", keys: ShortcutStore.shared.key(for: "tabs.copyAddress")?.display ?? "") { after { browser.copyAddress() } }
             Separator()
             Row("Print…", keys: ShortcutStore.shared.key(for: "file.print")?.display ?? "") { after { browser.printPage() } }

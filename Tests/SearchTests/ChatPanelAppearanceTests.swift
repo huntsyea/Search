@@ -1,0 +1,216 @@
+import AppKit
+import ScreenCaptureKit
+import SwiftUI
+import XCTest
+@testable import Search
+
+@MainActor
+final class ChatPanelAppearanceTests: XCTestCase {
+    override class func setUp() {
+        TestWorld.enter()
+        super.setUp()
+    }
+
+    func testAppearanceChangesPreserveFocusedMultilineDraft() async throws {
+        _ = NSApplication.shared
+        let browser = Browser(record: WindowRecord())
+        let prefs = browser.prefs
+        let original = (prefs.glass, prefs.glassStyle)
+        let script = ScriptedPi()
+        let chat = Chat(title: "Planning the next release of the Search browser", agent: .pi(script.pi))
+        browser.chat = chat
+        browser.sidePanel = .chat
+        browser.sidePanelShown = true
+        let window = NSWindow(contentRect: NSRect(x: -16000, y: -16000, width: 380, height: 560),
+                              styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.title = "Search"
+        let host = NSHostingView(rootView: GeometryReader { geometry in
+            SidePanelBeside(browser: browser, prefs: prefs, onLeft: false, card: true,
+                            width: geometry.size.width - Metrics.cardGap)
+                .background(Color(red: 0, green: 1, blue: 0))
+        })
+        window.contentView = host
+        defer {
+            window.contentView = nil
+            window.close()
+            browser.closeAll()
+            Chats.delete(chat)
+            (prefs.glass, prefs.glassStyle) = original
+        }
+        prefs.glass = true
+        prefs.glassStyle = .liquid
+        let panel = SidePanelBeside(browser: browser, prefs: prefs, onLeft: false, card: true, width: 380)
+        XCTAssertFalse(panel.usesLiquidGlass(reduceTransparency: true))
+        XCTAssertEqual(panel.usesLiquidGlass(reduceTransparency: false), GlassStyle.liquidAvailable)
+        let shots = ProcessInfo.processInfo.environment["CHAT_PANEL_SHOTS"]
+        let previousApp = NSWorkspace.shared.frontmostApplication
+        let policy = NSApp.activationPolicy()
+        if shots != nil {
+            NSApp.setActivationPolicy(.accessory)
+            window.center()
+            NSApp.activate(ignoringOtherApps: true)
+        }
+        defer {
+            if shots != nil {
+                NSApp.setActivationPolicy(policy)
+                previousApp?.activate()
+            }
+        }
+        window.makeKeyAndOrderFront(nil)
+        try await settle()
+        XCTAssertEqual(try showsGreenBackdrop(in: host),
+                       GlassStyle.liquidAvailable && !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency)
+        let editor = try XCTUnwrap(window.firstResponder as? NSTextView)
+        let draft = "Review the release notes.\nKeep the profile changes together."
+        editor.insertText(draft, replacementRange: editor.selectedRange())
+        try await settle()
+        let ask = Task { await chat.permit("open the release notes", on: URL(string: "https://example.test")!) }
+        defer { chat.answer(.deny) }
+        try await settle()
+        XCTAssertEqual(chat.asking.count, 1)
+
+        for look in [NSAppearance.Name.aqua, .darkAqua] {
+            window.appearance = NSAppearance(named: look)
+            for width in [Preferences.sidePanelWidths.lowerBound, 380] {
+                window.setContentSize(NSSize(width: width, height: 560))
+                try await settle()
+                XCTAssertTrue(window.firstResponder === editor)
+                XCTAssertEqual(editor.string, draft)
+                if #available(macOS 14.4, *), let folder = shots {
+                    let file = "\(look == .aqua ? "light" : "dark")-\(Int(width)).png"
+                    try await capture(window, to: URL(fileURLWithPath: folder).appendingPathComponent(file))
+                }
+            }
+        }
+        prefs.glassStyle = .frosted
+        XCTAssertFalse(panel.usesLiquidGlass(reduceTransparency: false))
+        try await settle()
+        XCTAssertTrue(window.firstResponder === editor)
+        XCTAssertFalse(try showsGreenBackdrop(in: host))
+        prefs.glass = false
+        XCTAssertFalse(panel.usesLiquidGlass(reduceTransparency: false))
+        try await settle()
+        XCTAssertTrue(window.firstResponder === editor)
+        prefs.glassStyle = .liquid
+        prefs.glass = true
+        browser.fullScreen = true
+        XCTAssertFalse(panel.usesLiquidGlass(reduceTransparency: false))
+        try await settle()
+        XCTAssertTrue(window.firstResponder === editor)
+        XCTAssertEqual(editor.string, draft)
+        chat.answer(.deny)
+        let denial = await ask.value
+        XCTAssertNotNil(denial)
+        browser.fullScreen = false
+        let enter = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [],
+                                                   timestamp: ProcessInfo.processInfo.systemUptime,
+                                                   windowNumber: window.windowNumber, context: nil,
+                                                   characters: "\r", charactersIgnoringModifiers: "\r",
+                                                   isARepeat: false, keyCode: 36))
+        window.sendEvent(enter)
+        try await settle()
+        XCTAssertTrue(script.sentTypes.contains("prompt"))
+        XCTAssertTrue(chat.busy)
+        try press(in: host, trailing: 33, y: 58)
+        try await settle()
+        XCTAssertTrue(script.sentTypes.contains("abort"))
+        script.replay(PiTranscripts.events(PiTranscripts.abortedTurn))
+        try await settle()
+        XCTAssertFalse(chat.busy)
+        let savedExecutable = Pi.executable
+        Pi.executable = Store.folder.appendingPathComponent("absent-pi")
+        defer { Pi.executable = savedExecutable }
+        try press(in: host, trailing: 48, y: host.bounds.height - 19)
+        try await settle()
+        XCTAssertNotEqual(browser.chat?.id, chat.id)
+        try press(in: host, trailing: 20, y: host.bounds.height - 19)
+        try await settle()
+        XCTAssertFalse(browser.sidePanelShown)
+    }
+
+    func testWideMarkdownScrollsWithinTheSidebar() async throws {
+        _ = NSApplication.shared
+        let source = """
+        ## Model comparison
+        | Provider | Latency | Input per million | Output per million |
+        | :--- | ---: | ---: | ---: |
+        | **North** | 120 ms | $0.40 | $1.60 |
+        | South | 95 ms | $0.65 | $2.10 |
+
+        - **South** has lower latency.
+        - North has a lower price.
+
+        ```swift
+        let fastest = providers.sorted { $0.latency < $1.latency }.first
+        ```
+        """
+        let width: CGFloat = 300
+        let host = NSHostingView(rootView: ChatMarkdown(source: source, liquid: GlassStyle.liquidAvailable)
+            .padding(12).background(Palette.frame))
+        let window = NSWindow(contentRect: NSRect(x: -16000, y: -16000, width: width, height: 320),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        defer { window.close() }
+        let shots = ProcessInfo.processInfo.environment["CHAT_PANEL_SHOTS"]
+        if shots != nil { window.center() }
+        window.orderFront(nil)
+        for look in [NSAppearance.Name.aqua, .darkAqua] {
+            window.appearance = NSAppearance(named: look)
+            try await settle()
+            func scrolling(in view: NSView) -> [NSScrollView] {
+                if let scroll = view as? NSScrollView { return [scroll] }
+                return view.subviews.flatMap { scrolling(in: $0) }
+            }
+            let scrolls = scrolling(in: host)
+            XCTAssertEqual(scrolls.count, 2)
+            for scroll in scrolls {
+                XCTAssertLessThanOrEqual(scroll.bounds.width, width)
+                XCTAssertGreaterThan(scroll.documentView?.bounds.width ?? 0, scroll.contentSize.width)
+                XCTAssertGreaterThan(scroll.contentSize.height, 20)
+            }
+            if #available(macOS 14.4, *), let shots {
+                let name = look == .aqua ? "markdown-light.png" : "markdown-dark.png"
+                try await capture(window, to: URL(fileURLWithPath: shots).appendingPathComponent(name))
+            }
+        }
+    }
+
+    private func showsGreenBackdrop(in host: NSView) throws -> Bool {
+        let bounds = host.bounds
+        let rep = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: bounds))
+        host.cacheDisplay(in: bounds, to: rep)
+        let pixel = try XCTUnwrap(rep.colorAt(x: rep.pixelsWide / 2, y: rep.pixelsHigh / 2)?.usingColorSpace(.sRGB))
+        return pixel.greenComponent > max(pixel.redComponent, pixel.blueComponent) + 0.3
+    }
+
+    private func press(in host: NSView, trailing: CGFloat, y: CGFloat) throws {
+        let point = NSPoint(x: host.bounds.width - trailing, y: y)
+        func button(in view: NSView) -> NSButton? {
+            if let button = view as? NSButton, button.convert(button.bounds, to: nil).contains(point) {
+                return button
+            }
+            return view.subviews.lazy.compactMap { button(in: $0) }.first
+        }
+        try XCTUnwrap(button(in: host), "Expected a button at \(point)").performClick(nil)
+    }
+
+    @available(macOS 14.4, *)
+    private func capture(_ window: NSWindow, to url: URL) async throws {
+        let content = try await SCShareableContent.currentProcess
+        let target = try XCTUnwrap(content.windows.first { $0.windowID == window.windowNumber })
+        let filter = SCContentFilter(desktopIndependentWindow: target)
+        let config = SCStreamConfiguration()
+        config.ignoreShadowsSingleWindow = true
+        config.showsCursor = false
+        config.width = Int(window.frame.width * window.backingScaleFactor)
+        config.height = Int(window.frame.height * window.backingScaleFactor)
+        let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+        try XCTUnwrap(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])).write(to: url)
+    }
+
+    private func settle() async throws {
+        try await Task.sleep(for: .milliseconds(200))
+    }
+}

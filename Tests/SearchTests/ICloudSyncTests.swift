@@ -94,8 +94,8 @@ final class ICloudSyncTests: XCTestCase {
         super.tearDown()
     }
 
-    private func make(_ mac: FakeMac, _ engine: FakeEngine, available: Bool = true) -> ICloudSync {
-        let sync = ICloudSync(local: mac, defaults: defaults, file: nil, available: available) { owner, _ in
+    private func make(_ mac: FakeMac, _ engine: FakeEngine, available: Bool = true, easels: Easels? = nil) -> ICloudSync {
+        let sync = ICloudSync(local: mac, easels: easels, defaults: defaults, file: nil, available: available) { owner, _ in
             engine.sync = owner
             return engine
         }
@@ -118,6 +118,29 @@ final class ICloudSyncTests: XCTestCase {
     private let first = Space.firstID
     private func pin(_ letter: String, _ home: String, id: UUID = UUID()) -> PinDef {
         PinDef(id: id, letter: letter, home: home, title: letter)
+    }
+
+    func testLargeEaselObjectSurvivesOutOfOrderCloudDelivery() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = Easels(root: root.appendingPathComponent("source"))
+        let receiver = Easels(root: root.appendingPathComponent("receiver"))
+        let id = try XCTUnwrap(source.make())
+        var item = EaselObject(kind: .text, frame: CGRect(x: 20, y: 90, width: 300, height: 100))
+        item.text = String(repeating: "long note ", count: 90_000)
+        source.change(id) { $0.objects.append(item) }
+        let engine = FakeEngine()
+        let sender = make(FakeMac(), engine, easels: source)
+        sender.turnOn()
+        await sender.join()
+        sender.publish()
+        let target = make(FakeMac(), FakeEngine(), easels: receiver)
+        for key in Set(engine.saved).filter({ $0.hasPrefix("easel") }).sorted(by: >) {
+            let record = try XCTUnwrap(sender.outgoing(key))
+            XCTAssertLessThanOrEqual(record.data.count, Easels.Chunk.size)
+            target.arrived(key, data: record.data, at: record.at, fields: nil)
+        }
+        XCTAssertEqual(receiver.documents[id]?.visible.first, item)
     }
 
     // MARK: - the shapes, as the iPhone writes and reads them

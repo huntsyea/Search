@@ -16,6 +16,7 @@ import SwiftUI
 struct InternalPage: Equatable {
     enum Kind: String, CaseIterable {
         case settings, history, downloads, bookmarks, passwords, archive
+        case easels
         case importing = "import"
         case notes = "release-notes"
     }
@@ -26,7 +27,8 @@ struct InternalPage: Equatable {
 
     init(_ kind: Kind, _ detail: String? = nil) {
         self.kind = kind
-        self.detail = detail?.isEmpty == true ? nil : detail
+        let part = detail?.isEmpty == true ? nil : detail
+        self.detail = kind == .easels ? (part.flatMap(UUID.init(uuidString:))?.uuidString ?? part) : part
     }
 
     static let scheme = "search"
@@ -50,6 +52,7 @@ struct InternalPage: Equatable {
 
     var title: String {
         switch kind {
+        case .easels: return detail == nil ? "Easels" : "Easel"
         case .settings: return "Settings"
         case .history: return "History"
         case .downloads: return "Downloads"
@@ -63,6 +66,7 @@ struct InternalPage: Equatable {
 
     var symbol: String {
         switch kind {
+        case .easels: return "scribble"
         case .settings: return "gearshape"
         case .history: return "clock"
         case .downloads: return "arrow.down.circle"
@@ -147,6 +151,8 @@ struct InternalPageView: View {
     @ViewBuilder
     private var content: some View {
         switch page.kind {
+        case .easels:
+            EaselPage(browser:browser,store:Easels.store(browser.profileID),detail:page.detail)
         case .settings:
             SettingsPanel(browser: browser, prefs: browser.prefs, asked: page.detail)
         case .history:

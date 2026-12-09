@@ -11,6 +11,32 @@ final class MarkdownTests: XCTestCase {
 
     // MARK: - the title
 
+    func testChatKeepsTheTableInsideTheReply() {
+        let source = """
+        ## Comparison
+        | Model | Price |
+        | :--- | ---: |
+        | **Pro** | $4 |
+        | Lite |
+        Prices vary.
+        """
+        XCTAssertEqual(Markdown.chatBlocks(source), [
+            .heading(2, "Comparison"),
+            .table(head: ["Model", "Price"], aligns: ["left", "right"], rows: [["**Pro**", "$4"], ["Lite"]]),
+            .paragraph("Prices vary.")
+        ])
+    }
+
+    func testChatHandlesStreamingAndLiteralBlocks() {
+        let header = "Name | Detail\n--- | ---"
+        XCTAssertEqual(Markdown.chatBlocks(header), [.table(head: ["Name", "Detail"], aligns: [nil, nil], rows: [])])
+        XCTAssertEqual(Markdown.chatBlocks(header + "\nA | `x|y`"), [
+            .table(head: ["Name", "Detail"], aligns: [nil, nil], rows: [["A", "`x|y`"]])
+        ])
+        XCTAssertEqual(Markdown.chatBlocks("```md\n" + header), [.code("md", header)])
+        XCTAssertEqual(Markdown.chatBlocks("> See llms.txt"), [.quote([.paragraph("See llms.txt")])])
+    }
+
     func testFirstHeadingBecomesTheTitleAndLeavesTheBody() {
         let page = Markdown.page("# Getting *started*\n\nHello.", base: base)
         XCTAssertEqual(page.title, "Getting started")

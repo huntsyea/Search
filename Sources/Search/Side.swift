@@ -1559,9 +1559,16 @@ struct SideBar: View {
                 .overlay { RightClick(menu: columnMenu) }
                 .padding(.top, SideBar.gap)
         } else {
-            Quiet(icon: "plus", title: "New tab", height: rowHeight, size: prefs.sideTitle) { browser.launch() }
-                .overlay { RightClick(menu: columnMenu) }
-                .padding(.top, SideBar.gap)
+            HStack(spacing: 2) {
+                Quiet(icon: "plus", title: "New tab", height: rowHeight, size: prefs.sideTitle) { browser.launch() }
+                    .overlay { RightClick(menu: columnMenu) }
+                Menu {
+                    Button("New Easel") { browser.newEasel() }
+                    Button("Easels") { browser.show(InternalPage(.easels)) }
+                } label: { Image(systemName: "chevron.down") }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .accessibilityLabel("New tab options")
+            }.padding(.top, SideBar.gap)
         }
     }
 

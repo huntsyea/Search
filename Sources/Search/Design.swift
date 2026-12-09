@@ -523,6 +523,7 @@ private struct PopoverGround: ViewModifier {
 /// card each, drawn by the stage that holds them (see PaneStage).
 struct CardEdge: ViewModifier {
     let on: Bool
+    var ground = Palette.ground
 
     // One shape of view, on or off: a page whose view were rebuilt as the
     // card comes and goes (the tabs across the top, a video taking the
@@ -534,7 +535,7 @@ struct CardEdge: ViewModifier {
             .clipShape(CardShape(on: on))
             .background {
                 CardShape(on: on)
-                    .fill(on ? Palette.ground : .clear)
+                    .fill(on ? ground : .clear)
                     .shadow(color: .black.opacity(on ? CardEdge.shadow : 0), radius: 6, y: 1)
             }
             .overlay {
@@ -565,5 +566,19 @@ private struct CardShape: InsettableShape {
         var shape = self
         shape.inset += amount
         return shape
+    }
+}
+
+struct GlassControlSurface<S: InsettableShape>: View {
+    let shape: S
+    let liquid: Bool
+
+    var body: some View {
+        if #available(macOS 26, *), liquid {
+            shape.fill(.clear).glassEffect(.regular, in: shape)
+        } else {
+            shape.fill(Palette.wash)
+                .overlay { shape.strokeBorder(Palette.hairline, lineWidth: 1) }
+        }
     }
 }

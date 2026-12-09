@@ -23,6 +23,8 @@ enum ColumnMenu {
             item.representedObject = does
             menu.addItem(item)
         }
+        add("New Easel") { [weak browser] in browser?.newEasel() }
+        add("Easels") { [weak browser] in browser?.show(InternalPage(.easels)) }
         add("New Tab") { [weak browser] in browser?.launch() }
         if browser.prefs.showsPinFolders, !browser.websitePopup {
             add("New Folder") { [weak browser] in _ = browser?.newPinFolder() }

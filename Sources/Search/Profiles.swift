@@ -175,6 +175,7 @@ final class Profiles: ObservableObject {
         Profiles.bookmarkLists.removeValue(forKey: id)?.retire()
         Archive.forget(profile: id)
         Chats.forget(profile: id)
+        Easels.forget(profile: id)
         Store.settings.removeObject(forKey: "panel.site.\(id)")
         // Never opened this run: their files go all the same.
         for name in ["history-\(id.uuidString).json", "bookmarks-\(id.uuidString).json"] {

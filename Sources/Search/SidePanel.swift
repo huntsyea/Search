@@ -149,7 +149,8 @@ extension Browser {
     func showChatPanel() {
         guard !isPopup, prefs.utilitySidebar else { return }
         closeSidePanel()
-        if chat == nil { chat = Chats.available(in: self).first ?? Chats.make(in: profileID) }
+        if chat == nil { chat = Chats.make(in: profileID) }
+        focusChatOnOpen = true
         sidePanel = .chat
         sidePanelShown = true
     }
@@ -658,6 +659,7 @@ enum PanelFrameFallback {
 /// What is in the side panel, filling the card the window gives it.
 struct SidePanelView: View {
     @ObservedObject var browser: Browser
+    let liquidChat: Bool
 
     var body: some View {
         switch browser.sidePanel {
@@ -690,7 +692,7 @@ struct SidePanelView: View {
                 PanelPage(web: SidePanelPages.shared.web(in: browser))
             }
         case .chat:
-            ChatPanel(browser: browser)
+            ChatPanel(browser: browser, liquid: liquidChat)
         case .empty:
             VStack {
                 Text("Side Panel")
@@ -802,6 +804,13 @@ struct SidePanelBeside: View {
     /// window to draw the panel and the page at (see HeldEdges).
     var onDrag: (CGFloat?) -> Void = { _ in }
 
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func usesLiquidGlass(reduceTransparency: Bool) -> Bool {
+        browser.sidePanel == .chat && GlassStyle.liquidAvailable && browser.glassy
+            && prefs.glassStyle == .liquid && !reduceTransparency
+    }
+
     @State private var start: CGFloat?
     /// The width while the handle is held. The setting is written once, when
     /// it is let go, as the column's is (see SideBar.edge).
@@ -809,11 +818,13 @@ struct SidePanelBeside: View {
     @State private var over = false
 
     var body: some View {
+        let liquidChat = usesLiquidGlass(reduceTransparency: reduceTransparency)
+        let ground = liquidChat ? Color.clear : Palette.ground
         HStack(spacing: 0) {
             if !onLeft { edge }
-            SidePanelView(browser: browser)
-                .background(Palette.ground)
-                .modifier(CardEdge(on: card))
+            SidePanelView(browser: browser, liquidChat: liquidChat)
+                .background(ground)
+                .modifier(CardEdge(on: card, ground: ground))
                 .frame(width: width)
             if onLeft { edge }
         }

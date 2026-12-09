@@ -64,6 +64,10 @@ struct SearchApp: App {
                         Button("New Profile…") { ProfileMenu.askNew() }
                     }
                 }
+                Button("New Easel") { browser.newEasel() }.shortcut("file.newEasel")
+                Button("Easels") { browser.show(InternalPage(.easels)) }
+                Button("Capture to Easel") { EaselCapture.begin(in:browser) }.shortcut("file.captureEasel")
+                    .disabled(browser.active?.isWeb != true || browser.active?.shy == true)
                 Button("New Tab") { browser.launch() }
                     .shortcut("file.newTab")
                 Button("New Private Tab") { browser.newShyTab() }

@@ -922,7 +922,11 @@ final class Tab: ObservableObject, Identifiable {
     /// can't find your way back to.
     var label: String {
         if let name, !name.isEmpty { return name }
-        if let page { return page.title }
+        if let page {
+            if page.kind == .easels, let id = page.detail.flatMap(UUID.init(uuidString:)), let profile = (delegate as? Browser)?.profileID,
+               let doc = Easels.store(profile).documents[id], !doc.removed { return doc.title }
+            return page.title
+        }
         if popup, let host = address?.host(), !host.isEmpty {
             return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
         }

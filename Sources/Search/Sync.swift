@@ -202,7 +202,7 @@ final class Sync: ObservableObject {
 
     private func begin() {
         let poke: (Notification) -> Void = { [weak self] _ in self?.schedule() }
-        for name in [Spaces.changed, Pins.changed, Bookmarks.saved, NSApplication.didBecomeActiveNotification] {
+        for name in [Easels.changed, Spaces.changed, Pins.changed, Bookmarks.saved, NSApplication.didBecomeActiveNotification] {
             NotificationCenter.default.publisher(for: name).sink(receiveValue: poke).store(in: &bag)
         }
         Shared.prefs.objectWillChange.sink { [weak self] in self?.schedule() }.store(in: &bag)
@@ -267,6 +267,9 @@ final class Sync: ObservableObject {
             seen.formUnion(run(scope: Sync.scope(profile.id), in: root,
                                current: { Sync.items(of: profile.id, base: $0) },
                                apply: { Sync.apply($0, to: profile) }))
+            do {
+                try Easels.store(profile.id).syncFolder(root.appendingPathComponent(Sync.scope(profile.id)), device:device)
+            } catch { problem = error.localizedDescription }
         }
         others = seen.sorted()
         if problem == nil { lastSynced = Date() }

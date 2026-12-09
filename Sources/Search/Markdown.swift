@@ -19,6 +19,23 @@ import Foundation
 // web or mail one.
 
 enum Markdown {
+    indirect enum Block: Equatable {
+        case heading(Int, String)
+        case paragraph(String)
+        case code(String?, String)
+        case quote([Block])
+        case list(ordered: Bool, start: Int, items: [[Block]], checks: [Bool?], tight: Bool)
+        case rule
+        case table(head: [String], aligns: [String?], rows: [[String]])
+        /// A line of tags written in the source, rebuilt through Inline.tag.
+        case html(String)
+    }
+
+    static func chatBlocks(_ text: String) -> [Block] {
+        let lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        return Parser(base: nil, references: [:], chat: true).blocks(lines[...])
+    }
+
     struct Page: Equatable {
         /// The page's heading, lifted out of the body so reading mode can
         /// set it the way it sets every title.
@@ -165,32 +182,24 @@ enum Markdown {
 
 // MARK: - blocks
 
-private indirect enum Block {
-    case heading(Int, String)
-    case paragraph(String)
-    case code(String?, String)
-    case quote([Block])
-    case list(ordered: Bool, start: Int, items: [[Block]], checks: [Bool?], tight: Bool)
-    case rule
-    case table(head: [String], aligns: [String?], rows: [[String]])
-    /// A line of tags written in the source, rebuilt through Inline.tag.
-    case html(String)
-}
-
 private struct Parser {
+    typealias Block = Markdown.Block
+    let chat: Bool
     let base: URL?
     var references: [String: (String, String?)]
     /// Ids already given, so two headings of the same name don't share one.
     var ids: [String: Int] = [:]
 
-    init(base: URL?, references: [String: (String, String?)]) {
+    init(base: URL?, references: [String: (String, String?)], chat: Bool = false) {
+        self.chat = chat
         self.base = base
         self.references = references
     }
 
     // MARK: reading lines into blocks
 
-    func blocks(_ lines: ArraySlice<Substring>) -> [Block] {
+    func blocks(_ lines: ArraySlice<Substring>, depth: Int = 0) -> [Block] {
+        guard depth < 32 else { return [.paragraph(lines.joined(separator: "\n"))] }
         var out: [Block] = []
         var i = lines.startIndex
         while i < lines.endIndex {
@@ -225,7 +234,7 @@ private struct Parser {
                 out.append(.code(language, body.joined(separator: "\n")))
                 continue
             }
-            if trimmed.hasPrefix("<!--") {
+            if !chat, trimmed.hasPrefix("<!--") {
                 while i < lines.endIndex, !lines[i].contains("-->") { i += 1 }
                 i += 1
                 continue
@@ -260,17 +269,18 @@ private struct Parser {
                 // A note left at the top for agents — where to find the
                 // site's index for language models — says nothing to a
                 // person reading.
-                if inner.contains(where: { $0.contains("llms.txt") }) { continue }
-                out.append(.quote(blocks(inner[...])))
+                if !chat, inner.contains(where: { $0.contains("llms.txt") }) { continue }
+                out.append(.quote(blocks(inner[...], depth: depth + 1)))
                 continue
             }
             if Self.marker(line) != nil {
-                let (list, next) = self.list(lines, from: i)
+                let (list, next) = self.list(lines, from: i, depth: depth)
                 out.append(list)
                 i = next
                 continue
             }
-            if i + 1 < lines.endIndex, trimmed.contains("|"), Self.delimiters(lines[i + 1]) != nil {
+            if i + 1 < lines.endIndex, trimmed.contains("|"), let aligns = Self.delimiters(lines[i + 1]),
+               !chat || Self.row(trimmed).count == aligns.count {
                 let (table, next) = self.table(lines, from: i)
                 out.append(table)
                 i = next
@@ -410,7 +420,7 @@ private struct Parser {
         return Marker(indent: indent, ordered: ordered, start: start, sign: sign, content: indent + width)
     }
 
-    func list(_ lines: ArraySlice<Substring>, from begin: Int) -> (Block, Int) {
+    func list(_ lines: ArraySlice<Substring>, from begin: Int, depth: Int) -> (Block, Int) {
         guard let first = Self.marker(lines[begin]) else { return (.paragraph(String(lines[begin])), begin + 1) }
         var items: [[Substring]] = []
         var current: [Substring] = []
@@ -472,7 +482,7 @@ private struct Parser {
                 }
             }
             checks.append(check)
-            parsed.append(blocks(item[...]))
+            parsed.append(blocks(item[...], depth: depth + 1))
         }
         return (.list(ordered: first.ordered, start: first.start, items: parsed, checks: checks, tight: !loose), i)
     }
@@ -534,6 +544,7 @@ private struct Parser {
         while i < lines.endIndex {
             let bare = lines[i].trimmingCharacters(in: .whitespaces)
             if bare.isEmpty || Self.starts(bare) { break }
+            if chat, !bare.contains("|") { break }
             rows.append(Self.row(bare))
             i += 1
         }

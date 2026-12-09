@@ -211,6 +211,9 @@ struct Command: Identifiable {
         Command("app.passwords", "Passwords…", .app, KeyCombo("l", option: true)) { $0.managing = true },
 
         Command("file.newWindow", "New Window", .file, KeyCombo("n")) { _ in Browsers.newWindow() },
+        Command("file.newEasel", "New Easel", .file, KeyCombo("e", command:false, shift:true, control:true)) { $0.newEasel() },
+        Command("file.easels", "Easels", .file, nil) { $0.show(InternalPage(.easels)) },
+        Command("file.captureEasel", "Capture to Easel", .file, KeyCombo("2", shift:true)) { EaselCapture.begin(in:$0) },
         Command("file.newTab", "New Tab", .file, KeyCombo("t")) { $0.launch() },
         Command("file.newPrivateTab", "New Private Tab", .file, KeyCombo("n", shift: true)) { $0.newShyTab() },
         Command("file.reopen", "Reopen Closed Tab", .file, KeyCombo("t", shift: true)) { $0.reopen() },

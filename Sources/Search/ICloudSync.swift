@@ -353,6 +353,7 @@ protocol ICloudLocal: AnyObject {
 final class ICloudSync: ObservableObject {
     static let shared = ICloudSync(
         local: MacSide(),
+        easels: Easels.store(Profile.personalID),
         defaults: Store.settings,
         file: Store.file("icloud.json"),
         // Never in a test run, and only in a build signed for it.
@@ -385,6 +386,7 @@ final class ICloudSync: ObservableObject {
 
     private(set) var ledger = ICloudLedger()
     private(set) var engine: ICloudEngine?
+    private let easels: Easels?
     private let local: ICloudLocal
     private let defaults: UserDefaults
     private let file: URL?
@@ -395,8 +397,9 @@ final class ICloudSync: ObservableObject {
     private var joining = false
     private var ticks = 0
 
-    init(local: ICloudLocal, defaults: UserDefaults, file: URL?, available: Bool,
+    init(local: ICloudLocal, easels: Easels? = nil, defaults: UserDefaults, file: URL?, available: Bool,
          makeEngine: @escaping (ICloudSync, Data?) -> ICloudEngine) {
+        self.easels = easels
         self.local = local
         self.defaults = defaults
         self.file = file
@@ -506,7 +509,7 @@ final class ICloudSync: ObservableObject {
     private func begin() {
         engine = makeEngine(self, ledger.state)
         let poke: (Notification) -> Void = { [weak self] _ in self?.schedule() }
-        for name in [Spaces.changed, Pins.changed, Bookmarks.saved] {
+        for name in [Easels.changed, Spaces.changed, Pins.changed, Bookmarks.saved] {
             NotificationCenter.default.publisher(for: name).sink(receiveValue: poke).store(in: &bag)
         }
         NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
@@ -632,6 +635,12 @@ final class ICloudSync: ObservableObject {
         for space in spaces { put("pins." + space.id.uuidString, local.pins(space.id), .pins) }
         put("bookmarks", local.bookmarks(), .bookmarks)
         put("settings", local.settings(), .settings)
+        easels?.cloudRecords { key, data, stamp in
+            if let previous = ledger.values[key], let hash = Easels.payloadHash(previous),
+               let stampOnServer = ledger.at[key], stampOnServer >= stamp, let easels,
+               !FileManager.default.fileExists(atPath: easels.assets.appendingPathComponent(hash).path) { return }
+            if ledger.offer(key, data, now: stamp) { due.append(key) }
+        }
         guard !due.isEmpty else { return }
         save()
         engine?.save(due)
@@ -642,6 +651,26 @@ final class ICloudSync: ObservableObject {
     /// A record fetched from iCloud, by the engine.
     func arrived(_ key: String, data: Data, at stamp: Date, fields: Data?) {
         if let fields { ledger.fields[key] = fields }
+        if let chunk = Easels.Chunk(key), let easels {
+            do {
+                if try easels.receive(chunk, data: data) {
+                    for (record, value) in ledger.values where record.hasPrefix("easel.") && Easels.payloadHash(value) == chunk.hash {
+                        easels.applyRecord(record, data: value)
+                    }
+                }
+                ledger.values[key] = Data()
+                ledger.at[key] = stamp
+            } catch { problem = error.localizedDescription }
+            save(); return
+        }
+        if key.hasPrefix("easel."), let easels {
+            easels.applyRecord(key, data: data)
+            ledger.values[key] = data
+            ledger.at[key] = stamp
+            save()
+            schedule()
+            return
+        }
         guard let canonical = canonical(key, data) else { save(); return }
         guard ledger.joined else {
             // Before the first fetch is over: kept, merged when it is.
@@ -734,6 +763,10 @@ final class ICloudSync: ObservableObject {
     /// The engine's record for a key, to send: its JSON and its stamp.
     func outgoing(_ key: String) -> (data: Data, at: Date, fields: Data?)? {
         guard let data = ledger.values[key] else { return nil }
+        if let chunk = Easels.Chunk(key) {
+            guard let bytes = easels?.bytes(for: chunk) else { return nil }
+            return (bytes, ledger.at[key] ?? Date(), ledger.fields[key])
+        }
         return (data, ledger.at[key] ?? Date(), ledger.fields[key])
     }
 
@@ -746,6 +779,11 @@ final class ICloudSync: ObservableObject {
     /// A save refused for another version on the server: the newer stays.
     func conflict(_ key: String, serverData: Data?, serverAt: Date, fields: Data?) {
         ledger.fields[key] = fields
+        if key.hasPrefix("easel."), let serverData, easels != nil {
+            arrived(key, data: serverData, at: serverAt, fields: fields)
+            publish()
+            return
+        }
         if ledger.oursWins(key, serverAt: serverAt) {
             engine?.save([key])
             save()

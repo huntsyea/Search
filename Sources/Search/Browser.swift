@@ -76,6 +76,8 @@ final class Browser: NSObject, ObservableObject {
                 DispatchQueue.main.async { held.forEach { $0.present() } }
             }
             guard oldValue != activeID else { return }
+            resetChatForPageChange()
+            observeChatPage()
             cameFrom = (oldValue, ProcessInfo.processInfo.systemUptime)
             followPeek()
             // Going to another tab ends a page's run of links (see
@@ -520,12 +522,40 @@ final class Browser: NSObject, ObservableObject {
     /// not, and what is in it.
     var lastSort: TabSorter.Snapshot?
 
+    private var chatPageObservation: AnyCancellable?
+    var focusChatOnOpen = true
+
+    private func observeChatPage() {
+        chatPageObservation = nil
+        guard chat != nil, let tab = active else { return }
+        let initial = (tab.page?.url ?? tab.pageAddress).map(History.identity(for:)) ?? ""
+        chatPageObservation = tab.$committed.dropFirst()
+            .merge(with: tab.$page.dropFirst().map { $0?.url })
+            .compactMap { $0 }
+            .map(History.identity(for:))
+            .prepend(initial)
+            .removeDuplicates()
+            .dropFirst()
+            .sink { [weak self] _ in self?.resetChatForPageChange() }
+    }
+
+    private func resetChatForPageChange() {
+        guard let chat, !chat.busy, chat.asking.isEmpty else { return }
+        if sidePanelShown && sidePanel == .chat {
+            focusChatOnOpen = false
+            self.chat = Chats.make(in: profileID)
+        } else {
+            self.chat = nil
+        }
+    }
+
     @Published var chat: Chat? {
         didSet {
             guard oldValue !== chat else { return }
             oldValue?.close()
             oldValue?.browser = nil
             chat?.open(in: self)
+            if oldValue == nil || chat == nil { observeChatPage() }
         }
     }
     @Published var sidePanelShown = false
@@ -2791,6 +2821,7 @@ final class Browser: NSObject, ObservableObject {
     /// In SwiftUI's own window rather than one made for it (see Windows.swift).
     var inScene = false
     /// Its window, once it has one.
+    var easelTitleFocus: UUID?
     weak var window: NSWindow? {
         didSet { if window != nil { shut = false } }
     }
@@ -3350,6 +3381,12 @@ final class Browser: NSObject, ObservableObject {
 
         // The window and the menus are drawn from this object; a setting that
         // changes what they show has to be heard here.
+        NotificationCenter.default.publisher(for: Easels.changed).sink { [weak self] note in
+            guard let self, self.tabs.contains(where: { $0.page?.kind == .easels }),
+                  note.object as? Easels === Easels.store(self.profileID) else { return }
+            for tab in self.tabs where tab.page?.kind == .easels { tab.objectWillChange.send() }
+            self.objectWillChange.send()
+        }.store(in: &bag)
         prefs.objectWillChange
             .sink { [weak self] in self?.objectWillChange.send() }
             .store(in: &bag)
@@ -4634,7 +4671,7 @@ final class Browser: NSObject, ObservableObject {
         if let blank = tabs.last(where: { $0.isBlank && !$0.bench && !$0.shy && split(for: $0) == nil
                                           && !(prefs.usesTabGroups && group(of: $0) != nil) }) {
             placeBlank(blank)
-            if activeID != blank.id { leaving() }
+            if activeID != blank.id { leaving() } else { resetChatForPageChange() }
             activeID = blank.id
             summoning = false
             typed = ""
@@ -5114,7 +5151,7 @@ final class Browser: NSObject, ObservableObject {
         var regrouped = false
         for ghost in members.reversed() {
             // One of Search's own pages opened again since: it stays the one.
-            if let own = InternalPage(url: ghost.url), pageTab(own.kind) != nil { continue }
+            if let own = InternalPage(url: ghost.url), existingPage(own) != nil { continue }
             let tab = Tab(configuration: Web.configuration(space: spaceID))
             prepare(tab)
             let group = regroup(ghost)
@@ -7858,7 +7895,11 @@ final class Browser: NSObject, ObservableObject {
     }
 
     // A peek has the page in front; the tab underneath stays where it was.
-    func reload(fromOrigin: Bool = false) { ((peekInFront ? peekTab : nil) ?? active)?.reload(fromOrigin: fromOrigin) }
+    func reload(fromOrigin: Bool = false) {
+        let tab = (peekInFront ? peekTab : nil) ?? active
+        if tab?.page?.kind == .easels { NotificationCenter.default.post(name:.easelReload,object:self) }
+        else { tab?.reload(fromOrigin:fromOrigin) }
+    }
     func back() { active?.back() }
     func forward() { active?.forward() }
 }
@@ -9396,6 +9437,10 @@ extension Browser {
         tabs.first { $0.page?.kind == kind }
     }
 
+    private func existingPage(_ page: InternalPage) -> Tab? {
+        page.kind == .easels ? tabs.first { $0.page == page } : pageTab(page.kind)
+    }
+
     /// ⌘, ⌘Y ⇧⌘J and the menus: the page's tab, brought forward if it is
     /// open, made otherwise. An empty tab in front becomes the page rather
     /// than being left behind it; a private one doesn't — these pages are
@@ -9411,7 +9456,7 @@ extension Browser {
         if page.kind == .passwords { relist() }
         if page.kind == .history, pageTab(.history) == nil { recallMode = .history }
         let tab: Tab
-        if let open = pageTab(page.kind) {
+        if let open = existingPage(page) {
             tab = open
             // Asked for another section, or another browser to bring
             // things from: the open tab moves there, without a step back.
@@ -9444,7 +9489,7 @@ extension Browser {
     /// comes back, as a link would. Unless that page is already open in a
     /// tab of its own, which is then the one shown.
     func lead(to page: InternalPage) {
-        guard let here = active, here.page != nil, pageTab(page.kind) == nil else {
+        guard let here = active, here.page != nil, here.page?.kind != .easels, page.kind != .easels, existingPage(page) == nil else {
             show(page)
             return
         }

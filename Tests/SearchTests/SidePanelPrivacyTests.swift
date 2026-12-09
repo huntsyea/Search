@@ -71,6 +71,124 @@ final class SidePanelPrivacyTests: XCTestCase {
         XCTAssertTrue(chat.available(in: second))
     }
 
+    func testChatStartsFreshAndFollowsOnlyThePageInFront() throws {
+        let browser = Browser(record: WindowRecord())
+        let previous = browser.prefs.utilitySidebar
+        browser.prefs.utilitySidebar = true
+        let saved = Chats.make(in: browser.profileID)
+        Chats.remember(saved)
+        defer {
+            browser.closeAll()
+            Chats.delete(saved)
+            browser.prefs.utilitySidebar = previous
+        }
+
+        let front = try XCTUnwrap(browser.active)
+        front.show(InternalPage(.history))
+        browser.showChatPanel()
+        let first = try XCTUnwrap(browser.chat)
+        XCTAssertFalse(first === saved)
+        XCTAssertFalse(Chats.all.contains { $0 === first })
+
+        browser.chat = saved
+        browser.closeSidePanel()
+        browser.showChatPanel()
+        XCTAssertTrue(browser.chat === saved)
+        front.show(InternalPage(.history))
+        XCTAssertTrue(browser.chat === saved)
+        front.show(InternalPage(.bookmarks))
+        let second = try XCTUnwrap(browser.chat)
+        XCTAssertFalse(second === saved)
+        XCTAssertTrue(Chats.available(in: browser).contains { $0 === saved })
+        browser.newTab()
+        let blank = try XCTUnwrap(browser.chat)
+        XCTAssertFalse(blank === second)
+        front.show(InternalPage(.settings))
+        XCTAssertTrue(browser.chat === blank)
+        browser.newTab()
+        XCTAssertFalse(browser.chat === blank)
+
+        browser.closeSidePanel()
+        browser.select(front)
+        XCTAssertNil(browser.chat)
+        browser.showChatPanel()
+        XCTAssertFalse(browser.chat === saved)
+    }
+
+    func testChatFollowsWebNavigationButKeepsReloadsAndAnchors() async throws {
+        let page = LocalPageServer.Page(type: "text/html", body: "<title>Chat fixture</title>")
+        let server = try LocalPageServer(["/one": page, "/two": page])
+        let browser = Browser(record: WindowRecord())
+        let previous = browser.prefs.utilitySidebar
+        browser.prefs.utilitySidebar = true
+        defer {
+            browser.closeAll()
+            browser.prefs.utilitySidebar = previous
+            server.stop()
+        }
+        let tab = try XCTUnwrap(browser.active)
+        let web = tab.web
+        func arrived(_ path: String) async throws {
+            let deadline = ContinuousClock.now + .seconds(10)
+            while tab.committed != server.url(path) || web.isLoading {
+                guard ContinuousClock.now < deadline else { throw URLError(.timedOut) }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+        }
+        tab.go(to: server.url("/one"))
+        try await arrived("/one")
+        browser.showChatPanel()
+        let first = try XCTUnwrap(browser.chat)
+        _ = try await web.evaluateJavaScript("history.pushState(null, '', '#section')")
+        try await arrived("/one#section")
+        XCTAssertTrue(browser.chat === first)
+        _ = try await web.evaluateJavaScript("history.pushState(null, '', '/two')")
+        try await arrived("/two")
+        let second = try XCTUnwrap(browser.chat)
+        XCTAssertFalse(second === first)
+        tab.reload()
+        try await arrived("/two")
+        XCTAssertTrue(browser.chat === second)
+        tab.go(to: server.url("/one"))
+        try await arrived("/one")
+        XCTAssertFalse(browser.chat === second)
+    }
+
+    func testPageChangeKeepsAnActiveTurnAndItsApproval() async throws {
+        let browser = Browser(record: WindowRecord())
+        let previous = browser.prefs.utilitySidebar
+        browser.prefs.utilitySidebar = true
+        let script = ScriptedPi()
+        let chat = Chat(title: "Working", agent: .pi(script.pi))
+        defer {
+            browser.closeAll()
+            Chats.delete(chat)
+            browser.prefs.utilitySidebar = previous
+        }
+        browser.chat = chat
+        browser.showChatPanel()
+        XCTAssertTrue(chat.send("Review this page"))
+        let asking = Task { await chat.permit("open the next page", on: URL(string: "https://example.test")) }
+        let deadline = ContinuousClock.now + .seconds(5)
+        while !script.sentTypes.contains("prompt") || chat.asking.isEmpty {
+            guard ContinuousClock.now < deadline else { throw URLError(.timedOut) }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let tab = try XCTUnwrap(browser.active)
+        tab.show(InternalPage(.notes))
+        XCTAssertTrue(browser.chat === chat)
+        XCTAssertEqual(chat.asking.count, 1)
+        chat.answer(.deny)
+        let denied = await asking.value
+        XCTAssertNotNil(denied)
+        tab.show(InternalPage(.downloads))
+        XCTAssertTrue(browser.chat === chat)
+        script.emit(["type": "agent_settled"])
+        XCTAssertFalse(chat.busy)
+        tab.show(InternalPage(.history))
+        XCTAssertFalse(browser.chat === chat)
+    }
+
     func testThePrivateTabAndTheSwitchDecideIt() {
         XCTAssertTrue(Browser.holdsPanel(shy: true, letIn: false), "a private tab, an extension not let in: held back")
         XCTAssertFalse(Browser.holdsPanel(shy: true, letIn: true), "let into private tabs: the panel shows")

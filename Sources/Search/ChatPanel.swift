@@ -9,9 +9,12 @@ import SwiftUI
 
 struct ChatPanel: View {
     @ObservedObject var browser: Browser
+    let liquid: Bool
+
     var body: some View {
         if let chat = browser.chat {
-            ChatBody(browser: browser, chat: chat).id(chat.id)
+            ChatBody(browser: browser, chat: chat, liquid: liquid)
+                .id(chat.id)
         }
     }
 }
@@ -20,9 +23,10 @@ private struct ChatBody: View {
     @ObservedObject var browser: Browser
     @ObservedObject var chat: Chat
     @ObservedObject private var agents = Agents.shared
+    let liquid: Bool
+
     @State private var draft = ""
     @FocusState private var writing: Bool
-
     var body: some View {
         VStack(spacing: 0) {
             bar
@@ -33,7 +37,8 @@ private struct ChatBody: View {
         .onAppear {
             chat.open(in: browser)
             chat.loadOptions()
-            writing = true
+            if browser.focusChatOnOpen { writing = true }
+            browser.focusChatOnOpen = true
         }
         .onChange(of: chat.agentID) { _, _ in chat.loadOptions() }
     }
@@ -56,27 +61,35 @@ private struct ChatBody: View {
                     }
                 }
             } label: {
-                HStack(spacing: 5) {
-                    Text(chat.title)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Palette.ink)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 8, weight: .semibold))
-                        .foregroundStyle(Palette.muted)
-                }
+                Text(chat.title)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
             .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            // As wide as the bar lets it be, and no wider: a long title is
-            // cut short rather than pushing the column out of the window.
+            .controlSize(.small)
+            .accessibilityLabel("Conversations")
+            .accessibilityValue(chat.title)
             .frame(maxWidth: .infinity, alignment: .leading)
             .layoutPriority(-1)
-            Door(icon: "square.and.pencil", help: "New chat") {
-                browser.chat = Chats.make(in: browser.profileID)
+
+            HStack(spacing: 0) {
+                Button {
+                    browser.chat = Chats.make(in: browser.profileID)
+                } label: {
+                    Label("New chat", systemImage: "square.and.pencil").frame(width: 28, height: 26)
+                }
+                .accessibilityLabel("New chat")
+                .help("New chat")
+                Button(action: browser.closeSidePanel) {
+                    Label("Close chat", systemImage: "xmark").frame(width: 28, height: 26)
+                }
+                .accessibilityLabel("Close chat")
+                .help("Close chat")
             }
-            Door(icon: "xmark", help: "Close chat") { browser.closeSidePanel() }
+            .labelStyle(.iconOnly)
+            .controlSize(.small)
+            .buttonStyle(.borderless)
+            .background { GlassControlSurface(shape: Capsule(), liquid: liquid) }
         }
         .padding(.leading, 12)
         .padding(.trailing, 6)
@@ -89,11 +102,8 @@ private struct ChatBody: View {
         ScrollViewReader { reader in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 10) {
-                    if chat.items.isEmpty, chat.status == nil {
-                        empty
-                    }
                     ForEach(chat.items) { item in
-                        ChatLine(item: item)
+                        ChatLine(item: item, liquid: liquid)
                             .id(item.id)
                     }
                     if let status = chat.status {
@@ -113,19 +123,6 @@ private struct ChatBody: View {
         }
     }
 
-    private var empty: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Ask about this page")
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(Palette.ink)
-            Text("Or have it do things across your tabs: open pages, click, fill in forms. The agent is \(chat.agentName), on this Mac. It asks before it acts unless you let it act without asking.")
-                .font(.system(size: 12))
-                .foregroundStyle(Palette.muted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.top, 8)
-    }
-
     // MARK: - writing
 
     private var composer: some View {
@@ -142,10 +139,12 @@ private struct ChatBody: View {
             } else if chat.items.isEmpty, chat.status == nil, !chat.busy, !sendable {
                 // Only to start a conversation: once it's under way, the
                 // page's suggestions would be in the way of it.
-                PagePills(browser: browser) { send($0) }
+                if let tab = browser.active {
+                    PagePills(tab: tab, liquid: liquid) { send($0) }
+                }
             }
             HStack(alignment: .bottom, spacing: 8) {
-                TextField(chat.busy ? "Working…" : "Ask about this page", text: $draft, axis: .vertical)
+                TextField(chat.busy ? "Working…" : "Message…", text: $draft, axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(.system(size: 13))
                     .lineLimit(1...8)
@@ -153,21 +152,21 @@ private struct ChatBody: View {
                     .onSubmit(send)
                     .padding(.vertical, 6)
                 Button(action: chat.busy ? chat.stop : send) {
-                    Image(systemName: chat.busy ? "stop.fill" : "arrow.up")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Palette.ground)
-                        .frame(width: 24, height: 24)
-                        .background(Circle().fill(sendable || chat.busy ? Palette.ink : Palette.faint))
+                    Label(chat.busy ? "Stop" : "Send", systemImage: chat.busy ? "stop.fill" : "arrow.up")
+                        .labelStyle(.iconOnly)
+                        .font(.system(size: 13, weight: .semibold))
+                        .frame(width: 26, height: 26)
                 }
-                .buttonStyle(.plain)
+                .controlSize(.small)
+                .buttonStyle(.borderless)
                 .disabled(!sendable && !chat.busy)
+                .accessibilityLabel(chat.busy ? "Stop" : "Send")
                 .help(chat.busy ? "Stop" : "Send")
                 .padding(.bottom, 3)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.wash))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+            .background { GlassControlSurface(shape: RoundedRectangle(cornerRadius: 12), liquid: liquid) }
             HStack(spacing: 6) {
                 modeMenu
                 if agents.visible.count > 1 { agentMenu }
@@ -345,67 +344,63 @@ private struct ChatBody: View {
 /// Over the box, for the page in front: a summary, and what pi suggests
 /// doing with this page in particular (PageSuggestions), sent when clicked.
 private struct PagePills: View {
-    @ObservedObject var browser: Browser
+    @ObservedObject var tab: Tab
+    @ObservedObject private var suggestions = PageSuggestions.shared
+    let liquid: Bool
     let pick: (String) -> Void
 
     var body: some View {
-        if let tab = browser.active {
-            Pills(tab: tab, pick: pick)
+        if let address = tab.pageAddress, ["http", "https", "file"].contains(address.scheme ?? "") {
+            let key = address.absoluteString
+            Group {
+                if #available(macOS 26, *), liquid {
+                    GlassEffectContainer(spacing: 0) {
+                        pills(for: key).buttonStyle(.glass)
+                    }
+                } else {
+                    pills(for: key).buttonStyle(.bordered)
+                }
+            }
+            .buttonBorderShape(.capsule)
+            .controlSize(.small)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .animation(Motion.settle, value: suggestions.pills)
+            .task(id: "\(tab.id)|\(key)|\(tab.loading)") {
+                guard !tab.loading else { return }
+                await suggestions.load(for: tab)
+            }
         }
     }
 
-    private struct Pills: View {
-        @ObservedObject var tab: Tab
-        @ObservedObject private var suggestions = PageSuggestions.shared
-        let pick: (String) -> Void
-
-        var body: some View {
-            if let address = tab.pageAddress, ["http", "https", "file"].contains(address.scheme ?? "") {
-                let key = address.absoluteString
-                Flow(spacing: 6) {
-                    pill(PageSuggestions.summary, icon: "text.alignleft")
-                    if suggestions.address == key {
-                        ForEach(suggestions.pills, id: \.self) { pill($0, icon: "sparkle") }
-                        if suggestions.loading {
-                            Text("Reading the page…")
-                                .font(.system(size: 11.5))
-                                .foregroundStyle(Palette.faint)
-                                .padding(.horizontal, 4)
-                                .padding(.vertical, 5)
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .animation(Motion.settle, value: suggestions.pills)
-                // Asked again once the page has loaded, and for each new one.
-                .task(id: "\(tab.id)|\(key)|\(tab.loading)") {
-                    guard !tab.loading else { return }
-                    await suggestions.load(for: tab)
-                }
-            }
-        }
-
-        private func pill(_ text: String, icon: String) -> some View {
-            Button { pick(text) } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: icon)
-                        .font(.system(size: 9.5))
-                        .foregroundStyle(Palette.muted)
-                    Text(text)
+    private func pills(for key: String) -> some View {
+        Flow(spacing: 6) {
+            pill(PageSuggestions.summary, icon: "text.alignleft")
+            if suggestions.address == key {
+                ForEach(suggestions.pills, id: \.self) { pill($0, icon: "sparkle") }
+                if suggestions.loading {
+                    Text("Reading the page…")
                         .font(.system(size: 11.5))
-                        .foregroundStyle(Palette.ink)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
+                        .foregroundStyle(Palette.faint)
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 5)
                 }
-                .padding(.horizontal, 9)
-                .padding(.vertical, 5)
-                .background(Capsule().fill(Palette.wash))
-                .overlay(Capsule().strokeBorder(Palette.hairline, lineWidth: 1))
-                .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
-            .help(text)
         }
+    }
+
+    private func pill(_ text: String, icon: String) -> some View {
+        Button { pick(text) } label: {
+            HStack(spacing: 5) {
+                Image(systemName: icon)
+                    .font(.system(size: 9.5))
+                    .accessibilityHidden(true)
+                Text(text)
+                    .font(.system(size: 11.5))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+        }
+        .help(text)
     }
 }
 
@@ -591,6 +586,7 @@ struct AgentPill: View {
 /// One line of the conversation.
 private struct ChatLine: View {
     let item: Chat.Item
+    let liquid: Bool
     @State private var open = false
 
     var body: some View {
@@ -607,12 +603,7 @@ private struct ChatLine: View {
                     .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.wash))
             }
         case .assistant:
-            Text(markdown(item.text))
-                .font(.system(size: 13))
-                .foregroundStyle(Palette.ink)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            ChatMarkdown(source: item.text, liquid: liquid).equatable()
         case .thinking:
             VStack(alignment: .leading, spacing: 4) {
                 Button { open.toggle() } label: {
@@ -663,13 +654,6 @@ private struct ChatLine: View {
                 .font(.system(size: 12))
                 .foregroundStyle(Palette.muted)
         }
-    }
-
-    /// Markdown as text: emphasis, code and links; paragraphs and lists kept
-    /// as their lines.
-    private func markdown(_ text: String) -> AttributedString {
-        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
     }
 }
 
