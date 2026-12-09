@@ -13,6 +13,8 @@ struct Suggestion: Identifiable, Equatable {
     let kind: Kind
     /// Set when this is a page you already have open somewhere.
     var tab: UUID?
+    /// Set when that open page is a pin, for the row to say so.
+    var pinned = false
 
     enum Kind: Equatable {
         /// A page that is open right now.
@@ -38,6 +40,17 @@ struct Suggestion: Identifiable, Equatable {
         case command(AddressCommand)
 
         var isCommand: Bool { if case .command = self { return true }; return false }
+        /// A page to go to, rather than words to search for or a command.
+        var isPlace: Bool {
+            switch self {
+            case .open, .visited, .bookmark, .known, .searched, .elsewhere: return true
+            case .search, .suggested, .command: return false
+            }
+        }
+    }
+
+    func canBePickedWhileTyping(_ typed: String, ending: String?) -> Bool {
+        ending == nil && kind.isPlace && Address.url(from: typed) == nil
     }
 
     /// A command's row can read the same as the search for the same word
@@ -321,8 +334,8 @@ final class History: ObservableObject {
 
     // MARK: - writing
 
-    func record(_ url: URL, title: String) {
-        if loading != nil { duringLoad.append { $0.record(url, title: title) } }
+    func record(_ url: URL, title: String, at now: Date = Date()) {
+        if loading != nil { duringLoad.append { $0.record(url, title: title, at: now) } }
         guard History.isWeb(url), let url = History.kept(url) else { return }
         let key = History.identity(for: url)
         guard !key.isEmpty else { return }
@@ -335,17 +348,17 @@ final class History: ObservableObject {
         if !text.homepage, let homeURL = History.homepage(of: url) {
             let root = History.identity(for: homeURL)
             var home = visits[root] ?? Visit(
-                url: homeURL.absoluteString, key: root, title: "", count: 0, last: Date()
+                url: homeURL.absoluteString, key: root, title: "", count: 0, last: now
             )
             home.count = min(History.mostVisits, home.count + 1)
-            home.last = Date()
+            home.last = now
             visits[root] = home
             remember(home, url: homeURL)
         }
 
         if var seen = visits[key] {
             seen.count = min(History.mostVisits, seen.count + 1)
-            seen.last = Date()
+            seen.last = now
             seen.url = url.absoluteString
             if !title.isEmpty { seen.title = title }
             visits[key] = seen
@@ -355,7 +368,7 @@ final class History: ObservableObject {
                 key: key,
                 title: title,
                 count: 1,
-                last: Date()
+                last: now
             )
         }
         if let seen = visits[key] { remember(seen, url: url) }
@@ -419,6 +432,26 @@ final class History: ObservableObject {
     /// After a batch of `take`s.
     func settle() { save() }
 
+    /// `run` once this history is read from its file: now, if it is.
+    private func whenLoaded(_ run: @escaping (History) -> Void) {
+        if loading != nil { duringLoad.append(run) } else { run(self) }
+    }
+
+    /// Every visit `other` keeps, taken in as an import takes them, once
+    /// both are read (see Spaces.seedHistories).
+    func takeAll(from other: History) {
+        other.whenLoaded { source in
+            let visits = Array(source.visits.values)
+            self.whenLoaded { history in
+                for visit in visits {
+                    guard let url = URL(string: visit.url) else { continue }
+                    history.take(url, title: visit.title, count: visit.count, last: visit.last)
+                }
+                history.settle()
+            }
+        }
+    }
+
     /// A page's title usually lands a beat after the page does.
     func retitle(_ url: URL, _ title: String) {
         if loading != nil { duringLoad.append { $0.retitle(url, title) } }
@@ -445,12 +478,64 @@ final class History: ObservableObject {
         if first { save() } else { owed = true }
     }
 
+    /// How far back Clear History reaches, matching Safari's choices (#1835).
+    enum Span: String, CaseIterable, Identifiable {
+        case lastHour
+        case today
+        case todayAndYesterday
+        case all
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .lastHour: return "The last hour"
+            case .today: return "Today"
+            case .todayAndYesterday: return "Today and yesterday"
+            case .all: return "All history"
+            }
+        }
+
+        /// The earliest moment cleared, or nil for all history.
+        func cutoff(now: Date = Date(), calendar: Calendar = .current) -> Date? {
+            switch self {
+            case .lastHour:
+                return now.addingTimeInterval(-3600)
+            case .today:
+                return calendar.startOfDay(for: now)
+            case .todayAndYesterday:
+                let startOfToday = calendar.startOfDay(for: now)
+                return calendar.date(byAdding: .day, value: -1, to: startOfToday) ?? startOfToday.addingTimeInterval(-86_400)
+            case .all:
+                return nil
+            }
+        }
+    }
+
     func forget() {
         if loading != nil { duringLoad.append { $0.forget() } }
         visits = [:]
         pageText = [:]
         weights = [:]
         visitedHosts = []
+        save()
+    }
+
+    /// Forgets every visit recorded at or after `cutoff` (or all visits when
+    /// `cutoff` is nil), along with those pages' cached icons (#1835).
+    func forget(since cutoff: Date?) {
+        guard let cutoff else {
+            forget()
+            return
+        }
+        if loading != nil { duringLoad.append { $0.forget(since: cutoff) } }
+        let doomed = visits.values.filter { $0.last >= cutoff }
+        guard !doomed.isEmpty else { return }
+        for visit in doomed {
+            if let url = URL(string: visit.url) { Favicons.shared.forget(url) }
+            visits[visit.key] = nil
+            forgetText(for: visit.key)
+        }
         save()
     }
 
@@ -684,12 +769,6 @@ final class History: ObservableObject {
             if let bare = parts.url { found.append((String(option.key.dropFirst(4)), identity(for: bare))) }
         }
         return found
-    }
-
-    /// Often, and lately. A month-old visit counts for about a third of a
-    /// fresh one, which is roughly how long a habit takes to stop being one.
-    private func frecency(_ visit: Visit, now: Date) -> Double {
-        History.score(visit, now: now)
     }
 
     nonisolated private static func score(_ visit: Visit, now: Date) -> Double {

@@ -47,7 +47,7 @@ struct FindBar: View {
                     .accessibilityLabel("Find on page")
                     .accessibilityHint("Type text to search this page. Press Return to find the next match.")
                     .focused($focused)
-                    .onSubmit { browser.look(forward: true) }
+                    .onSubmit { browser.look(forward: FindBar.forward(NSApp.currentEvent)) }
             }
             .font(.system(size: 12.5))
             .frame(width: fieldWidth)
@@ -66,10 +66,10 @@ struct FindBar: View {
 
             // A pane too narrow for them keeps Return and ⇧Return instead.
             if !narrow {
-                step("chevron.up", label: "Previous match", help: "Find the previous match.") {
+                step("chevron.up", label: "Previous match", help: "Previous Match", shortcut: "edit.findPrevious") {
                     browser.look(forward: false)
                 }
-                step("chevron.down", label: "Next match", help: "Find the next match.") {
+                step("chevron.down", label: "Next match", help: "Next Match", shortcut: "edit.findNext") {
                     browser.look(forward: true)
                 }
             }
@@ -122,6 +122,13 @@ struct FindBar: View {
         .onChange(of: browser.findFocus) { _, _ in focus() }
     }
 
+    /// Return goes to the next match and ⇧Return to the one before, as in
+    /// Safari (#1873): the field's submit doesn't say which, the key that
+    /// sent it does.
+    static func forward(_ event: NSEvent?) -> Bool {
+        !(event?.modifierFlags.contains(.shift) ?? false)
+    }
+
     /// Into the field, and once more a moment later if it didn't take: as
     /// the bar comes in, the field may not be in the window yet, and with
     /// the Mac's keyboard navigation on, the keyboard went to the first
@@ -137,6 +144,7 @@ struct FindBar: View {
         _ icon: String,
         label: String,
         help: String,
+        shortcut: String? = nil,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -149,6 +157,6 @@ struct FindBar: View {
         .buttonStyle(.plain)
         .accessibilityLabel(label)
         .accessibilityHint(help)
-        .help(help)
+        .shortcutHelp(help, shortcut)
     }
 }

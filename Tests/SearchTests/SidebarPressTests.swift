@@ -12,7 +12,14 @@ final class SidebarPressTests: XCTestCase {
 
     override func tearDown() async throws {
         for window in windows { window.contentView = nil; window.close() }
-        for browser in browsers { browser.cancelTabEdit(); browser.closeAll() }
+        // Pins are kept for the space in every window (Pins.swift): put down,
+        // or the next test's column starts with them, its rows lower than
+        // rowPoint has them, and a drag from there carries a pin, not the row.
+        for browser in browsers {
+            browser.cancelTabEdit()
+            for tab in browser.tabs where tab.pin != nil { browser.unpin(tab) }
+            browser.closeAll()
+        }
         restorePreferences?()
         if let activationPolicy { NSApp.setActivationPolicy(activationPolicy) }
         windows.removeAll()
@@ -22,7 +29,7 @@ final class SidebarPressTests: XCTestCase {
     }
 
     override class func setUp() {
-        setenv("SEARCH_PROBE", "sidebar-press-\(getpid())", 1)
+        TestWorld.enter()
         super.setUp()
     }
 
@@ -400,6 +407,9 @@ final class SidebarPressTests: XCTestCase {
     }
 
     private func send(_ type: NSEvent.EventType, at point: NSPoint, in window: NSWindow, clicks: Int = 1) async throws {
+        // Through the app, as a real click comes: its local event monitors
+        // see it, TabClick's among them, which reads a double-click's count
+        // from the press (idea 1216). Straight to the window, they never did.
         NSApp.sendEvent(try event(type, at: point, in: window, clicks: clicks))
         try await Task.sleep(for: .milliseconds(30))
     }

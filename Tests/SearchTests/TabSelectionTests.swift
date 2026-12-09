@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 final class TabSelectionTests: XCTestCase {
     override class func setUp() {
-        setenv("SEARCH_PROBE", "tab-selection-\(getpid())", 1)
+        TestWorld.enter()
         super.setUp()
     }
 
@@ -29,6 +29,22 @@ final class TabSelectionTests: XCTestCase {
         XCTAssertEqual(browser.selectedTabIDs, [tabs[1].id])
         browser.clearTabSelection()
         XCTAssertTrue(browser.selectedTabIDs.isEmpty)
+    }
+
+    /// Tab › Pin Tab and Pin Tab as Row, with several picked, pin
+    /// them all, as their right-click menu does; alone, the tab in front (#1692).
+    func testPinTargetsAreThePickedTabsWithTheOneInFront() {
+        _ = NSApplication.shared
+        NSApp.setActivationPolicy(.prohibited)
+        let browser = makeBrowser()
+        let tabs = browser.shownTabs
+        browser.select(tabs[3])
+        XCTAssertEqual(browser.pinTargets().map(\.id), [tabs[3].id])
+        browser.extendTabSelection(to: tabs[1], modifiers: .shift)
+        XCTAssertEqual(Set(browser.pinTargets().map(\.id)), Set([tabs[1].id, tabs[2].id, tabs[3].id]))
+        for each in browser.pinTargets() { browser.pin(each, listed: true) }
+        XCTAssertTrue([tabs[1], tabs[2], tabs[3]].allSatisfy { $0.pin != nil && $0.listed })
+        XCTAssertNil(tabs[0].pin)
     }
 
     func testBothSplitHalvesCanBeSelectedAndRangesIncludeBoth() {
@@ -85,6 +101,24 @@ final class TabSelectionTests: XCTestCase {
 
         browser.moveDisplayedTab(tabs[0], to: 2)
         XCTAssertEqual(browser.shownTabs.map(\.title), ["two", "three", "one", "four"])
+    }
+
+    func testCloseOtherTabsKeepsEveryPickedTabAndItsPair() {
+        _ = NSApplication.shared
+        NSApp.setActivationPolicy(.prohibited)
+        let browser = makeBrowser()
+        let tabs = browser.shownTabs
+        browser.prefs.splitView = true
+        browser.pair(tabs[1], with: tabs[0], onLeft: false)
+        browser.select(tabs[2])
+        browser.extendTabSelection(to: tabs[0], modifiers: .command)
+        browser.extendTabSelection(to: tabs[2], modifiers: .command)
+        browser.extendTabSelection(to: tabs[3], modifiers: .command)
+        XCTAssertEqual(browser.pickedTabs.map(\.title), ["one", "four"])
+
+        browser.closeOthers(but: browser.pickedTabs)
+        XCTAssertEqual(browser.tabs.map(\.title), ["one", "two", "four"])
+        XCTAssertEqual(browser.activeID, tabs[0].id)
     }
 
     private func makeBrowser() -> Browser {

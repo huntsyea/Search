@@ -15,16 +15,13 @@ struct ShortcutsPage: View {
     /// By name, or by key as the menus write it: "tab" and "⌘T" both find New Tab.
     private func shown(_ command: Command) -> Bool {
         if command.section == .spaces, !prefs.usesSpaces { return false }
+        if command.section == .profiles, !Profiles.shared.several { return false }
         if Command.ai.contains(command.id), !browser.prefs.ai { return false }
         if Command.dusk.contains(command.id), !browser.prefs.darkensPages { return false }
         if Command.archive.contains(command.id), prefs.tabLife == .never { return false }
         if Command.capture.contains(command.id), !prefs.capturesPages { return false }
         if Command.styles.contains(command.id), !prefs.sitesStyles { return false }
-        let words = hunt.trimmingCharacters(in: .whitespaces)
-        guard !words.isEmpty else { return true }
-        let key = store.key(for: command.id)?.display ?? ""
-        return command.title.localizedCaseInsensitiveContains(words)
-            || key.localizedCaseInsensitiveContains(words.replacingOccurrences(of: " ", with: ""))
+        return command.found(by: hunt, key: store.key(for: command.id))
     }
 
     /// The keys that pick a tab by its place: not a menu command, and not
@@ -236,6 +233,13 @@ private struct KeyBox: View {
         store.assign(combo, to: id)
         stop()
         if let other { browser.announce("\(combo.display) moved from \(other.title)") }
+        // A key macOS keeps for itself, as Spotlight's ⌘Space, reaches
+        // Search only while macOS lets go of it (#1956): said, not refused.
+        if HotKey.usedByMacOS(code: event.keyCode, modifiers: HotKey.modifiers(of: combo)) {
+            browser.announce("macOS uses \(combo.display) too: change it in System Settings › Keyboard › Keyboard Shortcuts")
+        } else if combo == KeyCombo("space") {
+            browser.announce("⌘Space is yours while Spotlight doesn’t use it")
+        }
     }
 
     /// Why that key won't do, for a moment, still listening.

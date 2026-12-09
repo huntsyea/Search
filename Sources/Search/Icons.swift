@@ -71,6 +71,9 @@ final class Favicons {
     private static let backoff: TimeInterval = 60
     /// Icons with no file on disk, as far as `known` has looked.
     private var absent: Set<String> = []
+    /// Each extension's own icon, drawn once per version of it: lists ask
+    /// for an address's icon row by row (see `extensionIcon`).
+    private var extensionIcons: [String: NSImage] = [:]
 
     /// More pages than this and the ones seen longest ago are forgotten.
     private static let most = 4000
@@ -268,8 +271,29 @@ final class Favicons {
     /// private tab (`shy`) also sees what its own pages wore; nothing else
     /// does.
     func cached(for url: URL?, shy: Bool = false) -> NSImage? {
-        guard let url, let site = Favicons.site(url) else { return nil }
+        guard let url else { return nil }
+        if let icon = extensionIcon(for: url) { return icon }
+        guard let site = Favicons.site(url) else { return nil }
         return lookup(site, page: Favicons.page(url), shy: shy)
+    }
+
+    /// An extension's own page wears the extension's icon, as it does in
+    /// Chrome. It can't be fetched the way a site's is (`fetch` only goes to
+    /// http and https), so without this the tab showed the first letter of
+    /// the extension's id, which says nothing about it.
+    func extensionIcon(for url: URL) -> NSImage? {
+        guard #available(macOS 15.4, *),
+              let scheme = url.scheme?.lowercased(),
+              [Extensions.scheme, Extensions.formerScheme].contains(scheme),
+              let id = url.host()?.lowercased(),
+              let package = Extensions.shared.contexts[id]?.webExtension
+        else { return nil }
+        // Per version: an update can bring a new icon.
+        let key = id + " " + (package.version ?? "")
+        if let known = extensionIcons[key] { return known }
+        guard let icon = package.icon(for: CGSize(width: 32, height: 32)) else { return nil }
+        extensionIcons[key] = icon
+        return icon
     }
 
     /// A site's icon, when there is no page to go by: the one its most
@@ -398,6 +422,13 @@ final class Favicons {
     /// with it from script (GitHub), rather than declaring both, would
     /// otherwise have one look's icon overwrite the other's (#423).
     func fetch(for tab: Tab, changed: Bool = false) {
+        // An extension's page has nothing to fetch, and its extension may
+        // only have finished loading after the tab took its icon from the
+        // cache (a tab brought back at launch).
+        if let url = tab.address, let icon = extensionIcon(for: url) {
+            if tab.icon !== icon { tab.icon = icon }
+            return
+        }
         guard let url = tab.address, let site = Favicons.site(url),
               url.scheme?.hasPrefix("http") == true
         else { return }
@@ -417,10 +448,18 @@ final class Favicons {
 
         let ticket = generation
         let shy = tab.shy
-        tab.web.evaluateJavaScript(Favicons.probe) { [weak self] answer, _ in
+        tab.web.evaluateJavaScript(Favicons.probe) { [weak self] answer, error in
             MainActor.assumeIsolated {
                 guard let self, self.generation == ticket else { return }
-                let declared = (answer as? [[String: String]]) ?? []
+                // Navigation can replace the document before WebKit runs the probe.
+                let result = answer as? [String: Any]
+                let documentURL = (result?["url"] as? String).flatMap { URL(string: $0) }
+                guard error != nil || documentURL == url else {
+                    self.busy.remove(busyKey)
+                    return
+                }
+                // A failed probe can still fall back to the requested site's favicon.ico.
+                let declared = (result?["icons"] as? [[String: String]]) ?? []
                 let candidates = Favicons.rank(declared, page: url, dark: dark)
                 Task {
                     guard self.generation == ticket else { return }
@@ -429,6 +468,26 @@ final class Favicons {
             }
         }
     }
+
+    /// A site's favicon.ico, asked for once, for a new tab's tile added by
+    /// its address (HomeTiles.swift): nothing when an icon is known for it
+    /// already, or it was asked this session and had none. Never for a
+    /// private tab, and never because a new tab opened.
+    func fetchOnce(for url: URL) {
+        guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), cached(for: url) == nil,
+              let site = Favicons.site(url),
+              let root = URL(string: "/favicon.ico", relativeTo: url)?.absoluteURL
+        else { return }
+        load()
+        let busyKey = site + "/"
+        guard !busy.contains(busyKey), !missing.contains(busyKey) else { return }
+        busy.insert(busyKey)
+        fetchesForTiles += 1
+        Task { await download([root], site: site, page: "/", dark: Favicons.dark, shy: false) }
+    }
+
+    /// How many `fetchOnce` has started, for the bench.
+    private(set) var fetchesForTiles = 0
 
     private enum Scheme { case any, light, dark }
 
@@ -718,7 +777,7 @@ final class Favicons {
           media: (l.getAttribute('media') || '').toLowerCase()
         });
       }
-      return out;
+      return { url: document.URL, icons: out };
     })();
     """
 }
@@ -726,13 +785,18 @@ final class Favicons {
 /// What stands for a page when there is no room for its title: the site's
 /// icon if there is one, and a letter in a faint square until there is.
 struct Mark: View {
+    @Environment(\.greys) private var greys
     let icon: NSImage?
     let letter: String
     var size: CGFloat = 16
     var dim = false
     /// Full ink for the letter (Settings › Appearance › Tabs › High contrast
-    /// text), instead of the soft grey a resting mark usually wears.
+    /// text), instead of the soft grey a resting mark usually wears: the
+    /// ground's own, as the doors' (see Door), so it still reads on glass.
     var contrast = false
+    /// A plate behind an icon that would fade into a pinned square
+    /// (IconBackdrop, idea 1454).
+    var backdrop = false
 
     var body: some View {
         Group {
@@ -752,10 +816,11 @@ struct Mark: View {
                     .interpolation(.high)
                     .frame(width: size, height: size)
                     .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+                    .background { if backdrop { IconPlate(icon: icon, size: size) } }
             } else {
                 Text(letter)
                     .font(.system(size: size * 0.56, weight: .medium))
-                    .foregroundStyle(contrast ? Palette.ink : Palette.muted)
+                    .foregroundStyle(contrast ? Palette.ink : greys.muted)
                     .frame(width: size, height: size)
                     .background(
                         RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
@@ -767,6 +832,28 @@ struct Mark: View {
         .transition(.opacity)
         .animation(Motion.quick, value: icon == nil)
         .animation(Motion.quick, value: dim)
+    }
+}
+
+/// Swap the mark for a moon in the same slot while a manual sleep is confirmed.
+struct SleepMoon: ViewModifier {
+    let visible: Bool
+    var size: CGFloat = 11
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(visible ? 0 : 1)
+            .overlay {
+                if visible {
+                    Image(systemName: "moon")
+                        .font(.system(size: size, weight: .medium))
+                        .foregroundStyle(Palette.ink)
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                        .transition(.opacity)
+                }
+            }
+            .animation(Motion.quick, value: visible)
     }
 }
 

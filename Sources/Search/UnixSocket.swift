@@ -6,7 +6,7 @@ import Foundation
 /// The file mode says who may open it; the peer check says who did. Both are
 /// wanted — the mode is a promise about the folder, and the folder's own
 /// permissions are somebody else's to change.
-enum UnixSocket {
+extension UnixSocket {
     /// A socket listening at `path` (any old one there removed first), mode
     /// 0600, non-blocking; nil if it can't be.
     static func listen(at path: String, backlog: Int32 = 8) -> Int32? {

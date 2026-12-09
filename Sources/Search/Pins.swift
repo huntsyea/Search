@@ -29,6 +29,15 @@ struct PinDef: Codable, Equatable {
     /// nil at the top of them. Written only when it is in one, so the file
     /// is unchanged for anyone with no folders.
     var folder: UUID? = nil
+    /// The Split View it was pinned in, with the other pins that share it
+    /// (see Browser.pin). Written only for those, so the file is
+    /// unchanged for anyone who never pins one.
+    var pair: UUID? = nil
+    /// The title is the pin's own (Tab.pinTitle): kept wherever the pin
+    /// goes, never the title of the last page it showed, as every pin's
+    /// was until idea 937. Nil for a pin written before, whose title is
+    /// taken once more from its pinned page, then kept.
+    var titled: Bool? = nil
 }
 
 @MainActor
@@ -65,6 +74,17 @@ enum Pins {
         guard !loaded else { return }
         loaded = true
         if let data = try? Data(contentsOf: file), let saved = decode(data) {
+            bySpace = saved.bySpace
+            sharedBy = sharedLists(data)
+            return
+        }
+        // A pins.json that is there but doesn't read, or one gone while
+        // copies of it are kept (idea 1458): rebuilt from the session files,
+        // it lost every folder, pair and shared pin, and was written over
+        // the one that didn't read. Set aside, and the newest copy that
+        // reads brought back instead.
+        if FileManager.default.fileExists(atPath: file.path) || !Backups.copies(of: file.lastPathComponent).isEmpty,
+           let data = Store.recover(file, reads: { decode($0) != nil }), let saved = decode(data) {
             bySpace = saved.bySpace
             sharedBy = sharedLists(data)
             return

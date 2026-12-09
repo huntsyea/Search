@@ -14,6 +14,10 @@ enum Main {
             }
             exit(MCPPipe.run(socket: arguments[2], token: arguments[3]))
         }
+        // Started as the keeper of a pairing with Apple Passwords
+        // (`--apple-passwords-keeper`), take over before SwiftUI or any
+        // browser singleton is constructed (AppleKeeper.swift). Never returns.
+        if #available(macOS 15.4, *) { AppleKeeper.runIfAsked() }
         SearchApp.main()
     }
 }

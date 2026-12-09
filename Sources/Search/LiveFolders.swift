@@ -36,6 +36,7 @@ enum LiveFolders {
         timer = Timer.scheduledTimer(withTimeInterval: every, repeats: true) { _ in
             MainActor.assumeIsolated { refreshAll() }
         }
+        timer?.tolerance = 5 * 60 // Lets macOS batch this wakeup with others.
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) { refreshAll() }
     }
 
@@ -101,9 +102,11 @@ enum LiveFolders {
 
 extension Browser {
     /// A live folder made from a feed read, inside `parent` if one may be
-    /// made there, else at the top.
+    /// made there, else at the top. None from a private window, which keeps
+    /// no folders (#1930).
     @discardableResult
-    func newLiveFolder(_ read: Feed.Read, in parent: UUID? = nil) -> UUID {
+    func newLiveFolder(_ read: Feed.Read, in parent: UUID? = nil) -> UUID? {
+        guard !privateWindow else { return nil }
         var folders = pinFolders
         let parent = PinTree.canMake(in: parent, in: folders) ? parent : nil
         let made = PinFolder(id: UUID(), name: String(read.title.prefix(200)), parent: parent,
@@ -115,9 +118,11 @@ extension Browser {
     }
 
     /// A post picked: its page in a new tab in front, as a bookmark opened
-    /// in a new tab. The folder's line stays a line, not a pin.
+    /// in a new tab. The folder's line stays a line, not a pin. It came
+    /// from no page, so it goes among the tabs as ⌘T's does (`loose`):
+    /// with a grouped tab in front it went into that group (idea 978).
     func openFeedItem(_ item: FeedItem) {
-        open(item.link, foreground: true, from: active)
+        open(item.link, foreground: true, from: active, loose: true)
     }
 }
 

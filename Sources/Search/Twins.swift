@@ -227,7 +227,7 @@ enum Twins {
 
 extension Browser {
     /// Whether this window lists the same open tabs as the others.
-    var mirrors: Bool { prefs.mirrorsTabs && !isPopup && !retired }
+    var mirrors: Bool { prefs.mirrorsTabs && regularWindow && !retired }
 
     /// Whether a tab is one every window lists: what the session keeps of
     /// an open tab (see kept), never a pin, nor one of Search's own pages —
@@ -427,12 +427,13 @@ extension Browser {
         if floating == tab.id { land(covering: false) }
         heldDialogs.removeValue(forKey: tab.id)?.forEach { $0.dismiss() }
         dropQuestions(for: tab.id)
+        dropCertificateAsks(for: tab.id)
         leaveSplit(tab)
     }
 
     /// Every other window's tab for a twin.
     func twins(of id: UUID) -> [(browser: Browser, tab: Tab)] {
-        Browsers.all.filter { $0 !== self && $0.profileID == profileID && !$0.isPopup && !$0.retired }
+        Browsers.all.filter { $0 !== self && $0.profileID == profileID && $0.regularWindow && !$0.retired }
             .flatMap { browser in (browser.tabs + browser.parkedTabs).filter { $0.twinID == id }.map { (browser, $0) } }
     }
 
