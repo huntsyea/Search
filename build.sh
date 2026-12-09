@@ -198,6 +198,37 @@ PLIST
 # entry.json left in build/ by an earlier one.
 BUILT_DEVTOOLS=""
 
+# The team a bundle was signed by, or nothing for an ad-hoc signature or no
+# signature at all: the words DevToolsPackages.signingTeam reads out of the
+# system, so a script and the app ask the same question.
+team_signing() {
+  local INFO TEAM
+  INFO="$(codesign -d --verbose=4 "$1" 2>&1 || true)"
+  TEAM="$(sed -n 's/^TeamIdentifier=//p' <<< "$INFO" | head -1)"
+  case "$TEAM" in "not set") TEAM="" ;; esac
+  printf '%s' "$TEAM"
+}
+
+# The requirement Search's own verifier asks of a package before every load
+# (Updater.developerID, DevToolsPackages.verify): Apple's anchor, the
+# Developer ID intermediate, a Developer ID Application leaf, this team in its
+# OU, and the package's own identifier. A signature that names a team is not
+# enough — it has to be this chain.
+developer_id_requirement() {
+  printf 'anchor apple generic and identifier "%s" and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "%s"' "$1" "$2"
+}
+
+# Two directories traded in one rename (renamex_np with RENAME_SWAP, APFS's
+# own): the version folder is replaced by the staged one and is never missing
+# in between, and the copy it replaced is left at the staged path, to delete
+# once this returns.
+swap_directories() {
+  python3 -c 'import ctypes, os, sys
+libc = ctypes.CDLL(None, use_errno=True)
+if libc.renamex_np(sys.argv[1].encode(), sys.argv[2].encode(), ctypes.c_uint(2)) != 0:
+    sys.exit("renamex_np(RENAME_SWAP) failed: " + os.strerror(ctypes.get_errno()))' "$1" "$2"
+}
+
 # Where this Mac's packages live, and how: DevToolsPackages.installed reads
 # <id>/<newest version>/<Product>.bundle beside that version's package.json
 # (the feed's entry, its address kept), under Store.folder/DevTools —
@@ -209,21 +240,25 @@ BUILT_DEVTOOLS=""
 # names it, as for the app).
 install_devtools() {
   local PRODUCT META ID PVERSION IDENT SOURCE ENTRY FILE INFO TEAM OLD INSTALLED
-  local DIR BASE PLACE TARGET STAGE APP_TEAM
+  local DIR BASE PLACE TARGET STAGED BUNDLE EXE WANT HAVE CANDIDATE REQUIRE ALLOW_ADHOC
+  local EXPECTED_TEAM
   DIR="${SEARCH_DEVTOOLS_DIR:-$HOME/Library/Application Support/Search/DevTools}"
   BASE="${SEARCH_DOWNLOAD_URL:-https://officecommun.com/search}"
   BASE="${BASE%/}$SUBFOLDER"
-  # What the running app asks of a package: its own team. The app in this
-  # build folder, when there is one, says which team that is; a package of
-  # another team's is one Search would refuse to load.
-  APP_TEAM=""
-  if [ -d "$APP" ]; then
-    APP_TEAM="$(codesign -d --verbose=4 "$APP" 2>&1 | sed -n 's/^TeamIdentifier=//p' | head -1)"
-    # codesign's words for a signature that names no team.
-    case "$APP_TEAM" in "not set") APP_TEAM="" ;; esac
-    [ -n "$APP_TEAM" ] \
-      || echo "devtools-install: $APP is ad-hoc signed: its release checks load only Office Commun's Developer ID packages" >&2
-  fi
+  ALLOW_ADHOC="${SEARCH_DEVTOOLS_ALLOW_ADHOC:-}"
+  # The team every package is held to before it is published: the app
+  # verifier's own answer (DevToolsPackages.expectedTeam) — the team that
+  # signed the app this build made, or the installed one. It is read, never
+  # assumed: Office Commun's team is not the answer for a fork, and a package
+  # of another team's is one Search refuses to load, whatever its signature
+  # says.
+  EXPECTED_TEAM=""
+  for CANDIDATE in "$APP" "/Applications/Search.app"; do
+    [ -d "$CANDIDATE" ] || continue
+    TEAM="$(team_signing "$CANDIDATE")"
+    if [ -n "$TEAM" ]; then EXPECTED_TEAM="$TEAM"; break; fi
+    echo "devtools-install: $CANDIDATE is ad-hoc signed: it names no team to hold a package to" >&2
+  done
   mkdir -p "$DIR"
   for PRODUCT in "${DEVTOOLS_PACKAGES[@]}"; do
     META="Sources/$PRODUCT/package.json"
@@ -243,39 +278,83 @@ install_devtools() {
       || { echo "devtools-install: $SOURCE isn't signed as $IDENT" >&2; exit 1; }
     TEAM="$(sed -n 's/^TeamIdentifier=//p' <<< "$INFO" | head -1)"
     case "$TEAM" in "not set") TEAM="" ;; esac
-    # The hardened runtime, which library validation rides on: what build.sh
-    # signs a Developer ID package with (an ad-hoc one it makes for the tests
-    # is signed without it, and a release Search refuses that anyway).
     if [ -n "$TEAM" ]; then
+      # The hardened runtime, which library validation rides on: what build.sh
+      # signs a Developer ID package with.
       grep -q 'flags=[^ ]*runtime' <<< "$INFO" \
         || { echo "devtools-install: $SOURCE wasn't signed with --options runtime" >&2; exit 1; }
+      # No app here names a team: the team of the identity that signed this
+      # package is the one its app will ask for — the same identity signs
+      # both — so it is used, and never a guess at Office Commun's.
+      if [ -z "$EXPECTED_TEAM" ]; then
+        EXPECTED_TEAM="$TEAM"
+        echo "devtools-install: no signed app names a team — $PRODUCT is held to $TEAM, the team of the identity that signed it" >&2
+      fi
+      [ -n "$EXPECTED_TEAM" ] \
+        || { echo "devtools-install: no team to hold $PRODUCT to, and a Developer ID package needs one" >&2; exit 1; }
+      [ "$TEAM" = "$EXPECTED_TEAM" ] \
+        || { echo "devtools-install: $SOURCE is team $TEAM, the app asks for $EXPECTED_TEAM —" \
+               "Search loads only packages its own team signed (SEARCH_SIGN_IDENTITY names the identity)" >&2
+             exit 1; }
     else
-      echo "devtools-install: $PRODUCT is ad-hoc signed: Search's release checks load only Developer ID packages" >&2
-    fi
-    if [ -n "$APP_TEAM" ] && [ "$TEAM" != "$APP_TEAM" ]; then
-      echo "devtools-install: $SOURCE is team ${TEAM:-ad-hoc}, $APP is team $APP_TEAM —" \
-        "Search loads only packages its own team signed (SEARCH_SIGN_IDENTITY names the identity)" >&2
-      exit 1
+      # Ad-hoc or unsigned: a test fixture only, and only when asked for by
+      # name. Search's release checks load no ad-hoc package at all.
+      [ "$ALLOW_ADHOC" = "1" ] \
+        || { echo "devtools-install: $PRODUCT is ad-hoc signed: Search's release checks load only Developer ID packages" \
+                  "(SEARCH_DEVTOOLS_ALLOW_ADHOC=1 installs one for a test fixture)" >&2
+             exit 1; }
+      echo "devtools-install: $PRODUCT is ad-hoc signed by SEARCH_DEVTOOLS_ALLOW_ADHOC=1: a test fixture, not a release package" >&2
     fi
     PLACE="$DIR/$ID"
     TARGET="$PLACE/$PVERSION"
-    STAGE="$PLACE/.incoming-$PRODUCT-$$"
+    STAGED="$PLACE/.incoming-$PRODUCT-$$"
     mkdir -p "$PLACE"
-    rm -rf "$STAGE" "$PLACE/.replaced-$PRODUCT-$$"
-    mkdir -p "$STAGE"
-    ditto "$SOURCE" "$STAGE/$PRODUCT.bundle"
+    rm -rf "$STAGED"
+    mkdir -p "$STAGED"
+    ditto "$SOURCE" "$STAGED/$PRODUCT.bundle"
     # The feed's entry, less the ZIP's name, with its address kept where the
     # feed had it: this is the package.json DevToolsPackages.place writes for
     # a downloaded package, and the menu in View › Developer comes from it.
     FILE="$(plutil -extract file raw -o - "$ENTRY")"
-    cp "$ENTRY" "$STAGE/package.json"
-    plutil -remove file "$STAGE/package.json" 2>/dev/null || true
-    plutil -insert url -string "$BASE/devtools/$FILE" "$STAGE/package.json"
-    # One rename, as an install does: the version there is set aside while
-    # the new one lands, then goes, and no other version is left behind.
-    if [ -d "$TARGET" ]; then mv "$TARGET" "$PLACE/.replaced-$PRODUCT-$$"; fi
-    mv "$STAGE" "$TARGET"
-    rm -rf "$PLACE/.replaced-$PRODUCT-$$"
+    cp "$ENTRY" "$STAGED/package.json"
+    plutil -remove file "$STAGED/package.json" 2>/dev/null || true
+    plutil -insert url -string "$BASE/devtools/$FILE" "$STAGED/package.json"
+    # Staged and checked in full before anything is published: what lands is
+    # what was verified — the app verifier's requirement for this identifier
+    # and team, the hardened runtime, and the executable the staged
+    # package.json (the file beside the bundle) hashes.
+    BUNDLE="$STAGED/$PRODUCT.bundle"
+    { [ -d "$BUNDLE" ] && [ -f "$STAGED/package.json" ]; } \
+      || { echo "devtools-install: $STAGED is not laid out as a package" >&2; exit 1; }
+    if [ -n "$TEAM" ]; then
+      REQUIRE="$(developer_id_requirement "$IDENT" "$EXPECTED_TEAM")"
+      codesign --verify --strict -R "=$REQUIRE" "$BUNDLE" \
+        || { echo "devtools-install: $BUNDLE doesn't meet the Developer ID requirement for" \
+                  "$IDENT and team $EXPECTED_TEAM" >&2; exit 1; }
+      grep -q 'flags=[^ ]*runtime' <<< "$(codesign -d --verbose=4 "$BUNDLE" 2>&1)" \
+        || { echo "devtools-install: $BUNDLE wasn't signed with --options runtime" >&2; exit 1; }
+    else
+      codesign --verify --strict "$BUNDLE" \
+        || { echo "devtools-install: $BUNDLE's signature doesn't hold up" >&2; exit 1; }
+    fi
+    EXE="$BUNDLE/Contents/MacOS/$PRODUCT"
+    WANT="$(plutil -extract binary raw -o - "$STAGED/package.json")"
+    HAVE="$(shasum -a 256 "$EXE" | cut -d' ' -f1)"
+    { [ -n "$WANT" ] && [ "$WANT" = "$HAVE" ]; } \
+      || { echo "devtools-install: $EXE isn't the executable $STAGED/package.json hashes" >&2; exit 1; }
+    # In place, and atomically: a version already there is traded for the
+    # staged one in a single renamex_np(RENAME_SWAP), so the version folder is
+    # never missing while it is replaced — no moment in which a launch finds
+    # an empty one — and the copy it replaced is left at $STAGED. A first
+    # install is one rename. Only after either has succeeded is anything
+    # deleted: the copy the swap set aside, and every older version.
+    if [ -d "$TARGET" ]; then
+      swap_directories "$STAGED" "$TARGET" \
+        || { echo "devtools-install: couldn't trade $TARGET for $STAGED in one rename — $TARGET is as it was" >&2; exit 1; }
+    else
+      mv "$STAGED" "$TARGET"
+    fi
+    rm -rf "$STAGED"
     for OLD in "$PLACE"/*; do
       [ "$OLD" = "$TARGET" ] || rm -rf "$OLD"
     done

@@ -113,6 +113,10 @@ final class Agents {
     /// How many times the hidden list has changed: `visible` is worked out
     /// from the settings, so this is what the menus watch instead.
     private var hiddenRevision = 0
+    /// How many times an agent's last start has said something else — signed
+    /// in, sign-in wanted, nothing yet: `state` is worked out from the
+    /// settings too, so Settings watches this.
+    private var stateRevision = 0
 
     /// Settings: the agents the person hid, and the ones they added.
     nonisolated static let hiddenKey = "chat.agents.hidden"
@@ -221,6 +225,9 @@ final class Agents {
 
     /// What the agent's last start said: ready, sign-in wanted, or nothing yet.
     func state(_ id: String) -> AgentState {
+        // Read so that a start's word is a change Settings draws again: it is
+        // written down in the settings, not held here.
+        _ = stateRevision
         switch Store.settings.string(forKey: Agents.stateKey(id)) {
         case "ready": return .ready
         case "signin": return .signIn
@@ -235,11 +242,19 @@ final class Agents {
         case .signIn: Store.settings.set("signin", forKey: Agents.stateKey(id))
         case .unknown: Store.settings.removeObject(forKey: Agents.stateKey(id))
         }
+        // `state` is worked out from what is written; tell Settings it changed.
+        stateRevision += 1
     }
 
     /// Whether the person hid it in Settings. pi is never hidden.
     func isHidden(_ id: String) -> Bool {
-        id != "pi" && Agents.hiddenIDs().contains(id)
+        // Read so that hiding one is a change the views draw again: what is
+        // hidden is written down in the settings, and this class holds only
+        // the count of the times it changed. Settings' toggle binding reads
+        // this, and `hide` writes the settings — without this line the view
+        // never hears of it.
+        _ = hiddenRevision
+        return id != "pi" && Agents.hiddenIDs().contains(id)
     }
 
     /// Hide it — or show it again. pi is never hidden.

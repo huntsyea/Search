@@ -191,7 +191,7 @@ final class EaselTests: XCTestCase {
         let store = Easels(root: root.appendingPathComponent("A"))
         let id = try XCTUnwrap(store.make())
         let phases = Tally()
-        EaselSync.diskPhaseForTests = {
+        EaselSync.diskPhaseForTests = { _ in
             XCTAssertFalse(Thread.isMainThread, "the folder should be read off the main thread")
             phases.record(main: Thread.isMainThread)
         }
@@ -226,7 +226,7 @@ final class EaselTests: XCTestCase {
         // here is drawn on before the folder's copy comes back.
         let reading = XCTestExpectation(description: "the folder is being read")
         let mayGo = DispatchSemaphore(value: 0)
-        EaselSync.diskPhaseForTests = {
+        EaselSync.diskPhaseForTests = { _ in
             reading.fulfill()
             mayGo.wait()
         }
@@ -575,6 +575,85 @@ final class EaselTests: XCTestCase {
         let root = Store.folder.appendingPathComponent("Easels").appendingPathComponent(profile.id.uuidString)
         XCTAssertFalse(FileManager.default.fileExists(atPath: root.path),
                        "a deleted profile's Easels must not be made again by the boards coming back")
+        XCTAssertTrue(Easels(root: root).documents.isEmpty, "nor its boards imported back into it")
+    }
+
+    /// A profile deleted while the folder's copy of its boards is being read
+    /// off the main thread takes no store back, even when that copy carries a
+    /// picture this Mac never had: the disk thread keeps the folder's bytes
+    /// in memory, and only `adoptFolderSync` — reached once the pass knows
+    /// the profile is still here — writes this Mac's own assets.
+    func testAProfileDeletedWhileTheDiskReadsAPictureTakesNoEaselStoreBack() async throws {
+        let sync = Sync.shared
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("search-easel-asset-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let reading = XCTestExpectation(description: "the folder's copy is being read")
+        let mayGo = DispatchSemaphore(value: 0)
+        addTeardownBlock { @MainActor in
+            EaselSync.diskPhaseForTests = nil
+            sync.duringEaselSyncForTests = nil
+            mayGo.signal()
+            sync.turnOff()
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let profile = Profiles.shared.add(named: "Easel asset sync test")
+        let mine = profile.id
+        let scope = folder.appendingPathComponent(Sync.inside, isDirectory: true)
+            .appendingPathComponent(Sync.scope(mine), isDirectory: true)
+        let easels = scope.appendingPathComponent("Easels", isDirectory: true)
+        let assets = easels.appendingPathComponent("Assets", isDirectory: true)
+        // The folder's copy of a board another Mac drew in this profile, with
+        // a picture whose bytes are in the folder's shared assets and in no
+        // store of this Mac's: what a store made again would take back.
+        let picture = Data("a picture from the other Mac".utf8)
+        let hash = Easels.hash(picture)
+        try FileManager.default.createDirectory(at: assets, withIntermediateDirectories: true)
+        try picture.write(to: assets.appendingPathComponent(hash))
+        let theirs = easels.appendingPathComponent("other", isDirectory: true)
+        try FileManager.default.createDirectory(at: theirs, withIntermediateDirectories: true)
+        var board = EaselDocument()
+        board.id = UUID()
+        board.title = "From the other Mac"
+        var item = EaselObject(kind: .image, frame: CGRect(x: 10, y: 20, width: 30, height: 40))
+        item.asset = hash
+        board.objects = [item]
+        try JSONEncoder().encode(board).write(to: theirs.appendingPathComponent(board.id.uuidString + ".json"))
+        // Held inside this profile's read, before the boards and the picture
+        // are looked at. The Personal profile's sync is let past.
+        EaselSync.diskPhaseForTests = { read in
+            guard read.path == scope.path else { return }
+            reading.fulfill()
+            mayGo.wait()
+        }
+        let read = XCTestExpectation(description: "the disk phase is over")
+        sync.duringEaselSyncForTests = { id in
+            guard id == mine else { return }
+            read.fulfill()
+        }
+        sync.turnOn(folder)
+        sync.pass()
+        await fulfillment(of: [reading], timeout: 10)
+        XCTAssertTrue(Profiles.shared.list.contains(where: { $0.id == mine }),
+                      "the profile goes while the disk is reading its boards")
+        Profiles.shared.delete(mine)
+        XCTAssertFalse(Profiles.shared.list.contains(where: { $0.id == mine }),
+                       "the profile should have gone while the disk was reading")
+        let root = Store.folder.appendingPathComponent("Easels").appendingPathComponent(mine.uuidString)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.path), "its store goes with it")
+        mayGo.signal()
+        // The read comes back off the disk, picture and all, and the pass
+        // asks `Sync.carriesOn` again before any of it comes here.
+        await fulfillment(of: [read], timeout: 10)
+        let deadline = Date().addingTimeInterval(10)
+        while sync.lastSynced == nil, sync.problem == nil, Date() < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertNil(sync.problem, "the pass runs to its end")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.path),
+                       "a deleted profile's Easels must not be made again by the disk reading its boards")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("Assets").path),
+                       "nor its assets: the folder's picture waits in memory for the merge")
         XCTAssertTrue(Easels(root: root).documents.isEmpty, "nor its boards imported back into it")
     }
 

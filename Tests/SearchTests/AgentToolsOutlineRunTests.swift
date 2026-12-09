@@ -84,9 +84,12 @@ final class AgentToolsOutlineRunTests: XCTestCase {
         XCTAssertTrue(outline.contains("textbox \"Name\""), outline)
         XCTAssertTrue(outline.contains("button \"Continue\""), outline)
         // Every control has a handle, and the marker the page could have
-        // imitated is gone.
-        XCTAssertNotNil(outline.range(of: #"\[s1\.e\d+\] textbox "Name""#, options: .regularExpression), outline)
-        XCTAssertNotNil(outline.range(of: #"\[s1\.e\d+\] button "Continue""#, options: .regularExpression), outline)
+        // imitated is gone. The number is the process's next, not the tab's:
+        // no two reads anywhere are ever given the same one.
+        let first = try snap(outline)
+        XCTAssertGreaterThan(first, 0)
+        XCTAssertNotNil(outline.range(of: "\\[s\(first)\\.e\\d+\\] textbox \"Name\"", options: .regularExpression), outline)
+        XCTAssertNotNil(outline.range(of: "\\[s\(first)\\.e\\d+\\] button \"Continue\"", options: .regularExpression), outline)
         XCTAssertFalse(outline.unicodeScalars.contains("\u{1}"), outline)
         XCTAssertFalse(outline.unicodeScalars.contains("\u{2}"), outline)
         XCTAssertEqual((seen["details"] as? [String: Any])?["summary"] as? String, "Outlined “Download fixture”")
@@ -102,7 +105,11 @@ final class AgentToolsOutlineRunTests: XCTestCase {
         XCTAssertFalse(isError(sought))
         let found = text(sought)
         XCTAssertTrue(found.contains("Continue"), found)
-        XCTAssertNotNil(found.range(of: #"§\S+ \[s2\.e\d+\] button "Continue""#, options: .regularExpression), found)
+        // A seek numbers its controls afresh: the read above gave none, so
+        // the number after this outline's is the next one given.
+        let second = try snap(found)
+        XCTAssertGreaterThan(second, first)
+        XCTAssertNotNil(found.range(of: "§\\S+ \\[s\(second)\\.e\\d+\\] button \"Continue\"", options: .regularExpression), found)
     }
 
     // MARK: - acting by a handle
@@ -132,11 +139,13 @@ final class AgentToolsOutlineRunTests: XCTestCase {
 
     func testAHandleFromAnEarlierOutlineIsRefusedWithoutAsking() async throws {
         let short = AgentTools.short(page)
+        let earlier = try await handles(short)
+        // A read of its own: the tab's read moves on, and so does the handle.
         _ = try await answer(start("browser_outline", ["tab": short]))
 
-        let stale = try await answer(start("browser_click", ["tab": short, "ref": "s9.e0"]))
+        let stale = try await answer(start("browser_click", ["tab": short, "ref": earlier.field]))
         XCTAssertTrue(isError(stale))
-        XCTAssertTrue(text(stale).contains("[s9.e0]"), text(stale))
+        XCTAssertTrue(text(stale).contains("[\(earlier.field)]"), text(stale))
         XCTAssertTrue(chat.asking.isEmpty)
         let value3 = try await inPage("document.body.dataset.clicked ?? null") as? String
         XCTAssertNil(value3)
@@ -201,16 +210,18 @@ final class AgentToolsOutlineRunTests: XCTestCase {
         let short = AgentTools.short(page)
         let (field, _) = try await handles(short)
 
+        // The run's own outline is a read of its own: the handle taken before
+        // it is no longer the page's, so the step that uses it fails.
         let run = try await answer(start("browser_run", ["tab": short, "steps": [
             ["action": "outline"],
-            ["action": "click", "ref": "s9.e0"],
+            ["action": "click", "ref": field],
             ["action": "type", "ref": field, "text": "Ada"],
         ]]))
         XCTAssertTrue(isError(run))
         let details = try XCTUnwrap(run["details"] as? [String: Any])
         XCTAssertEqual(details["completed"] as? Bool, false)
         let error = try XCTUnwrap(details["error"] as? String)
-        XCTAssertTrue(error.contains("[s9.e0]"), error)
+        XCTAssertTrue(error.contains("[\(field)]"), error)
         let results = try XCTUnwrap(details["results"] as? [[String: Any]])
         XCTAssertEqual(results.count, 2)
         XCTAssertEqual(results[0]["ok"] as? Bool, true)
@@ -295,6 +306,216 @@ final class AgentToolsOutlineRunTests: XCTestCase {
         XCTAssertTrue(page.chatWorking)
     }
 
+    // MARK: - the page moving while permission is asked
+
+    func testAnActIsRefusedWhenThePageChangesWhilePermissionIsAsked() async throws {
+        // The person is asked about typing into this page's field; while they
+        // decide, the tab goes somewhere else. What they allowed was the page
+        // they saw, so nothing is typed into the one that replaced it.
+        chat.mode = .ask
+        let short = AgentTools.short(page)
+
+        let typing = start("browser_type", ["tab": short, "ref": "css=input", "text": "Ada"])
+        try await waitUntil { chat.asking.count == 1 }
+        XCTAssertEqual(chat.asking.first?.action, "type into “what matches input” on 127.0.0.1")
+        let value13 = try await inPage("document.querySelector('input').value") as? String
+        XCTAssertEqual(value13, "")
+
+        // Elsewhere, while the question is up: a new document in the same tab,
+        // with a field of its own to be typed into.
+        let before = page.documentGeneration
+        page.go(to: try XCTUnwrap(URL(string: "about:blank")))
+        try await waitUntil { page.documentGeneration > before && !page.loading }
+        _ = try await page.web.evaluateJavaScript("""
+            document.body.innerHTML = '<input aria-label="Name">';
+            true
+        """)
+
+        chat.answer(.once)
+        let refused = try await answer(typing)
+        XCTAssertTrue(isError(refused), text(refused))
+        XCTAssertTrue(text(refused).contains("changed while waiting for permission"), text(refused))
+
+        // The field the person didn't see is still empty, and the tab was never
+        // marked as the agent's while it worked.
+        let value14 = try await page.web.evaluateJavaScript("document.querySelector('input').value") as? String
+        XCTAssertEqual(value14, "")
+        XCTAssertFalse(page.chatWorking)
+    }
+
+    // MARK: - a private tab is never the agent's
+
+    func testAPrivateTabIsNeverListedReadOutlinedOrActedIn() async throws {
+        let secret = browser.benchOpen(fixture.url("/page"), shy: true)
+        try await waitUntil { secret.built?.url?.path == "/page" && !secret.loading }
+        _ = try await secret.web.evaluateJavaScript("""
+            document.body.innerHTML = '<h1>Hidden heading</h1>'
+              + '<input aria-label="Hidden field">'
+              + '<button type="button">Hidden button</button>';
+            true
+        """)
+        let short = AgentTools.short(secret)
+
+        // Not listed, and not said to exist.
+        let listed = try await answer(start("browser_tabs"))
+        XCTAssertFalse(isError(listed))
+        XCTAssertFalse(text(listed).contains(short), text(listed))
+        XCTAssertFalse(text(listed).contains("Hidden"), text(listed))
+        XCTAssertTrue(text(listed).contains(AgentTools.short(page)), text(listed))
+
+        // Nor looked at, looked over or acted in — even where the agent acts
+        // without asking, and even inside a run.
+        chat.mode = .act
+        let calls: [(String, [String: Any])] = [
+            ("browser_read", ["tab": short]),
+            ("browser_outline", ["tab": short]),
+            ("browser_find", ["tab": short]),
+            ("browser_screenshot", ["tab": short]),
+            ("browser_scroll", ["tab": short]),
+            ("browser_select", ["tab": short]),
+            ("browser_click", ["tab": short, "ref": "css=input"]),
+            ("browser_type", ["tab": short, "ref": "css=input", "text": "Ada"]),
+            ("browser_press", ["tab": short, "key": "Enter"]),
+            ("browser_navigate", ["tab": short, "action": "reload"]),
+            ("browser_run", ["tab": short, "steps": [["action": "outline"], ["action": "read"],
+                                                       ["action": "type", "ref": "css=input", "text": "Ada"]]]),
+        ]
+        for (name, args) in calls {
+            let refused = try await answer(start(name, args))
+            XCTAssertTrue(isError(refused), "\(name): \(text(refused))")
+            XCTAssertTrue(text(refused).contains("private"), "\(name): \(text(refused))")
+            // Nothing of the private page came back with the refusal.
+            XCTAssertFalse(text(refused).contains("Hidden"), "\(name): \(text(refused))")
+        }
+
+        // Nothing was asked about it and nothing was done in it.
+        XCTAssertTrue(chat.asking.isEmpty)
+        let value15 = try await secret.web.evaluateJavaScript("document.querySelector('input').value") as? String
+        XCTAssertEqual(value15, "")
+    }
+
+    // MARK: - the outline's numbers are the process's, once each
+
+    func testOutlineNumbersAreNeverReusedAcrossWindowsOrReloads() async throws {
+        chat.mode = .act
+        let short = AgentTools.short(page)
+        let first = try await handles(short)
+        let firstSnap = try snap(first.field)
+
+        // Another window of the app, with a page and an outline of its own.
+        let other = Browser(record: WindowRecord())
+        other.window = NSWindow(contentRect: NSRect(x: -20000, y: -20000, width: 700, height: 680),
+                                styleMask: [.borderless], backing: .buffered, defer: false)
+        other.window?.isReleasedWhenClosed = false
+        Browsers.register(other)
+        defer { Browsers.discard(other) }
+        let otherChat = Chat()
+        otherChat.browser = other
+        otherChat.mode = .act
+        let otherPage = other.open(fixture.url("/page"), foreground: true)
+        try await waitUntil { otherPage.built?.url?.path == "/page" && !otherPage.loading }
+        _ = try await otherPage.web.evaluateJavaScript("""
+            document.body.innerHTML = '<main><h1>Sign in</h1><form><label>Name <input aria-label="Name"></label></form></main>';
+            true
+        """)
+
+        let there = try await answer(start("browser_outline", ["tab": AgentTools.short(otherPage)], in: otherChat))
+        XCTAssertFalse(isError(there), text(there))
+        let thereField = try handle(text(there), "textbox \"Name\"")
+        let secondSnap = try snap(thereField)
+        XCTAssertGreaterThan(secondSnap, firstSnap, "a read in another window is a new number")
+
+        // This window reads its page again, and another window's read is still
+        // its own: the handle it gave is asked about, not refused.
+        let here = try await handles(short)
+        let thirdSnap = try snap(here.field)
+        XCTAssertGreaterThan(thirdSnap, secondSnap, "a read here is a new number too")
+        otherChat.mode = .ask
+        let elsewhere = start("browser_click", ["tab": AgentTools.short(otherPage), "ref": thereField], in: otherChat)
+        try await waitUntil { otherChat.asking.count == 1 }
+        otherChat.answer(.deny)
+        _ = try await answer(elsewhere)
+
+        // The page reloads: a new document, a new read, a new number.
+        let before = page.documentGeneration
+        page.reload(fromOrigin: false)
+        try await waitUntil { page.documentGeneration > before && !page.loading }
+        // The page as it was: a heading and a field for the outline to number.
+        _ = try await page.web.evaluateJavaScript("""
+            document.body.innerHTML = '<main>'
+              + '<h1>Sign in</h1>'
+              + '<form><label>Name <input aria-label="Name"></label>'
+              + '<button type="button" onclick="document.body.dataset.clicked = 1">Continue</button></form>'
+              + '</main>';
+            true
+        """)
+        let reloaded = try await answer(start("browser_outline", ["tab": short]))
+        let fourthSnap = try snap(text(reloaded))
+        XCTAssertGreaterThan(fourthSnap, thirdSnap, "a reload is never given a number it had")
+
+        // And the handle from before the reload is good for nothing.
+        let stale = try await answer(start("browser_click", ["tab": short, "ref": first.field]))
+        XCTAssertTrue(isError(stale), text(stale))
+        XCTAssertTrue(text(stale).contains("[\(first.field)]"), text(stale))
+        XCTAssertTrue(chat.asking.isEmpty)
+        let value16 = try await inPage("document.body.dataset.clicked ?? null") as? String
+        XCTAssertNil(value16)
+    }
+
+    func testOutlinesAtOnceAreGivenDifferentNumbers() async throws {
+        chat.mode = .act
+        let short = AgentTools.short(page)
+        let before = try snap(text(try await answer(start("browser_outline", ["tab": short]))))
+
+        // Two reads at the same moment, both suspended on the page: each took
+        // its number before it asked the page anything.
+        let one = start("browser_outline", ["tab": short])
+        let two = start("browser_outline", ["tab": short])
+        let numbers = [try snap(text(try await answer(one))), try snap(text(try await answer(two)))]
+        XCTAssertEqual(Set(numbers).count, 2, "\(numbers)")
+        for number in numbers { XCTAssertGreaterThan(number, before, "\(numbers)") }
+
+        // The later read is the tab's; the earlier one's handle is refused
+        // without a question.
+        chat.mode = .ask
+        let live = max(numbers[0], numbers[1]), old = min(numbers[0], numbers[1])
+        let stale = try await answer(start("browser_click", ["tab": short, "ref": "s\(old).e0"]))
+        XCTAssertTrue(isError(stale), text(stale))
+        XCTAssertTrue(chat.asking.isEmpty)
+
+        let clicked = start("browser_click", ["tab": short, "ref": "s\(live).e0"])
+        try await waitUntil { chat.asking.count == 1 }
+        chat.answer(.deny)
+        _ = try await answer(clicked)
+    }
+
+    // MARK: - secrets in an address
+
+    func testAnAddressKeepsItsSecretsOutOfTheOutlineAndARun() async throws {
+        let secret = try XCTUnwrap(URL(string: fixture.url("/page").absoluteString + "?token=TOPSECRET123&api_key=XYZ"))
+        page.go(to: secret)
+        try await waitUntil { page.pageAddress?.query?.contains("TOPSECRET123") == true && !page.loading }
+        chat.mode = .act
+        let short = AgentTools.short(page)
+
+        let outline = try await answer(start("browser_outline", ["tab": short]))
+        XCTAssertFalse(isError(outline), text(outline))
+        XCTAssertTrue(text(outline).contains("token=redacted"), text(outline))
+
+        // A run's own outline and read say the address too: no token either way.
+        let run = try await answer(start("browser_run", ["tab": short, "steps": [
+            ["action": "outline"],
+            ["action": "read"],
+        ]]))
+        XCTAssertFalse(isError(run), text(run))
+
+        for said in [text(outline), text(run), String(describing: outline["details"]),
+                     String(describing: run["details"])] {
+            XCTAssertFalse(said.contains("TOPSECRET123"), said)
+            XCTAssertFalse(said.contains("XYZ"), said)
+        }
+    }
+
     // MARK: - as the extension and MCP list them
 
     func testTheOutlineReadsAndTheRunActs() throws {
@@ -342,6 +563,11 @@ final class AgentToolsOutlineRunTests: XCTestCase {
     }
 
     private func start(_ name: String, _ args: [String: Any] = [:]) -> Pending {
+        start(name, args, in: chat)
+    }
+
+    /// A call in another window's chat: the tab it names is that window's.
+    private func start(_ name: String, _ args: [String: Any], in chat: Chat) -> Pending {
         let pending = Pending()
         AgentTools.run(["name": name, "args": args], for: chat) { pending.answer = $0 }
         return pending
@@ -363,11 +589,18 @@ final class AgentToolsOutlineRunTests: XCTestCase {
     }
 
     /// The handles the outline gave the field and the button, through the
-    /// catalogue: [s1.e0] and [s1.e1], as the page numbers them.
+    /// catalogue: [s<n>.e0] and [s<n>.e0 + 1], as the page numbers them.
     private func handles(_ short: String) async throws -> (field: String, button: String) {
         let seen = try await answer(start("browser_outline", ["tab": short]))
         XCTAssertFalse(isError(seen))
         return (try handle(text(seen), "textbox \"Name\""), try handle(text(seen), "button \"Continue\""))
+    }
+
+    /// The number of the read an outline gave, or of a handle it handed out:
+    /// the s of the first handle there is.
+    private func snap(_ said: String) throws -> Int {
+        let found = try XCTUnwrap(said.range(of: #"s\d+(?=\.e\d+)"#, options: .regularExpression), said)
+        return try XCTUnwrap(Int(said[found].dropFirst()), said)
     }
 
     private func handle(_ outline: String, _ said: String) throws -> String {

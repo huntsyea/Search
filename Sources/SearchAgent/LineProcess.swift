@@ -17,13 +17,22 @@ public final class LineProcess: @unchecked Sendable {
     private var pid: pid_t = 0
     private var input: FileHandle?
     private var output: FileHandle?
+    /// Only ever touched from this process's stdout readability handler, which
+    /// one queue delivers one chunk at a time; nothing else reads it.
     private var stdoutLines = Lines()
     private let lock = NSLock()
     /// Writes to the program's stdin, one at a time: a program that has
     /// stopped reading can't hold the main thread.
     private let writeQueue = DispatchQueue(label: "search.line-process.write")
 
-    public var running: Bool { pid != 0 }
+    /// Whether it is still there. Read under the lock `ended` writes `pid`
+    /// with: this is the class's one shared word about the program, and a
+    /// reader on another thread must not see half of it.
+    public var running: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return pid != 0
+    }
 
     public init() {}
 
@@ -33,8 +42,9 @@ public final class LineProcess: @unchecked Sendable {
         self.child = child
         pid = child.pid
         input = child.input
-        lock.unlock()
         output = child.output
+        let output = self.output
+        lock.unlock()
 
         output?.readabilityHandler = { [weak self] handle in
             let data = handle.availableData
@@ -51,12 +61,20 @@ public final class LineProcess: @unchecked Sendable {
     /// Let go of, with `why` said rather than its own last word: a line past the
     /// cap, or a stream that can't be read any more. Once, as `ended` is.
     public func end(_ why: String) {
+        lock.lock()
+        let output = self.output
+        lock.unlock()
         output?.readabilityHandler = nil
         ended(why)
     }
 
     private func line(_ data: Data) {
         guard let record = try? JSONSerialization.jsonObject(with: data) else { return }
+        // Taken under the lock, called outside it: a handler that sends a line
+        // back would take the lock again.
+        lock.lock()
+        let onLine = self.onLine
+        lock.unlock()
         onLine?(record)
     }
 
@@ -115,6 +133,7 @@ public final class LineProcess: @unchecked Sendable {
         lock.lock()
         let child = self.child
         let alive = pid != 0
+        let onEnd = self.onEnd
         self.child = nil
         pid = 0
         lock.unlock()

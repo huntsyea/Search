@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import Testing
 
 import SearchAgent
@@ -112,7 +113,10 @@ struct SearchAgentSwift6Tests {
     /// line Search keeps for it (Chats.swift).
     @Test("PiProcess is still a PiLink")
     func piProcessIsALink() {
-        #expect(PiProcess() is PiLink)
+        let process = PiProcess()
+        let link: PiLink = process
+        link.stop()
+        #expect(link === process, "the conformance adds nothing: it is the process itself")
     }
 
     // MARK: - ChatAgent, AgentSays, AgentOption
@@ -171,6 +175,68 @@ struct SearchAgentSwift6Tests {
         #expect(option.current == "b", "a copy's choice is the copy's")
     }
 
+    // MARK: - Agents, observed
+
+    /// Settings' toggle binding asks `isHidden` and nothing else, and what is
+    /// hidden is written down in the settings, not in an observable property:
+    /// the revision `isHidden` reads is what carries the change to the view.
+    /// Without it the toggle never heard of the `hide` that set it.
+    @Test("a view that only asked isHidden hears of a hide")
+    func hidingIsObservable() {
+        TestWorld.enter()
+        let agents = Agents.shared
+        let id = "observable.\(UUID().uuidString)"
+        agents.hide(id, false)
+        defer { agents.hide(id, false) }
+
+        let heard = Mark()
+        withObservationTracking {
+            _ = agents.isHidden(id)
+        } onChange: {
+            heard.set()
+        }
+        #expect(!heard.isSet, "nothing has changed yet")
+
+        agents.hide(id, true)
+        #expect(heard.isSet, "a view that read isHidden is told the moment hide runs")
+        #expect(agents.isHidden(id))
+    }
+
+    // MARK: - LineProcess, on another thread
+
+    /// `running` is the one word about the program another thread can ask
+    /// for (a chat's menu does), and `ended` writes `pid` under the lock: read
+    /// it without the lock and a Swift 6 race is what it is. Asked while the
+    /// program is exiting, every read is whole — the last ones say it has
+    /// gone — and nothing crashes under Thread Sanitizer.
+    @Test("running can be read on other threads while the program ends")
+    func runningIsReadUnderTheLock() async throws {
+        let child = try ChildProcess.spawn("/bin/sh", ["-c", "exit 0"],
+                                           in: URL(fileURLWithPath: NSTemporaryDirectory()),
+                                           environment: [:], bridge: false)
+        let process = LineProcess()
+        let ended = DispatchSemaphore(value: 0)
+        process.onEnd = { _ in ended.signal() }
+        process.start(child)
+        #expect(process.running, "it was just started")
+
+        let stop = Mark()
+        let readers = DispatchGroup()
+        for _ in 0..<4 {
+            readers.enter()
+            DispatchQueue.global().async {
+                while !stop.isSet { _ = process.running }
+                readers.leave()
+            }
+        }
+        #expect(ended.wait(timeout: .now() + 10) == .success, "the program ended")
+        // Past the end, and past the reads racing it: still whole, and false.
+        for _ in 0..<100_000 { _ = process.running }
+        #expect(!process.running, "it has gone")
+        stop.set()
+        readers.wait()
+    }
+
     /// A chat draws its lines with the kinds an agent names them by: one type,
     /// said in both places.
     @Test("a chat's item kind is the agent's kind")
@@ -178,6 +244,14 @@ struct SearchAgentSwift6Tests {
         #expect(Chat.Item.Kind.assistant == AgentTextKind.assistant)
         #expect(Chat.Item(id: "x", kind: .note, text: "Stopped.").kind == .note)
     }
+}
+
+/// A flag two threads share: set by one, asked by another.
+private final class Mark: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+    var isSet: Bool { lock.lock(); defer { lock.unlock() }; return value }
+    func set() { lock.lock(); value = true; lock.unlock() }
 }
 
 /// A link that does nothing: what an agent's `start` hands back when the test

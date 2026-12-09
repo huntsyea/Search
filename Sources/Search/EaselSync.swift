@@ -2,11 +2,12 @@ import CryptoKit
 import Foundation
 
 /// What one folder sync read and wrote, back from the thread that did it:
-/// the boards this Mac and the folder's other copies agree on, and whether
-/// any asset file arrived in this Mac's own assets.
+/// the boards this Mac and the folder's other copies agree on, and the
+/// pictures the folder had that this Mac did not, read and hash-checked in
+/// memory for `Easels.adoptFolderSync` to write here.
 struct EaselFolderSyncResult: Sendable {
     var documents: [UUID: EaselDocument] = [:]
-    var importedAssets = false
+    var importedAssets: [String: Data] = [:]
 }
 
 /// The disk half of a folder sync. Everything it reads, decodes, merges and
@@ -14,14 +15,18 @@ struct EaselFolderSyncResult: Sendable {
 /// Drive before it has let go of a file, a network volume — used to hold the
 /// window for as long as the disk took.
 enum EaselSync {
-    /// A test's look at the disk phase, from the thread it runs on: nil in
-    /// the app.
-    nonisolated(unsafe) static var diskPhaseForTests: (@Sendable () -> Void)?
+    /// A test's look at the disk phase, from the thread it runs on, given the
+    /// profile's own scope folder it is about to read: nil in the app.
+    nonisolated(unsafe) static var diskPhaseForTests: (@Sendable (URL) -> Void)?
 
     /// Each Mac owns its copies in the shared folder. Merge before publishing
     /// and keep deleted boards and objects as tombstones for offline Macs.
     /// `snapshot` is the boards as they stood on the main thread before this
     /// ran; the merge with what is drawn meanwhile is `Easels.adoptFolderSync`.
+    /// Nothing here writes this Mac's own store: `assetsFolder` is only read,
+    /// and what the folder has and this Mac lacks comes back in
+    /// `importedAssets` for `adoptFolderSync` to write, once the pass knows
+    /// the profile is still here.
     nonisolated static func syncFolderDisk(
         profileFolder: URL, device: String, snapshot: [UUID: EaselDocument], assetsFolder: URL
     ) throws -> EaselFolderSyncResult {
@@ -30,11 +35,10 @@ enum EaselSync {
         guard !snapshot.isEmpty || fm.fileExists(atPath: shared.path) else { return EaselFolderSyncResult() }
         let mine = shared.appendingPathComponent(device, isDirectory: true)
         let media = shared.appendingPathComponent("Assets", isDirectory: true)
-        // This Mac's copy and the shared assets: `assetsFolder` is made only
-        // where a file lands in it, so a profile that goes while this runs is
-        // not given a folder here again.
+        // This Mac's copy of the boards and the shared assets: both inside the
+        // folder, which a deleted profile does not erase.
         for dir in [mine, media] { try fm.createDirectory(at: dir, withIntermediateDirectories: true) }
-        diskPhaseForTests?()
+        diskPhaseForTests?(profileFolder)
         var documents = snapshot
         for deviceFolder in try fm.contentsOfDirectory(at: shared, includingPropertiesForKeys: [.isDirectoryKey]) {
             guard deviceFolder.lastPathComponent != device, deviceFolder.lastPathComponent != "Assets",
@@ -71,9 +75,10 @@ enum EaselSync {
                         try? fm.startDownloadingUbiquitousItem(at: to)
                         continue
                     }
-                    try fm.createDirectory(at: assetsFolder, withIntermediateDirectories: true)
-                    try bytes.write(to: from, options: .atomic)
-                    result.importedAssets = true
+                    // Kept in memory, never written here: the profile this
+                    // belongs to may have gone while the folder was read, and
+                    // a thread of its own must not make its store again.
+                    result.importedAssets[hash] = bytes
                 }
             }
         }
@@ -99,10 +104,16 @@ extension Easels {
 
     /// What the folder brought back, onto the boards here. An edit made on the
     /// canvas while the folder was being read lives in `documents` and is
-    /// merged in, never replaced by the older copy the disk carried.
+    /// merged in, never replaced by the older copy the disk carried. The
+    /// pictures the folder had are written here too, and only here: the pass
+    /// asks `Sync.carriesOn` once more before this, and nothing waits on the
+    /// disk after it, so a profile that went while its boards were read is
+    /// given no store back.
     func adoptFolderSync(_ result: EaselFolderSyncResult) throws {
-        // The assets are on disk already: the canvas may show them either way.
-        if result.importedAssets { noteAssetsChanged() }
+        if !result.importedAssets.isEmpty {
+            for (hash, bytes) in result.importedAssets { try saveAsset(bytes, as: hash) }
+            noteAssetsChanged()
+        }
         for doc in result.documents.values {
             let merged = documents[doc.id]?.merging(doc) ?? doc
             guard documents[doc.id] != merged else { continue }

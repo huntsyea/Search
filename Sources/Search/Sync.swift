@@ -371,7 +371,11 @@ final class Sync: ObservableObject {
                     continue
                 }
                 if let hold = self.duringEaselSyncForTests { await hold(id) }
-                // Asked again here: the disk took as long as it took.
+                // Asked again here: the disk took as long as it took. Nothing
+                // waits on the disk after this, so `adoptFolderSync` — the
+                // only place the folder's boards and pictures are written
+                // into this profile's store — cannot make a store for a
+                // profile that went while they were read.
                 guard Sync.carriesOn(started: started, now: self.generation, profile: id,
                                      profiles: Profiles.shared.list.map(\.id)) else { continue }
                 do { try store.adoptFolderSync(result) } catch { self.problem = error.localizedDescription }
