@@ -283,15 +283,12 @@ install_devtools() {
       # signs a Developer ID package with.
       grep -q 'flags=[^ ]*runtime' <<< "$INFO" \
         || { echo "devtools-install: $SOURCE wasn't signed with --options runtime" >&2; exit 1; }
-      # No app here names a team: the team of the identity that signed this
-      # package is the one its app will ask for — the same identity signs
-      # both — so it is used, and never a guess at Office Commun's.
+      # Match DevToolsPackages.expectedTeam: when neither built nor installed
+      # Search.app carries a Developer ID team, release verification falls back
+      # to Updater.team (7BYKA895MC) — never trust the package's own team.
       if [ -z "$EXPECTED_TEAM" ]; then
-        EXPECTED_TEAM="$TEAM"
-        echo "devtools-install: no signed app names a team — $PRODUCT is held to $TEAM, the team of the identity that signed it" >&2
+        EXPECTED_TEAM="7BYKA895MC"
       fi
-      [ -n "$EXPECTED_TEAM" ] \
-        || { echo "devtools-install: no team to hold $PRODUCT to, and a Developer ID package needs one" >&2; exit 1; }
       [ "$TEAM" = "$EXPECTED_TEAM" ] \
         || { echo "devtools-install: $SOURCE is team $TEAM, the app asks for $EXPECTED_TEAM —" \
                "Search loads only packages its own team signed (SEARCH_SIGN_IDENTITY names the identity)" >&2

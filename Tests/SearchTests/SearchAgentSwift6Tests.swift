@@ -210,25 +210,39 @@ struct SearchAgentSwift6Tests {
     /// program is exiting, every read is whole — the last ones say it has
     /// gone — and nothing crashes under Thread Sanitizer.
     @Test("running can be read on other threads while the program ends")
-    func runningIsReadUnderTheLock() async throws {
-        let child = try ChildProcess.spawn("/bin/sh", ["-c", "exit 0"],
+    func runningIsReadUnderTheLock() throws {
+        // Hold the child on stdin until all reader threads are spinning, so
+        // `running == true` and concurrent reads across exit are deterministic.
+        let child = try ChildProcess.spawn("/bin/sh", ["-c", "printf '{\"ready\":true}\\n'; read _; exit 0"],
                                            in: URL(fileURLWithPath: NSTemporaryDirectory()),
                                            environment: [:], bridge: false)
         let process = LineProcess()
+        let ready = DispatchSemaphore(value: 0)
         let ended = DispatchSemaphore(value: 0)
+        process.onLine = { line in
+            if (line as? [String: Any])?["ready"] as? Bool == true { ready.signal() }
+        }
         process.onEnd = { _ in ended.signal() }
         process.start(child)
-        #expect(process.running, "it was just started")
+        #expect(ready.wait(timeout: .now() + 10) == .success, "the child signaled ready")
+        #expect(process.running, "still running while held on stdin")
 
         let stop = Mark()
         let readers = DispatchGroup()
+        let started = DispatchSemaphore(value: 0)
         for _ in 0..<4 {
             readers.enter()
             DispatchQueue.global().async {
+                _ = process.running
+                started.signal()
                 while !stop.isSet { _ = process.running }
                 readers.leave()
             }
         }
+        for _ in 0..<4 {
+            #expect(started.wait(timeout: .now() + 10) == .success, "reader thread started")
+        }
+        #expect(process.send(["go": true]), "released child stdin")
         #expect(ended.wait(timeout: .now() + 10) == .success, "the program ended")
         // Past the end, and past the reads racing it: still whole, and false.
         for _ in 0..<100_000 { _ = process.running }
