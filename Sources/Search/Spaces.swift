@@ -468,13 +468,22 @@ extension Browser {
         showsSpaces && !makingSpace ? washSpace.look : nil
     }
 
+    /// A space painted Bold: the column, the tab bar and the bookmarks bar
+    /// on its colour take Greys.bold, not just the column's own greys.
+    var boldGround: Bool { wash != nil && washStrength == .bold && !glassy }
+
     /// How strongly the wash is drawn: the space on screen's strength.
     var washStrength: SpaceStrength { wash == nil ? .subtle : washSpace.washStrength }
 
     /// The space the wash is of: the one a click is taking you to, already,
     /// or the one on screen. Waiting for the switch itself, the old colour
     /// stayed through the slide and the pause after it.
-    var washSpace: Space { spaceHeading.flatMap { id in spaces.first { $0.id == id } } ?? space }
+    /// Another profile's space too, on the way to it (SpaceSwipe.leave).
+    var washSpace: Space {
+        spaceHeading.flatMap { id in
+            spaces.first { $0.id == id } ?? beyond.values.first { $0.space.id == id }?.space ?? Spaces.known[id]
+        } ?? space
+    }
 
     /// The wash's colour, when it is one of the colours rather than a gradient.
     var washColour: Int? {
@@ -507,6 +516,15 @@ extension Browser {
         guard showsSpaces else { return }
         if merges, !spaces.contains(where: { $0.id == id }), Spaces.known[id] != nil {
             Browsers.join(space: id, from: self, arriving: step)
+            // Gone to another profile's window, this one stays on screen
+            // until that one is drawn — a moment, more for a window made
+            // anew — its rows where they went: in the colour of where it
+            // went, not, for that moment, back in its own. Until it comes
+            // back (Browsers.join).
+            if Browsers.front !== self {
+                spaceHeading = id
+                mixWash(spaceSwipe)
+            }
             return
         }
         enter(id)
@@ -679,6 +697,9 @@ extension Browser {
         guard let next else {
             // All in memory now: the sweep at launch saw only this row.
             closeLeftAlone()
+            // And the other profiles' spaces past either end (PeekBeyond),
+            // for the first stroke not to read them as it sets off.
+            lookBeyond()
             return
         }
         parked[spaces[next].id] = loadRow(spaces[next].id)
@@ -888,6 +909,12 @@ extension Browser {
     /// them, and nothing is woken.
     func arrivingRow(_ id: UUID) -> Parked {
         guard var row = parked[id] else { return Parked(tabs: [], active: nil) }
+        // Nothing in front: the blank tab it will open on (frontBlank).
+        if row.active == nil {
+            let blank = blankAhead(id)
+            row.tabs.append(blank)
+            row.active = blank.id
+        }
         // Only from rows in memory: asked for the pages of one that isn't,
         // reusablePins reads it from its file, and nothing is read for a
         // drawing. That row has no page open to draw.
@@ -901,22 +928,34 @@ extension Browser {
         return row
     }
 
+    /// Space `id`'s blank tab, the same one each time it is drawn.
+    func blankAhead(_ id: UUID) -> Tab {
+        if let tab = blanksAhead[id] { return tab }
+        let tab = Tab(configuration: Web.configuration(space: id))
+        blanksAhead[id] = tab
+        return tab
+    }
+
     /// The page in front of space `id`, put on the stage now (pageAhead),
     /// before the column has taken the space: woken if it sleeps, as the
     /// space would wake it. Not a pair of Split View: that one comes with
     /// the space.
     func showAhead(_ id: UUID) {
-        // Back to this space's own, on a swipe brought back short.
-        if id == spaceID {
+        // Its row as its rows are drawn on the way in: the same page for a
+        // pin every space shows. No row, nothing in front.
+        let row = id == spaceID ? nil : arrivingRow(id)
+        let front = row.flatMap { row in
+            row.active.flatMap { active in row.tabs.first { $0.id == active } } ?? row.tabs.first { $0.pin == nil }
+        }
+        // Back to this space's own, on a swipe brought back short; and a
+        // blank page for a blank page, drawn the same: the one on screen
+        // stays, its field with it.
+        if id == spaceID || front?.isBlank == true && active?.isBlank == true && activeSplit == nil {
             pageAhead = nil
             if let window, let active { PaneStage.stages.object(forKey: window)?.show(now: active, fading: true) }
             return
         }
-        // Its row as its rows are drawn on the way in: the same page for a
-        // pin every space shows. No row, nothing in front.
-        let row = arrivingRow(id)
-        let front = row.active.flatMap { active in row.tabs.first { $0.id == active } } ?? row.tabs.first { $0.pin == nil }
-        guard let front, !(prefs.splitView && row.splits.contains { $0.contains(front.id) }) else { return }
+        guard let row, let front, !(prefs.splitView && row.splits.contains { $0.contains(front.id) }) else { return }
         if !front.wake() { front.revive() }
         pageAhead = front
         if let window { PaneStage.stages.object(forKey: window)?.show(now: front, fading: true) }
@@ -1120,29 +1159,42 @@ extension Browser {
 /// change crossfades once and is done: nothing runs while it stays.
 struct SpaceWash: View {
     let look: SpaceLook?
+    /// The window's, for the colour to go with a swipe (WashMix.swift).
+    var mix: WashMix? = nil
     @Environment(\.colorScheme) private var scheme
-    /// Subtle, Rich or Vivid: set for the whole window (see washStrength).
+    /// Subtle, Rich, Vivid or Bold: set for the whole window (see washStrength).
     @Environment(\.washStrength) private var strength
 
     var body: some View {
+        Group {
+            if let mix {
+                WashCrossfade(mix: mix, look: look) { layer($0, weight: $1) }
+            } else {
+                layer(look)
+            }
+        }
+        .allowsHitTesting(false)
+        .animation(Motion.quick, value: look)
+        .animation(Motion.quick, value: strength)
+    }
+
+    /// A look at `weight` of its own strength (WashCrossfade).
+    private func layer(_ look: SpaceLook?, weight: Double = 1) -> some View {
         ZStack {
             switch look {
             case .colour(let colour)?:
                 if Spaces.wash(colour, dark: scheme == .dark) != nil {
-                    Spaces.toned(colour, strength, dark: scheme == .dark).opacity(strength.opacity(dark: scheme == .dark))
+                    Spaces.toned(colour, strength, dark: scheme == .dark).opacity(strength.opacity(dark: scheme == .dark) * weight)
                 }
             case .gradient(let gradient)?:
                 // One gradient for another crossfades, as a colour does.
-                GradientWash(gradient: gradient, strength: strength)
+                GradientWash(gradient: gradient, strength: strength, weight: weight)
                     .id(gradient)
                     .transition(.opacity)
             case nil:
                 EmptyView()
             }
         }
-        .allowsHitTesting(false)
-        .animation(Motion.quick, value: look)
-        .animation(Motion.quick, value: strength)
     }
 }
 
@@ -1203,9 +1255,15 @@ struct SpaceDot: View {
         .help("\(browser.space.name) — \(KeyCombo.spacesOnCommand ? "⌘1–⌘9" : "⌃1–⌃9"), or two fingers \(browser.prefs.sidebar ? "sideways" : "up or down") over the tabs, to switch")
         .onChange(of: key) { _, now in
             let symbol = symbol
+            // Another profile's window just come in place of the last
+            // (Browsers.join): its icon is simply its own. Turned over, it
+            // went from the icon of wherever that window last went — the
+            // one before, already turned once in the window left — and the
+            // icon turned twice for one swipe.
+            let quiet = browser.arrivedQuietly(at: browser.spaceID)
             DispatchQueue.main.async {
                 // With Reduce Motion on, the new icon is simply there.
-                withAnimation(Motion.reduced ? nil : .easeOut(duration: 0.22)) { shown = (now, symbol) }
+                withAnimation(Motion.reduced || quiet ? nil : .easeOut(duration: 0.22)) { shown = (now, symbol) }
             }
         }
         // Not where another profile's window brought you: that is a change
@@ -1455,7 +1513,8 @@ private struct SpaceButton: View {
                 // button didn't read as the one you're in.
                 // Hovered and at rest as the doors beside it are (Door, idea 1034).
                 // A dot pointed at or in hand shows its icon in its colour.
-                .foregroundStyle(current || (dotted && (hovering || carried)) ? (space.tint ?? Palette.ink)
+                // On Bold the ground is the space's own colour: its icon in it vanished.
+                .foregroundStyle(current || (dotted && (hovering || carried)) ? (greys.bold && current ? Palette.ink : space.tint ?? Palette.ink)
                                  : hovering ? Palette.ink.opacity(0.7) : greys.muted)
                 .opacity(dot ? 0 : current || hovering ? 1 : 0.75)
                 .scaleEffect(dot ? 0.3 : 1)
@@ -1477,7 +1536,7 @@ private struct SpaceButton: View {
                 // With dots, the icon among them says which it is: no wash.
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(current
-                          ? (dots ? .clear : space.tint.map { $0.opacity(0.18) } ?? greys.wash)
+                          ? (dots ? .clear : greys.bold ? greys.wash : space.tint.map { $0.opacity(0.18) } ?? greys.wash)
                           : (carried ? greys.wash : hovering && !dots ? greys.hover : .clear))
             )
             .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -1520,6 +1579,16 @@ private struct SpaceButton: View {
         }
         .accessibilityLabel(space.name)
         .accessibilityAddTraits(current ? .isSelected : [])
+        // A right click on any space's button, or its dot, brings up the
+        // space menu, as it does on a Mac's other buttons with a menu: a
+        // left click only opens it on the space you're in, so on the
+        // others the right click found nothing.
+        .overlay {
+            RightClick(menu: {
+                SpaceLookPopover.anchor = NSEvent.mouseLocation
+                return SpaceMenu.menu(for: browser)
+            })
+        }
     }
 }
 
@@ -2004,6 +2073,41 @@ enum Ask {
         }
     }
 
+    static func bookmarkTabs(_ count: Int, _ roots: [Bookmark], _ then: @escaping (String, Bookmark.ID?) -> Void) {
+        let alert = NSAlert()
+        alert.messageText = "Bookmark All Tabs"
+        alert.informativeText = count == 1 ? "Save 1 tab in a new folder." : "Save \(count) tabs in a new folder."
+
+        let field = NSTextField(frame: NSRect(x: 0, y: 34, width: 260, height: 24))
+        field.placeholderString = "Folder name"
+        field.stringValue = "Open Tabs"
+        field.setAccessibilityLabel("Folder name")
+
+        let destination = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 260, height: 26), pullsDown: false)
+        destination.setAccessibilityLabel("Save in")
+        destination.addItem(withTitle: "Top Level")
+        for (node, depth) in Bookmarks.folders(roots) {
+            let item = NSMenuItem(title: node.title, action: nil, keyEquivalent: "")
+            item.indentationLevel = min(depth + 1, 15)
+            item.representedObject = node.id
+            destination.menu?.addItem(item)
+        }
+        destination.selectItem(at: 0)
+
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 58))
+        box.addSubview(field)
+        box.addSubview(destination)
+        alert.accessoryView = box
+        alert.addButton(withTitle: "Save")
+        alert.addButton(withTitle: "Cancel")
+        alert.window.initialFirstResponder = field
+        show(alert) { ok in
+            let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard ok, !name.isEmpty else { return }
+            then(name, destination.selectedItem?.representedObject as? Bookmark.ID)
+        }
+    }
+
     /// A new space's name, and whether it keeps the sign-ins the others
     /// have — for when the column isn't there to hold the card.
     static func newSpace(then: @escaping (String, Bool) -> Void, cancelled: @escaping () -> Void) {
@@ -2025,6 +2129,33 @@ enum Ask {
             let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
             guard ok, !name.isEmpty else { cancelled(); return }
             then(name, fresh.state != .on)
+        }
+    }
+
+    static func newBookmark(title: String, address: String, invalid: Bool, then: @escaping (String, String) -> Void) {
+        let alert = NSAlert()
+        alert.messageText = "New Bookmark"
+        if invalid { alert.informativeText = "Enter an address Search can open, such as https://example.com." }
+
+        let nameField = NSTextField(frame: NSRect(x: 0, y: 32, width: 260, height: 24))
+        nameField.placeholderString = "Name (optional)"
+        nameField.stringValue = title
+        nameField.setAccessibilityLabel("Name")
+
+        let addressField = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        addressField.placeholderString = "Address"
+        addressField.stringValue = address
+        addressField.setAccessibilityLabel("Address")
+
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 56))
+        box.addSubview(nameField)
+        box.addSubview(addressField)
+        alert.accessoryView = box
+        alert.addButton(withTitle: "Save")
+        alert.addButton(withTitle: "Cancel")
+        alert.window.initialFirstResponder = invalid ? addressField : nameField
+        show(alert) { ok in
+            if ok { then(nameField.stringValue, addressField.stringValue) }
         }
     }
 

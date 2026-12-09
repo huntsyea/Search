@@ -334,19 +334,25 @@ struct TabBar: View {
         }
         .background {
             ZStack {
-                if browser.homeBehindChrome {
-                    Palette.ground.opacity(HomeBackground.chromeTint)
+                if browser.homeCanShow {
+                    HomeBlend(mix: browser.washMix, atRest: browser.homeBehindChrome) {
+                        Color.clear
+                    } home: {
+                        Palette.ground.opacity(HomeBackground.chromeTint)
+                    }
                 }
                 landing ? Palette.hover : Color.clear
                 // The space's colour, if it has one, over whatever ground the
                 // row lies on: the window's, or the one it brings along when
                 // it comes down over the page. On glass the glass wears it.
-                if !browser.glassUnder && !browser.homeBehindChrome { SpaceWash(look: browser.wash) }
+                if !browser.glassUnder { SpaceWash(look: browser.chromeWash, mix: browser.washMix) }
                 if browser.prefs.splitView {
                     SplitDropZone(browser: browser, tab: nil, kind: .strip)
                 }
             }
         }
+        // On a Bold space, its greys; otherwise as handed down.
+        .transformEnvironment(\.greys) { if browser.boldGround { $0 = .bold } }
         // Another space's run comes in at once, not tab by tab (see SideBar).
         .transaction(value: browser.spaceID) {
             $0.animation = nil
@@ -1010,6 +1016,9 @@ private struct TabPill: View, Equatable {
     @State private var dwelled = false
     @State private var shake: CGFloat = 0
     @State private var pressed = false
+    /// The press just made picked this tab (TabPress): the release has then
+    /// nothing left to do but let the press go.
+    @State private var selectedOnPress = false
     /// The page process's memory, in the title's place once the pointer has
     /// rested here (Settings › Tabs › Memory).
     @State private var memory: String?
@@ -1130,29 +1139,36 @@ private struct TabPill: View, Equatable {
         .modifier(Shake(travel: shake))
         .modifier(Give(pressed: pressed && prefs.tabsGive))
         .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-        .modifier(Pressing(down: $pressed, enabled: prefs.tabsGive))
-        // Never both at once.
+        // The press brings the tab forward, as a row down the column's does:
+        // on the release it was half a click late, which read as a pause on
+        // every click, and the give under the hand came before the tab did.
+        // A tab picked with ⌘ is the hand's for a drag, not a tab to choose.
         //
-        // A view carrying a single tap *and* a double tap has to wait out the
-        // system's double-click delay before it can conclude that a click was
-        // single — and that delay is a preference, adjustable up to a second.
-        // Which is exactly how long a tab took to come forward.
+        // What is left to the release is the tab already on screen: its
+        // address, and nothing at all on a pinned square.
         //
-        // So each tab carries one gesture. The pinned square you are already
-        // on has nothing to do on a single click, so it takes the double one
-        // and goes back to the page it was pinned at — or, there already,
-        // edits its letter; everything else answers the first click at
-        // once. Change Letter in the menu covers the rest.
-        .modifier(OneClick(double: live && pinned) {
-            guard TabClick.flags.intersection([.command, .shift, .option]).isEmpty else { return }
+        // The second press of a double-click is the press's own to hear, not
+        // a tap counting to two: a view carrying a single tap *and* a double
+        // tap has to wait out the system's double-click delay before it can
+        // conclude that a click was single — a preference, adjustable up to a
+        // second. So each tab carries one click (see PinDouble).
+        .modifier(TabPress(enabled: !editing && !lettering && !browser.isPickedAmongOthers(tab), active: live,
+                           selected: $selectedOnPress, pressing: $pressed, again: { opened in
+            // A pin's square only: another tab has no page to go home to.
+            guard pinned,
+                  PinDouble.goesHome(clicks: 2, live: live, opened: opened, wandered: PinDouble.wandered(tab)) else { return }
             browser.clearTabSelection()
-            if live && pinned {
-                browser.goHome(tab)
-            } else if live && !pinned {
-                browser.beginTabEdit(tab)
-            } else {
-                browser.select(tab)
-            }
+            browser.goHome(tab)
+        }) {
+            browser.clearTabSelection()
+            browser.select(tab, taking: true)
+        })
+        .modifier(OneClick(double: false) {
+            guard !selectedOnPress, TabClick.flags.intersection([.command, .shift, .option]).isEmpty else { return }
+            // A pinned square is already its page: a click on it does no more.
+            guard !(live && pinned) else { return }
+            browser.clearTabSelection()
+            if live { browser.beginTabEdit(tab) } else { browser.select(tab, taking: true) }
         })
         .modifier(ModifiedTabClick(browser: browser, tab: tab, enabled: !editing))
         .overlay { MiddleClick(act: close) }
@@ -1432,6 +1448,10 @@ struct Carried: ViewModifier {
     var land: ((CGPoint?) -> Bool)? = nil
     /// Over that block: faint, so the place it opened shows through.
     var faded = false
+    /// Called with the place it would take among its own rows, instead of
+    /// `move`: the rows are not moved for it, the place shown where it
+    /// would land (Side.showPlace), and they move once when it is let go.
+    var showPlace: ((Int) -> Void)? = nil
     /// Told when the tab is picked up and when it is put down, called off
     /// or cancelled: the row it is carried along can show its tabs' shapes.
     var holding: ((Bool) -> Void)? = nil
@@ -1513,6 +1533,10 @@ struct Carried: ViewModifier {
                         // After the update, which works out the half of a
                         // pair that was picked up.
                         lift(at: value.location)
+                        // Over another tab's middle, the split it would make
+                        // is shown on that row (TabMerge): not also a place
+                        // among the rows to move to (showPlace).
+                        if splitting, let showPlace, TabMerge.shared.shown != nil { showPlace(index) }
                         if splitting || crossed || overPage { return }
                         // A tab of a group, or one over a group, lands where
                         // it is let go (see GroupDropFrames.resolve) rather
@@ -1530,7 +1554,9 @@ struct Carried: ViewModifier {
                         } else {
                             target = Carried.slot(at: start + travel, carrying: index, in: steps)
                         }
-                        if target != index {
+                        if let showPlace {
+                            showPlace(target)
+                        } else if target != index {
                             reordered = true
                             withAnimation(Motion.settle) { move(target) }
                         }
@@ -1548,10 +1574,25 @@ struct Carried: ViewModifier {
                             // before anything else here.
                             let cancelled: Bool
                             if case .cancelled = finished.drop { cancelled = true } else { cancelled = false }
-                            if land?(cancelled ? nil : value.location) != true {
+                            // A split shown, onto a tab or a page, is what
+                            // letting go makes: the place among the rows a
+                            // row shows (showPlace) is called off for it.
+                            let splits: Bool
+                            switch finished.drop {
+                            case .onto, .stage: splits = true
+                            default: splits = false
+                            }
+                            if splits { _ = land?(nil) }
+                            if splits || land?(cancelled ? nil : value.location) != true {
                                 switch finished.drop {
-                                case .stage(let target, let onLeft):
-                                    browser.pair(source, with: target, onLeft: onLeft)
+                                case .stage(let target, let edge):
+                                    // A tab of a split carries the whole split.
+                                    if browser.split(for: source).map({ !$0.contains(target.id) }) == true {
+                                        browser.dropGroup(source, onto: target, on: edge)
+                                    } else {
+                                        browser.pair(source, with: target, on: edge,
+                                                     whole: browser.dropsOnWholeSplit(source, onto: target))
+                                    }
                                 case .onto(let target, let onLeft):
                                     // The pair stands where the tab it was
                                     // let go on is (Browser.pair).
@@ -2456,28 +2497,6 @@ struct TabPress: ViewModifier {
             monitor = nil
             DispatchQueue.main.async(execute: act)
             return event
-        }
-    }
-}
-
-/// Only whether the button is down on the view, by TabPress's means, for a
-/// tab whose click answers on release: the strip's pills.
-/// Only while tabs give (Settings › Tabs): otherwise the pill carries no
-/// gesture more than it did.
-struct Pressing: ViewModifier {
-    @Binding var down: Bool
-    var enabled = true
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if enabled {
-            // Gives up once the hand travels, as TabPress does. Held on
-            // however far it went, this kept the mouse from the drag that
-            // carries the tab, which never began.
-            content.onLongPressGesture(minimumDuration: .infinity, maximumDistance: TabPress.travel,
-                                       pressing: { down = $0 }, perform: {})
-        } else {
-            content
         }
     }
 }

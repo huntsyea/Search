@@ -269,6 +269,7 @@ struct Command: Identifiable {
 
         Command("view.sidebar", "Show Tabs in Sidebar", .view, KeyCombo("s", shift: true)) { $0.toggleSidebar() },
         Command("view.fold", "Hide Sidebar or Tab Bar", .view, KeyCombo("s")) { $0.toggleFold() },
+        Command(Command.floatingSidebar, "Toggle Floating Sidebar", .view, nil) { $0.toggleFloatingSidebar() },
         // Every tab group of the space at once, as Arc's folders (⌥⌘[ and ⌥⌘],
         // beside ⌘[ and ⌘], which go back and forward).
         Command("view.foldGroups", "Fold All Groups", .view, KeyCombo("[", option: true)) { $0.foldAllGroups(true) },
@@ -327,6 +328,14 @@ struct Command: Identifiable {
         Command("tabs.split", "Split Current Page", .tabs, KeyCombo("n", option: true)) { browser in
             guard browser.prefs.splitView else { return }
             browser.splitKey()
+        },
+        // No key until you give one (#2182): one more empty page beside the
+        // one with the keys, up to four, and on a page alone a split as
+        // ⌥⌘N makes one. Given ⌥⌘N, a split grows to four rather than
+        // coming apart.
+        Command("tabs.addPane", "Add Page to Split View", .tabs, nil) { browser in
+            guard browser.prefs.splitView else { return }
+            browser.addPaneKey()
         },
         Command("tabs.focusLeftPane", "Focus Left Page", .tabs, KeyCombo("left", control: true)) { browser in
             guard browser.prefs.splitView else { return }
@@ -389,9 +398,13 @@ struct Command: Identifiable {
 
         Command("history.show", "Show History…", .history, KeyCombo("y")) { $0.recalling = true },
         Command("history.downloads", "Downloads…", .history, KeyCombo("j", shift: true)) { $0.showDownloads() },
+        Command(Command.downloadsPanel, "Toggle Downloads Side Panel", .history, nil) { browser in
+            guard !browser.isPopup else { return }
+            browser.toggleDownloadsPanel()
+        },
         Command("history.archive", "Archived Tabs…", .history, nil) { $0.archiving = true },
         Command("history.clearData", "Clear Browsing Data…", .history, KeyCombo("delete", shift: true)) { $0.clearBrowsingData() },
-        Command("history.clear", "Clear History", .history, nil) { $0.clearHistory() },
+        Command("history.clear", "Clear History…", .history, nil) { $0.clearBrowsingData() },
     ] + (1...9).map { number in
         Command("spaces.\(number)", "Space \(number)", .spaces,
                 KeyCombo(String(number), command: false, control: true)) { browser in
@@ -569,8 +582,14 @@ final class ShortcutStore: ObservableObject {
         return nil
     }
 
-    /// `combo` for `id`, taken from whichever command had it.
+    /// `combo` for `id`, taken from whichever command had it. An
+    /// extension's command doesn't take a key WebKit refuses (see
+    /// KeyCombo.suitsExtensions).
     func assign(_ combo: KeyCombo, to id: String) {
+        if id.hasPrefix("ext:") && !combo.suitsExtensions {
+            NSSound.beep()
+            return
+        }
         if let other = owner(of: combo, except: id) { set(nil, for: other.id) }
         set(combo, for: id)
     }
@@ -606,9 +625,11 @@ final class ShortcutStore: ObservableObject {
     private func applied(_ id: String) {
         guard id.hasPrefix("ext:"), #available(macOS 15.4, *),
               let command = extensionCommands().first(where: { $0.id == id })?.command else { return }
-        let combo = key(for: id)
-        command.activationKey = combo?.key
-        command.modifierFlags = combo?.flags ?? []
+        // A key WebKit refuses it throws on, and with the key kept Search
+        // quit at every launch: such a key is never handed to it.
+        let combo = key(for: id), given = combo?.webKitKey
+        command.activationKey = given
+        command.modifierFlags = given == nil ? [] : combo?.flags ?? []
     }
 
     private func save() {
@@ -661,6 +682,31 @@ extension ShortcutStore {
 }
 
 extension KeyCombo {
+    /// Whether WebKit takes it as an extension command's key (webKitKey).
+    var suitsExtensions: Bool { webKitKey != nil }
+
+    /// The key as WebKit's WKWebExtension.Command takes it, or nil for one
+    /// it refuses: WebKit asserts on anything but one letter or digit, a
+    /// comma, a full stop, a space, or the function-key characters of the
+    /// arrows, F1–F12, Insert, Delete (forward), Home, End, Page Up and Page
+    /// Down. Handed anything else, ";" or a key's name ("left") alike, it
+    /// throws, and with the key saved Search quit at every launch. Named
+    /// keys are written as WebKit's characters; Return, Tab, Escape and
+    /// Backspace ("delete" here) it has none for.
+    var webKitKey: String? {
+        let named: [String: Unicode.Scalar] = ["up": "\u{F700}", "down": "\u{F701}", "left": "\u{F702}", "right": "\u{F703}", "space": " "]
+        if let scalar = named[key] { return String(Character(scalar)) }
+        if key.count > 1, key.hasPrefix("f"), let n = Int(key.dropFirst()), (1...12).contains(n),
+           let scalar = Unicode.Scalar(0xF704 + n - 1) {
+            return String(Character(scalar))
+        }
+        guard key.unicodeScalars.count == 1, let c = key.unicodeScalars.first else { return nil }
+        if ("a"..."z").contains(c) || ("0"..."9").contains(c) || c == "," || c == "." || c == " " { return key }
+        // A key WebKit itself read from a manifest comes back as its character.
+        let functionKeys: [ClosedRange<UInt32>] = [0xF700...0xF703, 0xF704...0xF70F, 0xF727...0xF729, 0xF72B...0xF72D]
+        return functionKeys.contains { $0.contains(c.value) } ? key : nil
+    }
+
     /// An extension command's key, as WebKit holds it.
     init?(activation key: String?, flags: NSEvent.ModifierFlags) {
         guard let key, !key.isEmpty else { return nil }
@@ -727,10 +773,12 @@ extension ShortcutStore {
 extension Command {
     /// The recent-tabs switcher's id (⌃Tab unless changed).
     static let recentTabs = "tabs.recent"
+    static let downloadsPanel = "history.toggleDownloadsPanel"
+    static let floatingSidebar = "view.floatingSidebar"
 
     /// Split View's commands: with it off, not listed, and their keys go on
     /// to the page.
-    static let split: Set<String> = ["tabs.split", "tabs.focusLeftPane", "tabs.focusRightPane", "tabs.focusOtherPane",
+    static let split: Set<String> = ["tabs.split", "tabs.addPane", "tabs.focusLeftPane", "tabs.focusRightPane", "tabs.focusOtherPane",
                                      "tabs.swapSplit", "tabs.separateSplit"]
     /// The AI add-on's: with it off, not listed.
     static let ai: Set<String> = ["view.summarize", "view.ask"]

@@ -86,6 +86,9 @@ struct Greys {
     /// The faintest ink, New tab's, the same way: on Vivid the opaque grey
     /// all but vanished into the colour.
     let faint: Color
+    /// On a space painted Bold: light ink and tiles on the colour, and the
+    /// tab in front a plain card of the page's ground.
+    var bold = false
     /// The hover of something that rests on `tile` (a pinned square): a
     /// step above it, short of `pinLive`. The plain `hover` is no darker
     /// than `tile` on the white (0.035 against 0.035), so a pin under the
@@ -101,6 +104,13 @@ struct Greys {
                              tile: shade(0.063, 0.073).opacity(0.55), pinLive: shade(0.10, 0.112), markLive: shade(0.063, 0.112),
                              washOnTile: shade(0.0294, 0.0342), hoverOnTile: shade(0.004, 0.005),
                              muted: shade(0.45, 0.5281), faint: shade(0.17, 0.236))
+    /// A Bold space's: the colour laid on at near full strength, so the
+    /// greys that read on the plain ground are lost in it. Stronger steps of
+    /// the same black (light) or white (dark), and quiet ink further from it.
+    static let bold = Greys(wash: shade(0.10, 0.28), hover: shade(0.06, 0.16),
+                            tile: shade(0.07, 0.2), pinLive: shade(0.16, 0.42), markLive: shade(0.12, 0.32),
+                            washOnTile: shade(0.05, 0.14), hoverOnTile: shade(0.03, 0.08),
+                            muted: shade(0.66, 0.82), faint: shade(0.42, 0.62), bold: true)
     static let frame = Greys(wash: shade(0.0628, 0.0865), hover: shade(0.0419, 0.0595),
                              tile: shade(0.0314, 0.0432), pinLive: shade(0.0995, 0.1243), markLive: shade(0.0628, 0.1243),
                              washOnTile: shade(0.0324, 0.0452), hoverOnTile: shade(0.0108, 0.0169),
@@ -229,10 +239,13 @@ enum Metrics {
         Shared.prefs.compactStrip && !Shared.prefs.sidebar ? 36 : 52
     }
     /// With the tabs down the side the page is a card: this far from the
-    /// window's edges (and from the column, folded away), and its corners
-    /// this round.
+    /// window's edges (and from the column, folded away).
     static let cardGap: CGFloat = 8
-    static let cardRadius: CGFloat = 10
+    /// The window's radius less the gap, so the corners nest (#2214).
+    @MainActor static let cardRadius: CGFloat = {
+        let window = CGFloat(WindowCorners.system)
+        return window > 0 ? max(0, window - cardGap) : 10
+    }()
 
     /// The page's outline on its card: round at all four corners, or at the
     /// bottom two only when the row above the page is inside the card with
@@ -623,6 +636,16 @@ enum Motion {
         reduced ? nil : .easeOut(duration: 0.14)
     }
 
+    /// The column's turn between titles and icons only (⌘S). Glide's spring
+    /// took half a second, sixty frames of the window laid out again on the
+    /// main thread: three spaces of 25 tabs missed every other frame at
+    /// 120 Hz, and a press cost 570 ms of it. 0.14 s turns in 345 ms and
+    /// stalls for half as long, in the time Arc slides its sidebar 90% of
+    /// the way.
+    static var turn: Animation? {
+        reduced ? nil : .easeOut(duration: 0.14)
+    }
+
     /// How far a tab gives while it is pressed (see Give): enough to feel
     /// under the pointer, about 3 points on a pill and 7 on a column row.
     static let give: CGFloat = 0.97
@@ -878,7 +901,7 @@ struct CardEdge: ViewModifier {
 private struct CardShape: InsettableShape {
     let on: Bool
     var insets = EdgeInsets()
-    var corner: CGFloat = Metrics.cardRadius
+    var corner: CGFloat
     var scale: CGFloat = 0
     var inset: CGFloat = 0
 

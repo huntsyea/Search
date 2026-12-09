@@ -61,6 +61,24 @@ final class SettingsIndexTests: XCTestCase {
         }
     }
 
+    func testExternalLinkDestinationIsFindableWithOrWithoutSpaces() throws {
+        let row = try XCTUnwrap(SettingsIndex.item(Preferences.littleKey))
+        XCTAssertEqual(row.page, .browsing)
+        XCTAssertEqual(row.group, "links")
+        XCTAssertFalse(row.advanced)
+        XCTAssertEqual(row.keys, [Preferences.littleKey])
+        for words in ["external links", "small window", "browser tab", "last-used space"] {
+            XCTAssertTrue(SettingsIndex.find(words).contains { $0.id == row.id }, words)
+        }
+        fresh {
+            let prefs = Preferences()
+            prefs.usesSpaces = false
+            XCTAssertTrue(SettingsIndex.applies(row, prefs))
+            prefs.usesSpaces = true
+            XCTAssertTrue(SettingsIndex.applies(row, prefs))
+        }
+    }
+
     func testOldSectionNames() {
         XCTAssertEqual(SettingsPanel.Page.named("shortcuts"), .keyboard)
         XCTAssertEqual(SettingsPanel.Page.named("downloads"), .general)
@@ -161,6 +179,12 @@ final class SettingsIndexTests: XCTestCase {
             prefs.sidebar = false
             XCTAssertFalse(SettingsIndex.applies(row, prefs))
         }
+    }
+
+    func testApplePasswordsDetailNamesTheFillInSignInsSetting() throws {
+        let apple = try XCTUnwrap(SettingsIndex.item("passwords.apple"))
+        let fill = try XCTUnwrap(SettingsIndex.item("passwords.fill"))
+        XCTAssertTrue(apple.detail.contains(fill.title), "the row should name the setting that controls suggestions")
     }
 
     /// Stay connected after Search quits (#1515): No unless chosen, with
@@ -540,5 +564,13 @@ final class SettingsIndexTests: XCTestCase {
         XCTAssertFalse(PageView.swipeTaps, "the swipe reads it at once")
         XCTAssertEqual(SettingsIndex.values(prefs)["swipe.taps"] as? Bool, false)
         XCTAssertFalse(Preferences().swipeTaps, "kept across launches")
+    }
+
+    /// The order of spaces is changed from the Spaces row's list: the row
+    /// is found by reorder or arrange, and the list is under it.
+    func testSpacesAreFoundByReorderOrArrange() {
+        for words in ["reorder", "order", "arrange"] {
+            XCTAssertTrue(SettingsIndex.find(words).contains { $0.id == "spaces" }, words)
+        }
     }
 }

@@ -92,7 +92,7 @@ extension Browser {
             turnTicket += 1
             let ticket = turnTicket
             if !columnTurning { columnTurning = true }
-            withAnimation(Motion.glide) {
+            withAnimation(Motion.turn) {
                 if prefs.narrowStrip { prefs.narrowed = false } else { prefs.turnIconsByFold() }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
@@ -116,6 +116,8 @@ extension Browser {
         // Only if it was out: set at all, every row of the column is built
         // again, 30 of them with 30 tabs, before the slide starts.
         if peeking { peeking = false }
+        // A reveal from the keyboard may still be waiting for its first frame.
+        floatingSidebarHeld = false
         foldTicket += 1
         // Going away, however the column or the strip moves, what a page
         // grows into is in its own colour until WebKit has drawn it there
@@ -320,10 +322,33 @@ extension Browser {
         }
     }
 
+    var canToggleFloatingSidebar: Bool {
+        prefs.sidebar && folded && !frontFillsHere && !isPopup
+    }
+
+    func toggleFloatingSidebar() {
+        guard canToggleFloatingSidebar else { return }
+        if dismissFloatingSidebar() { return }
+        floatingSidebarHeld = true
+        if !peeking { peek(true, fromShortcut: true) }
+    }
+
+    func dismissFloatingSidebar() -> Bool {
+        guard floatingSidebarHeld else { return false }
+        floatingSidebarHeld = false
+        if peeking { peek(false) }
+        return true
+    }
+
     /// The folded column out over the page, or back in.
-    func peek(_ out: Bool) {
+    func peek(_ out: Bool, fromShortcut: Bool = false) {
         if out, leavingOnGlass { leaveOnGlass(false) }
-        moveColumn(out: out) { self.peeking = out }
+        moveColumn(out: out) {
+            // In fade mode the reveal starts a turn later. It may have
+            // been dismissed or docked while waiting for that frame.
+            guard !fromShortcut || (self.floatingSidebarHeld && self.canToggleFloatingSidebar) else { return }
+            self.peeking = out
+        }
     }
 
     /// A page filling the screen in front of this window. With
@@ -611,14 +636,17 @@ struct Fold: View {
 
     /// Whether ⌘S's icons-only column is to be open with its titles over
     /// the page (idea 1604), the pointer `distance` in from the window's
-    /// side and `over` the window: opened by the edge itself, as a column
-    /// folded by ⌘S is brought out, not with the button held; kept open
-    /// while the pointer is over it (`width`, the titles'), or something of
-    /// the column's own holds it.
+    /// side and `over` the window: opened by the pointer on the icons
+    /// themselves, which is what a hand reaching for them is over, not only
+    /// by the few points of the edge; not with the button held, so a tile
+    /// carried up the column doesn't open them mid-drag. Kept open while the
+    /// pointer is over it (`width`, the titles'), or something of the
+    /// column's own holds it. Nothing moves down the column as they open
+    /// (SideBar keeps the icons' places), so the hand stays on its tile.
     static func iconsOpen(opened: Bool, over: Bool, distance: CGFloat, width: CGFloat,
                           pressed: Int, holding: Bool) -> Bool {
         if opened { return holding || (over && distance >= 0 && distance < width) }
-        return over && distance >= 0 && distance < edge && edgeBrings(pressed: pressed)
+        return over && distance >= 0 && distance < Metrics.iconColumn && edgeBrings(pressed: pressed)
     }
 
     /// Whether the pointer is watched at all for the column's edge: not with
@@ -904,6 +932,10 @@ struct Fold: View {
     private func watch() {
         if folding || opensIcons {
             pointer.start { follow() }
+            // What the pointer is already doing: one that came to the edge
+            // or the icons before the watch began never moved again, and
+            // the column waited for a move that didn't come.
+            follow()
         } else {
             pointer.stop()
         }
@@ -1030,8 +1062,8 @@ struct Fold: View {
     }
 
     /// ⌘S's icons-only column: open with its titles over the page once the
-    /// pointer is at the window's edge, as a column folded by ⌘S would come
-    /// out there, and back to its icons a moment after the pointer leaves it
+    /// pointer is on the icons, as a column folded by ⌘S comes out at the
+    /// edge, and back to its icons a moment after the pointer leaves it
     /// (idea 1604). ⌘S while it is open gives it its titles for good.
     private func followIcons(in window: NSWindow) {
         let screen = NSEvent.mouseLocation
@@ -1047,15 +1079,18 @@ struct Fold: View {
         let popup = if #available(macOS 15.4, *) { ExtensionPopup.shared.isUp } else { false }
         let open = Fold.iconsOpen(opened: prefs.iconsOpened, over: inWindow && !corner && (front || top == window.windowNumber),
                                   distance: distance, width: prefs.columnWidth, pressed: NSEvent.pressedMouseButtons,
-                                  holding: onOwnPanel || popup || holding || pointer.edgeHeld || browser.editingTab != nil)
+                                  holding: onOwnPanel || popup || holding || pointer.edgeHeld
+                                      || browser.editingTab != nil || Bench.iconsHeld)
         if open {
             if let leaving { leaving.cancel(); self.leaving = nil }
-            if !prefs.iconsOpened { withAnimation(Motion.folding(out: true)) { prefs.iconsOpened = true } }
+            // A hover's answer, not a slide: the hand is already on its tile,
+            // and the titles are out within a frame or two of it.
+            if !prefs.iconsOpened { withAnimation(Motion.quick) { prefs.iconsOpened = true } }
         } else if prefs.iconsOpened, leaving == nil {
             let going = DispatchWorkItem {
                 leaving = nil
                 guard prefs.iconsOpened, browser.editingTab == nil, !holding else { return }
-                withAnimation(Motion.folding(out: false)) { prefs.iconsOpened = false }
+                withAnimation(Motion.quick) { prefs.iconsOpened = false }
             }
             leaving = going
             DispatchQueue.main.asyncAfter(deadline: .now() + Fold.grace, execute: going)
@@ -1145,6 +1180,7 @@ struct Fold: View {
     /// Out at once; in only once the pointer has stayed away for the grace,
     /// counted from when it left rather than from its latest move.
     private func peek(_ out: Bool) {
+        guard !browser.floatingSidebarHeld else { return }
         if out {
             if let leaving {
                 leaving.cancel()
@@ -1156,7 +1192,7 @@ struct Fold: View {
             guard leaving == nil else { return }
             let going = DispatchWorkItem {
                 leaving = nil
-                guard browser.editingTab == nil, !holding else { return }
+                guard !browser.floatingSidebarHeld, browser.editingTab == nil, !holding else { return }
                 browser.peek(false)
             }
             leaving = going

@@ -143,10 +143,12 @@ enum Web {
         return config
     }
 
-    /// What a page may not play until it is clicked or a key pressed: sound,
-    /// and video as well with Settings › General › Videos wait for a click.
+    /// What a page may not play until it is clicked or a key pressed, as
+    /// Settings › Auto-play says: sound (Stop Media with Sound), video as
+    /// well (Never Auto-Play), or nothing (Allow All Auto-Play).
     static var playback: WKAudiovisualMediaTypes {
-        Store.settings.bool(forKey: Preferences.waitsKey) ? .all : .audio
+        if Store.settings.bool(forKey: Preferences.waitsKey) { return .all }
+        return Store.settings.bool(forKey: Preferences.soundKey) ? [] : .audio
     }
 
     /// Every live page view, for preferences that apply across windows and for the bench.
@@ -263,18 +265,17 @@ enum Muter {
 }
 
 /// Sites you let play sound by themselves, from the site card: Safari's
-/// per-site Allow All Auto-Play (#223). Every other site keeps the default,
-/// sound waiting for a click. Remembered for the site, as its zoom is, and
-/// never from a private tab. Settings › Videos wait for a click wins: with
-/// it on, no site plays by itself.
+/// per-site Allow All Auto-Play (#223). Every other site follows Settings ›
+/// Auto-play: Stop Media with Sound, the default, keeps sound waiting for a
+/// click; Allow All Auto-Play lets every site play with its sound; Never
+/// Auto-Play lets no site play by itself, whatever its card says. A site's
+/// switch is remembered, as its zoom is, and never from a private tab.
 ///
 /// WebKit takes it for each page as it loads, through the page's own
 /// preferences, under a name outside the public framework — asked for
 /// first, as `Muter` asks, so a WebKit without it only leaves the site
 /// waiting for a click. Its values, checked on macOS 26: 0 the default,
-/// 1 allow, 2 allow without sound, 3 deny. Allow lets video play whatever
-/// `mediaTypesRequiringUserActionForPlayback` says, which is why the
-/// global switch is asked here and not left to that.
+/// 1 allow, 2 allow without sound, 3 deny.
 enum Autoplay {
     private static func key(_ host: String) -> String { "autoplay." + host }
 
@@ -292,21 +293,22 @@ enum Autoplay {
     }
 
     /// For a page about to load at `url`, in a view made with `made`:
-    /// allowed to play, held to what Settings › Videos wait for a click says
-    /// now, or left alone. WebKit fixes `made` when the view is made, so a
-    /// tab open before the switch moved — and a link opened from it, with a
-    /// copy of its configuration — kept the old answer until it slept: with
-    /// the switch off again, its videos still waited for a click. The page's
-    /// own policy says what the switch says instead, from its next load.
+    /// allowed to play, held to what Settings › Auto-play says now, or left
+    /// alone. WebKit fixes `made` when the view is made, so a tab open
+    /// before the choice moved — and a link opened from it, with a copy of
+    /// its configuration — kept the old answer until it slept. The page's
+    /// own policy says what the choice says instead, from its next load.
     static func apply(to preferences: WKWebpagePreferences, for url: URL, shy: Bool,
                       made: WKAudiovisualMediaTypes) {
         let waits = Store.settings.bool(forKey: Preferences.waitsKey)
+        let all = !waits && Store.settings.bool(forKey: Preferences.soundKey)
         let policy: Int
-        if !waits, !shy, let host = url.host(), allowed(host) {
+        if all || (!waits && !shy && url.host().map(allowed) == true) {
             policy = 1
         } else if waits, !made.contains(.video) {
             policy = 3
-        } else if !waits, made.contains(.video) {
+        } else if !waits, made != .audio {
+            // Made under Never or Allow All: sound waits again.
             policy = 2
         } else {
             return
@@ -479,6 +481,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
 
     func didCommit() {
         documentGeneration &+= 1
+        if let page = built, page.navigationRevision != 0 { page.navigationMode = nil }
         lastHeard = nil
         built?.draftFrames.removeAll()
         popupGesture.clear()
@@ -675,11 +678,34 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     }
 
     func adoptIcon() {
+        // Its own page's, while it is on that page: not the one another tab
+        // of the site just drew.
+        if page == nil, keepsLiveIcon() { return }
         // Set only when it is another picture: each setting draws this tab's
         // row again, and an icon arriving for a site sets it on every tab of
         // that site in every window.
         let new = page.map(\.glyph) ?? Favicons.shared.cached(for: address, shy: shy)
         if icon !== new { icon = new }
+    }
+
+    /// The icon this tab's own page changed to after loading, and the site
+    /// and page it was drawn on. Gmail draws its unread count into its icon,
+    /// and every profile's Gmail is the same address: the count is this
+    /// tab's account's, not the site's, and kept for the site it went on
+    /// every profile's pin (#2211); a tab's number drawn by an extension
+    /// went on its neighbours' the same way (#1533).
+    var liveIcon: (site: String, page: String, image: NSImage)?
+
+    /// Whether the tab is still on the page its live icon was drawn on, and
+    /// so wears it; one gone to another page lets it go.
+    @discardableResult
+    func keepsLiveIcon() -> Bool {
+        guard let live = liveIcon, let address, Favicons.site(address) == live.site, Favicons.page(address) == live.page else {
+            liveIcon = nil
+            return false
+        }
+        if icon !== live.image { icon = live.image }
+        return true
     }
 
     /// True while the caret is in something on the page that takes typing.
@@ -1243,6 +1269,9 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     /// That picture, over the stage while the page is rebuilt underneath it:
     /// coming back to a tab that slept starts from what you left, not white.
     @Published private(set) var cover: NSImage?
+    /// Its page went to another window, picked there (Twins.takeLivePage):
+    /// the stage says so over the picture of it, until it has a page again.
+    @Published var away = false
 
     private var watch: [NSKeyValueObservation] = []
 
@@ -1349,6 +1378,22 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
         store = Spaces.store(for: space)
         if Store.testing { Tab.live.add(self) }
     }
+
+    /// A tab only drawn, never loaded: another profile's, read from its
+    /// files for a swipe to show (PeekBeyond). It doesn't open or wake that
+    /// profile's store, with its cookies, for a picture: it has an empty
+    /// one of no profile's, so that even a load by mistake would carry
+    /// nothing of either profile.
+    init(drawing: Void) {
+        shy = false
+        bench = false
+        store = Tab.drawingStore
+        if Store.testing { Tab.live.add(self) }
+    }
+
+    /// The store of every tab only drawn (init(drawing:)): kept in memory
+    /// alone, and shared by them all.
+    static let drawingStore = WKWebsiteDataStore.nonPersistent()
 
     /// Every tab still in memory, on a test run, for the bench's `alive`
     /// (Tests/memory_close.py): a tab closed and still counted here is
@@ -1633,6 +1678,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
         // Every frame: the Return that picks a composed word (Chinese,
         // Japanese input) isn't a page's "send" (CompositionReturn.swift).
         add(CompositionReturn.script, .atDocumentStart, mainFrameOnly: false, in: Web.world)
+        add(ModernKeys.pageScript, .atDocumentEnd, mainFrameOnly: true, in: Web.world)
         // Every frame: one of the page's own origin offers its sign-in's
         // boxes the page's accounts; any other returns at once (see the
         // script's first lines).
@@ -2379,11 +2425,15 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     /// and build the view again with the destination's store.
     func rehome(in space: UUID) {
         guard !shy, !bench, store !== Spaces.store(for: space) else { return }
+        // Pictures of the page under the sign-ins it leaves, and a word that
+        // its page is in another window (Twins.takeLivePage): neither is so
+        // here, whether it had a view or was asleep.
+        picture = nil
+        cover = nil
+        away = false
         if let built {
             memory = built.isLoading ? nil : built.interactionState
             pending = address ?? built.url
-            picture = nil
-            cover = nil
             discard()
         }
         configuration = Web.configuration(space: space)
@@ -2705,6 +2755,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
         guard let url = pending else { return false }
         useExtensionConfiguration(for: url)
         pending = nil
+        away = false
         failure = nil
         reading = 0
         reader = false
@@ -4151,14 +4202,19 @@ final class PageView: WKWebView {
 
     // MARK: - keys the page didn't use
 
+    /// nil after a navigation that could restore an older document with its own enabled keys.
+    fileprivate var navigationMode: ModernKeys.Mode? = .off {
+        didSet { navigationRevision &+= 1 }
+    }
+    private(set) var navigationRevision = 0
+
     /// The keys lately handed to the page. WebKit sends a key the page didn't
     /// use back up the responder chain — the same event, a second time —
     /// where nothing takes it and macOS plays its "can't do that" sound.
     /// Editors that put the text in themselves (X's reply box, anything built
     /// on Draft.js) leave WebKit thinking their keys unused, and so does a
     /// game that moves on the arrows without saying so (#402). Safari keeps
-    /// those quiet, and so does this view. The app's own shortcuts never get
-    /// this far: its key monitor takes them before the page sees the key.
+    /// those quiet, and so does this view.
     ///
     /// Several, not the last one: WebKit answers a moment later, and keys
     /// pressed quickly — or held, repeating — arrive before the answer for
@@ -4179,6 +4235,13 @@ final class PageView: WKWebView {
         let now = event.timestamp
         handed.removeAll { now - $0.timestamp > 2 }
         if handed.count > 32 { handed.removeFirst(handed.count - 32) }
+        let mode: ModernKeys.Mode = Shared.prefs.singleKeyNavigation
+            ? ModernKeys.browser(for: self).map(ModernKeys.Mode.init) ?? .off : .off
+        if mode != navigationMode {
+            navigationMode = mode
+            callInSearch("globalThis.__searchModernKeys = {keys: new Set(keys), revision}",
+                         arguments: ["keys": mode.keys, "revision": navigationRevision])
+        }
         super.keyDown(with: event)
     }
 

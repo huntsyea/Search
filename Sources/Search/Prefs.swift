@@ -599,6 +599,10 @@ final class Preferences: ObservableObject {
     @Published var addressLine: Bool {
         didSet { store.set(addressLine, forKey: "address.shown") }
     }
+    /// Where Open Address brings up its field while the bar is on screen.
+    @Published var floatingAddressOnCommand: Bool {
+        didSet { store.set(floatingAddressOnCommand, forKey: "address.floatingOnCommand") }
+    }
     /// Scroll bars fade away when nothing is scrolling, whatever the Mac is
     /// set to (see Scrollbars.swift). Off unless asked for.
     @Published var scrollbarsFade: Bool {
@@ -864,6 +868,12 @@ final class Preferences: ObservableObject {
     @Published var newTabEveryTime: Bool {
         didSet { store.set(newTabEveryTime, forKey: "tabs.newEveryTime") }
     }
+    /// With After current, ⌘T's new tab goes right after the tab you're
+    /// on too, as a ⌘-clicked link does (see Browser.placeForNewTab). Off
+    /// unless asked for: ⌘T's tab goes at the end.
+    @Published var newTabAfterCurrent: Bool {
+        didSet { store.set(newTabAfterCurrent, forKey: "tabs.newAfterCurrent") }
+    }
     /// Where a new tab goes in the row. Next unless asked for.
     @Published var newTabPlace: NewTabPlace {
         didSet { store.set(newTabPlace.rawValue, forKey: "tabs.newPlace") }
@@ -886,6 +896,12 @@ final class Preferences: ObservableObject {
     /// one, so in the others (see Twins.swift). Off unless asked for.
     @Published var mirrorsTabs: Bool {
         didSet { store.set(mirrorsTabs, forKey: "tabs.mirror") }
+    }
+    /// A tab every window lists, or a pin, is one page, not one in each:
+    /// picked in a window, its page goes there from the window that had it
+    /// (see Twins.takeLivePage). Off unless asked for.
+    @Published var movesLivePages: Bool {
+        didSet { store.set(movesLivePages, forKey: "tabs.livePages") }
     }
     /// What a launch opens on, as Settings › When Search opens offers it:
     /// read from and written to start.fresh alone, so a choice made with
@@ -1344,6 +1360,9 @@ final class Preferences: ObservableObject {
     @Published var splitControls: Bool {
         didSet { store.set(splitControls, forKey: "split.controls") }
     }
+    @Published var singleKeyNavigation: Bool {
+        didSet { store.set(singleKeyNavigation, forKey: "keys.singleNavigation") }
+    }
     /// ⌫ goes back a page and ⇧⌫ forward, as Safari once had it: only when
     /// no field or editable text has the keys and nothing else is held,
     /// which WebKit decides (see Web.backspace). Off unless asked for, as
@@ -1460,6 +1479,14 @@ final class Preferences: ObservableObject {
         didSet { store.set(spaceDots, forKey: Preferences.spaceDotsKey) }
     }
     nonisolated static let spaceDotsKey = "spaces.dots"
+    /// The space's icon and name above the column's rows, as Arc heads its
+    /// pinned tabs with the space's name. Off unless asked for, and only with
+    /// spaces on.
+    @Published var spaceHeading: Bool {
+        didSet { store.set(spaceHeading, forKey: Preferences.spaceHeadingKey) }
+    }
+    nonisolated static let spaceHeadingKey = "spaces.heading"
+    var showsSpaceHeading: Bool { spaceHeading && usesSpaces }
     /// Whether the space buttons stand in for the dot: asked for, with spaces on.
     var showsSpaceButtons: Bool { spaceButtons && usesSpaces }
     /// A button at the column's foot that lays every space's column out
@@ -1593,6 +1620,13 @@ final class Preferences: ObservableObject {
         didSet { store.set(waitsForPlay, forKey: Preferences.waitsKey) }
     }
     nonisolated static let waitsKey = "media.click"
+    /// Every site plays its videos with sound, as Safari's Allow All
+    /// Auto-Play has it; waitsForPlay wins. Off unless asked for. The two
+    /// are Settings › Auto-play (see Preferences.autoplay).
+    @Published var playsSound: Bool {
+        didSet { store.set(playsSound, forKey: Preferences.soundKey) }
+    }
+    nonisolated static let soundKey = "media.sound"
     /// Empty follows the Mac's preferred language.
     @Published var translateTarget: String {
         didSet { store.set(translateTarget, forKey: "translate.target") }
@@ -1866,9 +1900,10 @@ final class Preferences: ObservableObject {
     /// code that asks and the tests that turn it off; never written.
     @Published var splitView = true
     /// A tab carried down the column and held over the middle of another
-    /// tab pairs the two in Split View when let go (see TabMerge). It changes
-    /// how a carried tab passes the others (Carried.slot(pointer:)), so off
-    /// unless asked for (PR 1497 review, Drice).
+    /// tab pairs the two in Split View when let go (see TabMerge), as Arc's
+    /// do. It changes how a carried tab passes the others
+    /// (Carried.slot(pointer:)); on unless turned off (it was off unless
+    /// asked for, PR 1497 review, and a tab dropped on a tab did nothing).
     @Published var splitsOnDrop: Bool {
         didSet { store.set(splitsOnDrop, forKey: "tabs.dropOnto") }
     }
@@ -2053,6 +2088,7 @@ final class Preferences: ObservableObject {
         menuBarOverPage = store.bool(forKey: "window.menuBarOver")
         squareFolded = store.bool(forKey: "window.squareFolded")
         addressLine = store.bool(forKey: "address.shown")
+        floatingAddressOnCommand = store.bool(forKey: "address.floatingOnCommand")
         let fades = store.bool(forKey: "scrollbars.fade")
         scrollbarsFade = fades
         Scrollbars.fade = fades
@@ -2114,9 +2150,11 @@ final class Preferences: ObservableObject {
         // Built in, with no switch since 27 Nov 2026; a choice made before stands (see Retired).
         swipeBackCloses = Retired.on("tabs.swipeBackCloses", store)
         mirrorsTabs = store.bool(forKey: "tabs.mirror")
+        movesLivePages = store.bool(forKey: "tabs.livePages")
         privateTabsInSeparateWindow = store.bool(forKey: "tabs.privateWindow")
         newTabsArePrivate = store.bool(forKey: "tabs.newPrivate")
         newTabEveryTime = store.bool(forKey: "tabs.newEveryTime")
+        newTabAfterCurrent = store.bool(forKey: "tabs.newAfterCurrent")
         newTabPlace = store.string(forKey: "tabs.newPlace").flatMap(NewTabPlace.init(rawValue:)) ?? .next
         startsFresh = store.bool(forKey: Preferences.freshKey)
         confirmsQuit = store.bool(forKey: Preferences.confirmQuitKey)
@@ -2276,6 +2314,7 @@ final class Preferences: ObservableObject {
         escapeTwice = store.bool(forKey: "fullscreen.escapeTwice")
         keepsWindow = store.bool(forKey: "fullscreen.keepsWindow")
         waitsForPlay = store.bool(forKey: Preferences.waitsKey)
+        playsSound = store.bool(forKey: Preferences.soundKey)
         translateTarget = store.string(forKey: "translate.target") ?? ""
         translateAlways = Set(store.stringArray(forKey: PageTranslator.alwaysKey) ?? [])
         installsUpdates = store.object(forKey: Updater.installKey) as? Bool ?? true
@@ -2285,9 +2324,12 @@ final class Preferences: ObservableObject {
         peekClick = store.string(forKey: "links.peekClick").flatMap(PeekClick.init(rawValue:)) ?? .shift
         peekStays = store.bool(forKey: "links.peek.stays")
         optionClickSplits = store.bool(forKey: "links.optionSplit")
-        splitsOnDrop = store.bool(forKey: "tabs.dropOnto")
+        // On unless turned off: a tab let go on another makes a split, as
+        // in Arc.
+        splitsOnDrop = store.object(forKey: "tabs.dropOnto") as? Bool ?? true
         splitsSideBySide = store.bool(forKey: "tabs.splitRow")
         splitControls = store.bool(forKey: "split.controls")
+        singleKeyNavigation = store.bool(forKey: "keys.singleNavigation")
         backspaceGoesBack = store.bool(forKey: Preferences.backspaceKey)
         tabHighlightsLinks = store.bool(forKey: Preferences.tabLinksKey)
         escapeStopsLoading = store.bool(forKey: "keys.escapeStops")
@@ -2305,6 +2347,7 @@ final class Preferences: ObservableObject {
         sendsLinksToSpaces = store.bool(forKey: SpaceRoutes.key)
         spaceButtons = store.bool(forKey: Preferences.spaceButtonsKey)
         spaceDots = store.bool(forKey: Preferences.spaceDotsKey)
+        spaceHeading = store.bool(forKey: Preferences.spaceHeadingKey)
         spreadDoor = store.bool(forKey: Preferences.spreadDoorKey)
         spreadPages = store.bool(forKey: Preferences.spreadPagesKey)
         spaceRoutes = (store.array(forKey: SpaceRoutes.rulesKey) ?? []).compactMap(SpaceRoute.init(plist:))
@@ -2472,6 +2515,7 @@ final class Preferences: ObservableObject {
         take(\.menuBarOverPage, store.bool(forKey: "window.menuBarOver"))
         take(\.squareFolded, store.bool(forKey: "window.squareFolded"))
         take(\.addressLine, store.bool(forKey: "address.shown"))
+        take(\.floatingAddressOnCommand, store.bool(forKey: "address.floatingOnCommand"))
         take(\.scrollbarsFade, store.bool(forKey: "scrollbars.fade"))
         take(\.addressWidth, "address.width", store.string(forKey: "address.width").flatMap(AddressWidth.init), or: .small)
         take(\.addressPlace, "address.place", store.string(forKey: "address.place").flatMap(AddressPlace.init), or: .side)

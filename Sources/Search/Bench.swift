@@ -27,6 +27,10 @@ import WebKit
 final class Bench {
     /// The bookmark button's list held off screen for `dropdown popover`.
     static var dropdownHeld: NSViewController?
+    /// The icons opened over the page held open while the pointer is
+    /// elsewhere, for `icons` with "opened": a probe has no pointer on the
+    /// column, and the fold would take the titles back in a moment.
+    static var iconsHeld = false
     static var dropdownMade: (ms: Double, rows: Int) = (0, 0)
 
     static let shared = Bench()
@@ -762,7 +766,7 @@ final class Bench {
                 return
             }
             guard let tab = find(request, in: browser) else { answer(missing(request)); return }
-            browser.select(tab)
+            browser.select(tab, taking: true)
             answer(describe(tab))
 
         case "text":
@@ -2000,6 +2004,93 @@ final class Bench {
                         "coveredAfter": web.subviews.filter { $0 is FoldCover }.count])
             }
 
+        case "selecttime":
+            // Two tabs picked in turn, the way a click picks one and then the
+            // other: what the model does, then the window's layout and its
+            // drawing, apart. The two have pages already built, so nothing
+            // here is a page being made. Test runs only.
+            guard Store.testing else { answer(["error": "selecttime is for test runs"]); return }
+            guard let window = browser.window else { answer(["error": "selecttime needs a window"]); return }
+            let awake = browser.tabs.filter { $0.built != nil }
+            guard awake.count >= 2 else { answer(["error": "selecttime needs two pages built"]); return }
+            let picks = min(400, request["picks"] as? Int ?? 20)
+            let before = Bench.bodies["row", default: 0]
+            var times: [Double] = []
+            var models: [Double] = []
+            var layouts: [Double] = []
+            for step in 0..<picks {
+                let tab = awake[step % 2]
+                let start = CFAbsoluteTimeGetCurrent()
+                browser.select(tab)
+                let modelled = CFAbsoluteTimeGetCurrent()
+                window.contentView?.layoutSubtreeIfNeeded()
+                let laid = CFAbsoluteTimeGetCurrent()
+                window.displayIfNeeded()
+                models.append((modelled - start) * 1000)
+                layouts.append((laid - modelled) * 1000)
+                times.append((CFAbsoluteTimeGetCurrent() - start) * 1000)
+            }
+            let sorted = times.sorted()
+            let model = models.sorted()
+            let laid = layouts.sorted()
+            answer(["picks": times.count, "tabs": browser.tabs.count,
+                    "p50": (sorted[sorted.count / 2] * 10).rounded() / 10,
+                    "max": (sorted.last! * 10).rounded() / 10,
+                    "total": (times.reduce(0, +) * 10).rounded() / 10,
+                    "modelP50": (model[model.count / 2] * 10).rounded() / 10,
+                    "laidP50": (laid[laid.count / 2] * 10).rounded() / 10,
+                    "drawnP50": ((sorted[sorted.count / 2] - model[model.count / 2] - laid[laid.count / 2]) * 10).rounded() / 10,
+                    "rows": Bench.bodies["row", default: 0] - before])
+
+        case "movetime":
+            // A tab moved among the loose rows, over and over, the way a
+            // carried row reorders as it passes another: what one move costs
+            // the main thread, and how many rows are built for it. Test runs
+            // only.
+            guard Store.testing else { answer(["error": "movetime is for test runs"]); return }
+            guard let window = browser.window, browser.tabs.count > 4 else {
+                answer(["error": "movetime needs a window and tabs"]); return
+            }
+            let loose = browser.tabs.filter { $0.pin == nil }
+            guard loose.count > 2 else { answer(["error": "movetime needs loose tabs"]); return }
+            let tab = loose[1]
+            // "via": "pin" moves it through the pins' own call (Browser.move),
+            // "place": no model move at all, only the layout, "dirty": the
+            // window told and nothing moved at all. "moves" sets how many,
+            // "reduceMotion" whether the springs run.
+            let via = request["via"] as? String
+            let count = min(4000, request["moves"] as? Int ?? 20)
+            if request.keys.contains("reduceMotion") { Motion.testReduceMotion = request["reduceMotion"] as? Bool }
+            let before = Bench.bodies["row", default: 0]
+            var times: [Double] = []
+            var models: [Double] = []
+            for step in 0..<count {
+                let to = step % 2 == 0 ? loose.count - 1 : 0
+                let start = CFAbsoluteTimeGetCurrent()
+                if via != "place" {
+                    if via == "dirty" {
+                        browser.objectWillChange.send()
+                    } else if via == "pin" {
+                        browser.move(tab, to: step % 2 == 0 ? browser.tabs.count - 1 : 0)
+                    } else {
+                        browser.moveDisplayedTab(tab, to: to + browser.pinnedCount)
+                    }
+                }
+                let modelled = CFAbsoluteTimeGetCurrent()
+                window.contentView?.layoutSubtreeIfNeeded()
+                window.displayIfNeeded()
+                models.append((modelled - start) * 1000)
+                times.append((CFAbsoluteTimeGetCurrent() - start) * 1000)
+            }
+            let sorted = times.sorted()
+            let model = models.sorted()
+            answer(["moves": times.count, "p50": (sorted[sorted.count / 2] * 10).rounded() / 10,
+                    "max": (sorted.last! * 10).rounded() / 10,
+                    "total": (times.reduce(0, +) * 10).rounded() / 10,
+                    "modelP50": (model[model.count / 2] * 10).rounded() / 10,
+                    "layoutP50": ((sorted[sorted.count / 2] - model[model.count / 2]) * 10).rounded() / 10,
+                    "rows": Bench.bodies["row", default: 0] - before])
+
         case "bodies":
             // How many times each counted body was drawn (Bench.count) since
             // the last ask, and cleared. Test runs only.
@@ -2327,10 +2418,32 @@ final class Bench {
             var samples: [[Double]] = []
             let began = CACurrentMediaTime()
             let total = ms / 1000 + Double(glide) * every + 2
+            // The look a window's wash draws most of: its colour's number,
+            // 0 for none, 99 for a gradient.
+            let drawn = { (b: Browser) -> Double in
+                let look = b.washMix.now.map { $0.amount >= 0.5 ? $0.toward : $0.from } ?? b.chromeWash
+                switch look {
+                case .colour(let n)?: return Double(n)
+                case .gradient?: return 99
+                case nil: return 0
+                }
+            }
+            // How much of the Home background lies behind a window's chrome.
+            let home = { (b: Browser) -> Double in b.washMix.now?.homeShare ?? (b.homeBehindChrome ? 1 : 0) }
             let sampler = Timer(timeInterval: 1.0 / 120, repeats: true) { _ in
                 MainActor.assumeIsolated {
+                    // Then the colour drawn: the space the wash is of, and
+                    // while a swipe mixes two (WashMix) the space each look
+                    // is first worn by and how far from the one to the other
+                    // (-1 for no mix).
+                    let worn = { (look: SpaceLook?) -> Double in Double(browser.spaces.firstIndex { $0.look == look } ?? -1) }
+                    let mix = browser.washMix.now
                     samples.append([CACurrentMediaTime() - began, Double(browser.spaceSwipe),
-                                    Double(index(browser.spaceID)), Double(index(browser.spaceComing))])
+                                    Double(index(browser.spaceID)), Double(index(browser.spaceComing)),
+                                    Double(index(browser.washSpace.id)), mix.map { worn($0.from) } ?? -1,
+                                    mix.map { worn($0.toward) } ?? -1, mix.map { Double($0.amount) } ?? -1,
+                                    drawn(browser), Browsers.front === browser ? 1 : 0, Browsers.front.map(drawn) ?? -1,
+                                    home(browser), Browsers.front.map(home) ?? -1])
                 }
             }
             RunLoop.main.add(sampler, forMode: .common)
@@ -2347,6 +2460,22 @@ final class Bench {
                 DispatchQueue.main.asyncAfter(deadline: .now() + ms / 1000 + every * Double(n + 1)) {
                     let k = pow(0.9, Double(n + 1))
                     send(0, n == 0 ? 1 : (n == glide - 1 ? 3 : 2), dx / Double(steps) * k, dy / Double(steps) * k)
+                }
+            }
+            // A second stroke, "then" points along, begun "thenAfter"
+            // seconds after the first let go: the hand going on before the
+            // rows it sent have arrived.
+            if let then = request["then"] as? Double {
+                let after = ms / 1000 + (request["thenAfter"] as? Double ?? 0.05)
+                DispatchQueue.main.asyncAfter(deadline: .now() + after) {
+                    send(128, 0, 0)
+                    send(1, 0, 0)
+                }
+                for n in 1...10 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + after + Double(n) / 60) {
+                        send(2, 0, then / 10)
+                        if n == 10 { send(4, 0, 0) }
+                    }
                 }
             }
             if let swipeAfter {
@@ -4286,17 +4415,33 @@ final class Bench {
             // its tooltip — and the pairs among them. Test runs only.
             guard Store.testing else { answer(["error": "icons only works on a --test run"]); return }
             if let on = request["on"] as? Bool { browser.prefs.tabsLayout = on ? .icons : .left }
-            DispatchQueue.main.asyncAfter(deadline: .now() + (request["on"] == nil ? 0 : 0.6)) {
+            // "opened": the titles over the page, as the pointer on the icons
+            // opens them (Fold.followIcons), held there for the look.
+            if let opened = request["opened"] as? Bool {
+                Bench.iconsHeld = opened
+                browser.prefs.iconsOpened = opened
+                if !opened { IconTitles.clear() }
+            }
+            let waits = request["on"] != nil || request["opened"] != nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + (waits ? 0.6 : 0)) {
                 let named = Dictionary(uniqueKeysWithValues: browser.tabs.map { ($0.id, Bench.short($0)) })
                 let tiles = IconTiles.frames.compactMap { id, frame -> [String: Any]? in
                     guard let short = named[id] else { return nil }
                     return ["id": short, "frame": [frame.minX, frame.minY, frame.width, frame.height].map(Double.init),
                             "tip": IconTiles.tips[id] ?? "", "pair": IconTiles.pairs[id].flatMap { named[$0] } ?? ""]
                 }.sorted { (($0["frame"] as? [Double])?[1] ?? 0) < (($1["frame"] as? [Double])?[1] ?? 0) }
+                func titled(_ frames: [Tab.ID: CGRect]) -> [[String: Any]] {
+                    frames.compactMap { id, frame in
+                        guard let short = named[id] else { return nil }
+                        return ["id": short, "frame": [frame.minX, frame.minY, frame.width, frame.height].map(Double.init)]
+                    }.sorted { (($0["frame"] as? [Double])?[1] ?? 0) < (($1["frame"] as? [Double])?[1] ?? 0) }
+                }
                 answer([
                     "on": browser.prefs.iconColumn, "layout": browser.prefs.tabsLayout.rawValue,
+                    "opened": browser.prefs.iconsOpened,
                     "columnWidth": Double(browser.prefs.columnWidth), "sideWidth": Double(browser.prefs.sideWidth),
                     "tiles": tiles,
+                    "titles": titled(IconTitles.frames), "pinTitles": titled(IconTitles.pins),
                     "lights": (browser.window ?? Links.window).map(Bench.lights(of:)) ?? [],
                 ])
             }
@@ -5903,7 +6048,7 @@ final class Bench {
                 }
             // The column let go at a width, as its edge is (sidebar.doorsUp).
             case "width": browser.prefs.sideWidth = CGFloat(request["width"] as? Double ?? Double(Metrics.side))
-            case "select": if let tab = find(request, in: browser) { browser.select(tab) }
+            case "select": if let tab = find(request, in: browser) { browser.select(tab, taking: true) }
             case "swipe":
                 // Two fingers along the column, a step every frame for the
                 // first eight, then let go: the next space coming in, as a
@@ -6803,6 +6948,33 @@ final class Bench {
                 "home": browser.homeSpaceID.uuidString,
                 "spaces": browser.spaces.map { ["name": $0.name, "id": $0.id.uuidString, "downloads": $0.downloads ?? "", "shared": $0.sharesSignIns == true, "own": Spaces.ownsStore($0.id)] },
                 "parked": browser.parked.map { [$0.key.uuidString: $0.value.tabs.count] },
+                // Another profile's space past either end, as a swipe draws
+                // it (PeekBeyond), read again now as a stroke would.
+                "beyond": { () -> [String: Any] in
+                    browser.lookBeyond()
+                    var out: [String: Any] = [:]
+                    for step in [-1, 1] {
+                        guard let page = browser.beyondPage(step) else { continue }
+                        out[String(step)] = ["space": page.space.name, "live": page.live,
+                                             "tabs": page.row.tabs.map { $0.address?.absoluteString ?? "" }]
+                    }
+                    return out
+                }(),
+                "swipeAt": Double(browser.spaceSwipe),
+                // The colour between two spaces as the rows go (WashMix):
+                // each look by name ("None", a colour, or "Gradient"), and
+                // how far from the one to the other.
+                "mix": { () -> Any in
+                    guard let now = browser.washMix.now else { return "" }
+                    func name(_ look: SpaceLook?) -> String {
+                        switch look {
+                        case .colour(let colour)?: return Spaces.colourNames.indices.contains(colour) ? Spaces.colourNames[colour] : "\(colour)"
+                        case .gradient?: return "Gradient"
+                        case nil: return "None"
+                        }
+                    }
+                    return ["from": name(now.from), "toward": name(now.toward), "amount": Double(now.amount)] as [String: Any]
+                }(),
                 "tabs": browser.tabs.count,
                 "making": browser.makingSpace,
                 // The colour the chrome is washed with, by name; "" for none.
@@ -6980,6 +7152,8 @@ final class Bench {
             if let on = request["address"] as? Bool { browser.prefs.showsAddress = on }
             // Settings › Videos wait for a click, moved as its switch moves it.
             if let on = request["waits"] as? Bool, Store.testing { browser.prefs.waitsForPlay = on }
+            // Settings › Auto-play's Allow All, moved as the menu moves it.
+            if let on = request["playsound"] as? Bool, Store.testing { browser.prefs.playsSound = on }
             // Settings › Privacy's two switches (see Privacy.swift).
             if let on = request["gpc"] as? Bool, Store.testing { browser.prefs.sendsPrivacySignal = on }
             if let on = request["clickids"] as? Bool, Store.testing { browser.prefs.removesClickIDs = on }
@@ -7015,7 +7189,7 @@ final class Bench {
             if request["opentab"] as? Bool == true, let tab = browser.active { browser.beginTabEdit(tab) }
             // The address kept in sight clicked: its field, in place, as
             // AddressLine's own click opens it.
-            if request["inline"] as? Bool == true, !browser.editing { browser.edit(); browser.inlineEdit = true }
+            if request["inline"] as? Bool == true, !browser.editing { browser.edit(inAddressLine: true) }
             // The tab's menu › Site Information… on the tab on screen.
             // `siteinfoid`: on that tab (a pin, say), as its own menu does.
             if request["siteinfo"] as? Bool == true,
@@ -7374,16 +7548,17 @@ final class Bench {
                 return
             }
             let side = request["side"] as? String ?? "left"
-            guard side == "left" || side == "right" else {
-                answer(["error": "split pair side must be left or right"])
+            guard let edge = TabSplit.Edge(rawValue: side) else {
+                answer(["error": "split pair side must be left, right, top or bottom"])
                 return
             }
-            browser.pair(dragged, with: target, onLeft: side == "left")
+            // "whole": on that edge of the whole split, as a drop on the page does.
+            browser.pair(dragged, with: target, on: edge, whole: request["whole"] as? Bool ?? false)
             reply()
 
         case "focus", "select":
             guard let page = tab() else { answer(["error": "split focus needs id"]); return }
-            if request["action"] as? String == "select" { browser.select(page) }
+            if request["action"] as? String == "select" { browser.select(page, taking: true) }
             else { browser.focusPane(page) }
             reply()
 
@@ -7521,7 +7696,12 @@ final class Bench {
             guard let root = browser.window?.contentView?.superview, let found = stage(in: root) else {
                 answer(["error": "no split stage in this window"]); return
             }
-            reply(["motion": found.motionNow, "dividers": found.dividerFrames])
+            if let index = request["drag"] as? Int, let to = request["to"] as? [Double], to.count == 2 {
+                found.dragDivider(index, to: CGPoint(x: to[0], y: to[1]))
+                found.layoutSubtreeIfNeeded()
+            }
+            reply(["motion": found.motionNow, "dividers": found.dividerFrames, "pages": found.pageFrames,
+                   "stage": [Double(found.bounds.width), Double(found.bounds.height)]])
         case "pose":
             // A card as a page's question would put up, with no page waiting
             // on it: a page that asks is held by WebKit until it is answered,
@@ -7554,7 +7734,7 @@ final class Bench {
             guard let pair = request["split"] as? String, let id = UUID(uuidString: pair),
                   let sizes = request["sizes"] as? [Double]
             else { answer(["error": "split sizes needs split UUID and sizes"]); return }
-            browser.setSplitSizes(id, sizes)
+            browser.setSplitSizes(id, sizes, across: request["across"] as? [Double])
             reply()
         case "moveIn":
             // A page's capsule › Move Left (by -1) or Move Right (by 1).
@@ -7645,6 +7825,11 @@ final class Bench {
                     "shy": tab.shy,
                     "bench": tab.bench,
                     "asleep": tab.asleep,
+                    // Its page in another window (Twins.takeLivePage), and
+                    // whether the picture of it is up under the word.
+                    "away": tab.away,
+                    "covered": tab.cover != nil,
+                    "pinned": tab.pin != nil,
                     "awakeReason": browser.awake(because: tab) ?? "",
                     "staysReason": browser.stays(because: tab) ?? "",
                     // How long it counts as left (Closing.swift), and when
@@ -7677,6 +7862,8 @@ final class Bench {
                     "tabs": pair.tabs.map { short($0) },
                     "sizes": pair.sizes,
                     "axis": pair.axis.rawValue,
+                    "lanes": pair.lanes,
+                    "across": pair.across,
                     "focused": short(pair.focused),
                 ] as [String: Any]
             },
@@ -7696,6 +7883,10 @@ final class Bench {
             "pins": browser.tabs.filter { $0.pin != nil }.map { Bench.short($0) },
             // Every pin kept as a row, drawn so or not (Tab.listed).
             "listed": browser.tabs.filter { $0.pin != nil && $0.listed }.map { Bench.short($0) },
+            // The pins as the column draws them: squares, and rows under them
+            // (a split pinned whole is rows, the rows on or off).
+            "squares": browser.squarePins.map { Bench.short($0) },
+            "pinRows": browser.listedPins.map { Bench.short($0) },
             // What ⇧⌘T would bring back, as its menu item says it.
             "reopenTitle": browser.reopenTitle,
             "ghosts": browser.ghosts.count,

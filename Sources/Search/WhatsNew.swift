@@ -83,6 +83,10 @@ enum WhatsNew {
         Toggle(title: "AI on pages", detail: "Summarize a page or ask about it. Choose where it runs in Settings › AI.",
                since: "1.0.5", get: { $0.ai }, set: { $0.ai = $1 }),
     ] : []) + [
+        Toggle(title: "⌘T opens after current too", detail: "With New tab position on After current, ⌘T's new tab goes right after the tab you're on.",
+               since: "1.0.27", get: { $0.newTabAfterCurrent }, set: { $0.newTabAfterCurrent = $1 },
+               shown: { $0.newTabPlace == .next }, settingsID: "tabs.newAfterCurrent"),
+
         Toggle(title: "Window buttons beside the tabs in full screen", detail: "Close and leave full screen without the pointer going to the top.",
                since: "1.0.25", get: { $0.lightsInFullScreen }, set: { $0.lightsInFullScreen = $1 }, settingsID: "window.lightsFullScreen"),
 
@@ -98,7 +102,7 @@ enum WhatsNew {
                since: "1.0.25", get: { $0.tabPreviews }, set: { $0.tabPreviews = $1 },
                shown: { $0.sidebar }, settingsID: "tabs.preview"),
 
-        Toggle(title: "Clear keeps the tab you're on", detail: "A first click on Clear closes the tabs behind it, a second that one too.",
+        Toggle(title: "Clear keeps the tab you're on", detail: "The first click keeps the tab on screen and any tabs you've picked.",
                since: "1.0.25", get: { $0.clearKeepsFront }, set: { $0.clearKeepsFront = $1 }, settingsID: "tabs.clearKeepsFront"),
 
         Toggle(title: "⌘T always opens another tab", detail: "Even with an empty new tab already open, as in Safari.",

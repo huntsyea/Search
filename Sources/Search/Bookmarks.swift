@@ -295,6 +295,14 @@ final class Bookmarks {
         return made
     }
 
+    /// The address given in the manager can be kept before visiting its
+    /// page. If it was kept already, the manager goes to that bookmark.
+    func add(address: String, title: String) -> Bookmark? {
+        guard let url = Address.url(from: address) else { return nil }
+        if ["http", "https"].contains(url.scheme?.lowercased() ?? ""), url.host()?.isEmpty != false { return nil }
+        return bookmark(for: url) ?? add(url, title: title.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
     func contains(_ url: URL) -> Bool {
         kept.contains(url.absoluteString)
     }
@@ -671,6 +679,18 @@ final class Bookmarks {
     func askNewFolder(in parent: Bookmark.ID?, made: @escaping (Bookmark.ID) -> Void = { _ in }) {
         Ask.name("New Folder", placeholder: "Folder name", confirm: "Make") { name in
             made(self.insert(.folder(name, []), into: parent).id)
+        }
+    }
+
+    func askNewBookmark(title: String = "", address: String = "", invalid: Bool = false, made: @escaping (Bookmark) -> Void) {
+        Ask.newBookmark(title: title, address: address, invalid: invalid) { title, address in
+            guard let node = self.add(address: address, title: title) else {
+                DispatchQueue.main.async {
+                    self.askNewBookmark(title: title, address: address, invalid: true, made: made)
+                }
+                return
+            }
+            made(node)
         }
     }
 
@@ -1151,16 +1171,19 @@ struct BookmarkOutline: View {
             // Leaving a field keeps what it holds; leaving both closes the
             // row. Return goes on to the address, then closes; Escape is
             // Cancel.
-            .onChange(of: editing, initial: true) { _, now in
+            .onChange(of: editing, initial: true) { was, now in
                 if now {
                     startTitle = node.title
                     startURL = node.url
                     name = node.title
                     address = node.url ?? ""
                     DispatchQueue.main.async { field = .name }
-                } else {
+                } else if was {
                     // Closed some other way, another row's Edit say: what
-                    // was typed is still kept.
+                    // was typed is still kept. Only a row that was open:
+                    // the first call, as a row shows, has nothing typed,
+                    // and keeping its empty name emptied every bookmark
+                    // the list showed (#2175).
                     keepName()
                     keepAddress()
                     field = nil
@@ -1698,6 +1721,7 @@ struct BookmarksPanel: View {
                 Pill("Bring in…") { browser.lead(to: InternalPage(.importing)) }
                 Pill("File…") { browser.importFile() }
                 Spacer()
+                Pill("New Bookmark…") { bookmarks.askNewBookmark { show($0) } }
                 Pill("New Folder…") { bookmarks.askNewFolder(in: nil) }
                 Text(bookmarks.count == 1 ? "1 bookmark" : "\(bookmarks.count) bookmarks")
                     .font(.system(size: 12))
