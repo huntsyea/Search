@@ -343,7 +343,7 @@ final class Extensions: NSObject, ObservableObject {
     private static let workersKey = "extensions.workers"
 
     private(set) lazy var workerMonitor = ExtensionWorkers(store: Store.websites) { [weak self] ids, reason in
-        for id in ids { _ = self?.revive(id, because: reason, afterClearing: true) }
+        for id in ids { self?.revive(id, because: reason) }
     }
 
     private var workers: String {
@@ -1163,10 +1163,6 @@ final class Extensions: NSObject, ObservableObject {
         }
     }
 
-    /// An extension whose worker won't start again: unloaded and loaded,
-    /// as a relaunch would — at most once a minute, so one that can never
-    /// start doesn't go round in circles.
-    private var revived: [String: Date] = [:]
     private var reloading: Set<String> = []
     /// Recent failed native messages, per extension and host.
     private var failures: [String: [Date]] = [:]
@@ -1227,13 +1223,14 @@ final class Extensions: NSObject, ObservableObject {
         }
     }
 
-    @discardableResult
-    func revive(_ id: String, because reason: String, afterClearing: Bool = false) -> Bool {
+    /// An extension whose worker won't start again: unloaded and loaded, as
+    /// a relaunch would. Only `ExtensionWorkers` asks for this, and only once
+    /// it has cleared the registrations that left every worker stopped;
+    /// whether one is brought back, and how often, is its policy alone.
+    func revive(_ id: String, because reason: String) {
         guard let item = installed.first(where: { $0.id == id }), item.enabled,
-              let context = contexts[id],
-              afterClearing || Date().timeIntervalSince(revived[id] ?? .distantPast) > 60 else { return false }
+              let context = contexts[id] else { return }
         let popup = ExtensionPopup.shared.extensionID == id ? ExtensionPopup.shared.view?.url : nil
-        revived[id] = Date()
         // chrome.storage.session lives for the browser's session, and Chrome
         // never empties it when it restarts a worker. WebKit empties it with
         // the unload below, so a restart Search made itself signed Dashlane
@@ -1245,7 +1242,6 @@ final class Extensions: NSObject, ObservableObject {
             guard let self, self.contexts[id] === context else { return }
             self.reload(id, context, popup: popup, because: reason, keeping: kept)
         }
-        return true
     }
 
     private func reload(_ id: String, _ context: WKWebExtensionContext, popup: URL?, because reason: String,

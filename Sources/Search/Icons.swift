@@ -490,7 +490,16 @@ final class Favicons {
         guard !busy.contains(busyKey), !missing.contains(busyKey) else { return }
         busy.insert(busyKey)
         fetchesForTiles += 1
-        Task { await download([root], site: site, page: "/", dark: Favicons.dark, shy: false) }
+        // Clear History between the ask and the download: `download` stamps
+        // its own ticket when it begins, which a clear that got in before it
+        // would have made the new one, and the icon asked for before the
+        // clear would be kept after it. The ask is stamped here, where it was
+        // made, and a clear in between stops it (`forgetAll` empties `busy`).
+        let ticket = generation
+        Task {
+            guard generation == ticket else { return }
+            await download([root], site: site, page: "/", dark: Favicons.dark, shy: false)
+        }
     }
 
     /// How many `fetchOnce` has started, for the bench.
@@ -685,22 +694,26 @@ final class Favicons {
                       kCGImageSourceCreateThumbnailWithTransform: true,
                   ] as CFDictionary)
             else { return nil }
-            let image = NSImage(cgImage: decoded, size: NSSize(width: decoded.width, height: decoded.height))
             let side: CGFloat = 64
-            let out = NSImage(size: NSSize(width: side, height: side))
-            out.lockFocus()
-            NSGraphicsContext.current?.imageInterpolation = .high
-            let scale = min(side / image.size.width, side / image.size.height)
-            let w = image.size.width * scale
-            let h = image.size.height * scale
-            image.draw(
-                in: NSRect(x: (side - w) / 2, y: (side - h) / 2, width: w, height: h),
-                from: .zero,
-                operation: .sourceOver,
-                fraction: 1
-            )
-            out.unlockFocus()
-            return out
+            // Drawn at the pixels a tab asks for, in a context of this
+            // thread's own: `lockFocus` finds a drawing context in the
+            // thread's own stack, which a background thread has none of, and
+            // is deprecated for it.
+            guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+                  let context = CGContext(
+                      data: nil, width: Int(side), height: Int(side), bitsPerComponent: 8,
+                      bytesPerRow: 0, space: space,
+                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return nil }
+            context.interpolationQuality = .high
+            let scale = min(side / CGFloat(decoded.width), side / CGFloat(decoded.height))
+            let w = CGFloat(decoded.width) * scale
+            let h = CGFloat(decoded.height) * scale
+            context.draw(
+                decoded,
+                in: CGRect(x: (side - w) / 2, y: (side - h) / 2, width: w, height: h))
+            guard let drawn = context.makeImage() else { return nil }
+            return NSImage(cgImage: drawn, size: NSSize(width: side, height: side))
         }.value
     }
 

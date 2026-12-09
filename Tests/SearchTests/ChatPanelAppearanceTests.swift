@@ -177,6 +177,96 @@ final class ChatPanelAppearanceTests: XCTestCase {
         }
     }
 
+    /// A reply read while it streams is parsed the same as the whole answer:
+    /// each finished block is parsed once and kept, so only the block still
+    /// being written is parsed again — and its blocks must not move as it grows.
+    func testAStreamedReplyIsTheWholeAnswerAllTheWay() {
+        let answer = """
+        ## Notes
+
+        Some **bold** words with a [link](https://example.com), and `code`.
+
+        - loose one
+
+        - loose two
+
+        - item
+
+          carried on
+
+        ```swift
+        let x = 1
+
+        let y = 2
+        ```
+
+        | a | b |
+        |---|---|
+        | 1 | 2 |
+
+        > quoted
+        > twice
+
+        A paragraph that
+        carries on.
+
+        ---
+
+        Last.
+
+        ```
+        an unclosed fence
+        """
+        // Numbers, nesting and fences inside them, quotes, tags, a setext
+        // heading, and a table: the places a reply's blocks can begin.
+        let more = """
+        1. first
+        2. second
+
+        3. third
+
+           - nested
+           - nested
+
+        > a quote
+        > ```
+        > code in a quote
+
+        Setext
+        ======
+
+        <Note>
+        A line of a tag.
+
+        | a |
+        |---|
+        | 1 |
+
+        - one
+        - two
+          ```
+          code in a list
+          ```
+
+        Done.
+        """
+        for whole in [answer, more] {
+            // Grown a character at a time, and taken back the same way: a reply
+            // that shrinks is parsed whole again.
+            for end in whole.indices {
+                let partial = String(whole[..<end])
+                XCTAssertEqual(ChatMarkdown.blocks(partial), Markdown.chatBlocks(partial),
+                               "at \(partial.count) of \(whole.count) characters")
+            }
+            for end in whole.indices.reversed() {
+                let partial = String(whole[..<end])
+                XCTAssertEqual(ChatMarkdown.blocks(partial), Markdown.chatBlocks(partial),
+                               "back at \(partial.count) of \(whole.count) characters")
+            }
+            XCTAssertEqual(ChatMarkdown.blocks(whole), Markdown.chatBlocks(whole))
+        }
+    }
+
     private func showsGreenBackdrop(in host: NSView) throws -> Bool {
         let bounds = host.bounds
         let rep = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: bounds))

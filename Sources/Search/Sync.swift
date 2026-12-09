@@ -333,8 +333,13 @@ final class Sync: ObservableObject {
                 }))
                 // Easels keep a copy of each board per Mac inside this
                 // profile's scope folder, merged the same way (see
-                // EaselSync); nothing waits on it but this pass.
-                guard self.generation == started else { continue }
+                // EaselSync); nothing waits on it but this pass. The pass
+                // waited on the disk, so the profile can be gone by now: a
+                // deleted one is left alone, as `run` leaves it, or its
+                // boards would come back from the folder into a store made
+                // again for it (Profiles.delete does not touch `generation`).
+                guard Sync.carriesOn(started: started, now: self.generation, profile: id,
+                                     profiles: Profiles.shared.list.map(\.id)) else { continue }
                 do {
                     try Easels.store(id).syncFolder(root.appendingPathComponent(Sync.scope(id)), device: self.device)
                 } catch { self.problem = error.localizedDescription }
@@ -347,8 +352,8 @@ final class Sync: ObservableObject {
 
     /// Whether a pass carries on after waiting on the disk: not once sync was
     /// turned off, on again or to another folder (`now` moved on from
-    /// `started`), nor for a profile deleted meanwhile, whose spaces, pins
-    /// and bookmarks it would bring back.
+    /// `started`), nor for a profile deleted meanwhile, whose spaces, pins,
+    /// bookmarks and boards it would bring back.
     nonisolated static func carriesOn(started: Int, now: Int?, profile: UUID?, profiles: [UUID]) -> Bool {
         guard now == started else { return false }
         guard let profile else { return true }

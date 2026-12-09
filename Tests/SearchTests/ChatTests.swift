@@ -111,6 +111,9 @@ final class ChatTests: XCTestCase {
         })
 
         script.replay(Array(events[..<end]))
+        // The deltas are held back and put in together, a frame later: the line
+        // shows what was said so far, and is not done until pi says it is.
+        try await Task.sleep(for: .milliseconds(120))
         let streaming = chat.items.first { $0.kind == .assistant }
         XCTAssertEqual(streaming?.text, "I'll check the tabs first.")
         XCTAssertEqual(streaming?.done, false)
@@ -763,5 +766,68 @@ final class ChatTests: XCTestCase {
         XCTAssertEqual(script.stops, 1)
         chat.send("again")
         await until { script.starts.count == 2 }
+    }
+
+    // MARK: - a stream's words
+
+    /// Words of pi and what it says after them, in the events a real pi sends.
+    private func assistantText(_ deltas: [String], end: String? = nil) -> [[String: Any]] {
+        var events: [[String: Any]] = [["type": "message_start", "message": ["role": "assistant", "content": []]]]
+        for delta in deltas {
+            events.append(["type": "message_update",
+                           "assistantMessageEvent": ["type": "text_delta", "contentIndex": 0, "delta": delta]])
+        }
+        if let end {
+            events.append(["type": "message_update",
+                           "assistantMessageEvent": ["type": "text_end", "contentIndex": 0, "content": end]])
+        }
+        return events
+    }
+
+    /// A reply arrives a few words at a time. However many deltas it comes in,
+    /// it is one line of exactly what was said — and it is there as soon as pi
+    /// says the line is done, not a frame later when a timer comes round.
+    func testAStreamsManyDeltasAreOneExactLine() async {
+        let (chat, script) = await sent()
+        let words = (0..<400).map { "word\($0) " }
+        script.replay(assistantText(words))
+        // Held back a frame, the deltas are not one change of `items` each.
+        XCTAssertTrue(chat.items.filter { $0.kind == .assistant }.isEmpty)
+
+        // pi says the line is done: it is whole on screen with no wait at all.
+        script.emit(["type": "message_update",
+                     "assistantMessageEvent": ["type": "text_end", "contentIndex": 0, "content": words.joined()]])
+        XCTAssertEqual(chat.items.filter { $0.kind == .assistant }.map(\.text), [words.joined()])
+        XCTAssertEqual(chat.items.last?.done, true)
+
+        // And a frame later it is still the one line, exactly the same.
+        try? await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(chat.items.filter { $0.kind == .assistant }.map(\.text), [words.joined()])
+    }
+
+    /// A reply that ends without saying its line is done — a turn stopped, or
+    /// an agent that settled mid-answer — still shows what it said.
+    func testWordsHeldBackArePutInWhenTheTurnEnds() async {
+        let (chat, script) = await sent()
+        script.replay(assistantText(["Hel", "lo"]))
+        script.emit(["type": "agent_settled"])
+        XCTAssertEqual(chat.items.last?.kind, .assistant)
+        XCTAssertEqual(chat.items.last?.text, "Hello")
+        XCTAssertFalse(chat.busy)
+    }
+
+    func testWordsHeldBackComeBeforeTheLineAfterThem() async {
+        let (chat, script) = await sent()
+        script.replay(assistantText(["Looking", " now"]))
+        script.emit(["type": "tool_execution_start", "toolCallId": "call_1", "toolName": "browser_tabs", "args": ["url": "x"]])
+        XCTAssertEqual(chat.items.map(\.kind), [.assistant, .tool])
+        XCTAssertEqual(chat.items.first?.text, "Looking now")
+    }
+
+    func testWordsHeldBackArePutInBeforeTheListIsWritten() async {
+        let (chat, script) = await sent()
+        script.replay(assistantText(["Sav", "ed"]))
+        Chats.save()
+        XCTAssertEqual(chat.items.last?.text, "Saved")
     }
 }

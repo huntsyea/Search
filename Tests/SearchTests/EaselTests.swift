@@ -323,6 +323,68 @@ final class EaselTests: XCTestCase {
         XCTAssertEqual(Easels(root: store.root).documents[id], board)
     }
 
+    /// A profile deleted while a pass waits on the disk is left alone: its
+    /// boards, kept per Mac in the folder's copy of its scope, must not be
+    /// imported into an Easel store made again for it — `Profiles.delete`
+    /// moves no `generation`, so the pass's own check passes where the
+    /// profile's liveness check (Sync.carriesOn) does not.
+    func testAProfileDeletedWhileThePassWaitsTakesNoEaselStoreBack() async throws {
+        let sync = Sync.shared
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("search-sync-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        addTeardownBlock { @MainActor in
+            sync.turnOff()
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let profile = Profiles.shared.add(named: "Sync test")
+        let scope = folder.appendingPathComponent(Sync.inside, isDirectory: true)
+            .appendingPathComponent(Sync.scope(profile.id), isDirectory: true)
+        // The folder's copy of a board another Mac drew in this profile.
+        let board = UUID()
+        var document = EaselDocument()
+        document.id = board
+        document.title = "From the other Mac"
+        let theirs = scope.appendingPathComponent("Easels").appendingPathComponent("other", isDirectory: true)
+        try FileManager.default.createDirectory(at: theirs, withIntermediateDirectories: true)
+        try JSONEncoder().encode(document).write(to: theirs.appendingPathComponent(board.uuidString + ".json"))
+        // A bookmark for the pass to take, so that it reaches apply: where the
+        // profile goes, while the pass is still in the air.
+        let bookmark = Bookmark.site("Shared", URL(string: "https://shared.example/")!)
+        let items = SyncItems.bookmarks([bookmark]).mapValues { SyncEntry(v: $0, t: 5_000, d: "other") }
+        let file = SyncFile(format: SyncMerge.format, device: "other", name: "Other Mac",
+                            scope: Sync.scope(profile.id), written: 5_000, items: items)
+        try XCTUnwrap(SyncMerge.encode(file)).write(to: scope.appendingPathComponent("other.json"))
+
+        sync.turnOn(folder)
+        // Deleted the turn the pass has taken the bookmark and is writing its
+        // own file — after its wait on the disk, before it comes back to this
+        // profile's Easels. Nothing here waits on the clock: the pass is held
+        // by the disk it asked for, as it is on a Mac.
+        let deleter = Task { @MainActor in
+            let deadline = Date().addingTimeInterval(10)
+            while Profiles.shared.list.contains(where: { $0.id == profile.id }),
+                  Profiles.bookmarks(profile.id).roots.isEmpty,
+                  Date() < deadline {
+                await Task.yield()
+            }
+            if Profiles.shared.list.contains(where: { $0.id == profile.id }) { Profiles.shared.delete(profile.id) }
+        }
+        sync.pass()
+        let deadline = Date().addingTimeInterval(10)
+        while sync.lastSynced == nil, sync.problem == nil, Date() < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        await deleter.value
+
+        XCTAssertFalse(Profiles.shared.list.contains(where: { $0.id == profile.id }),
+                       "the profile should have gone while the pass was in the air")
+        let root = Store.folder.appendingPathComponent("Easels").appendingPathComponent(profile.id.uuidString)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.path),
+                       "a deleted profile's Easels must not be made again out of the folder")
+        XCTAssertTrue(Easels(root: root).documents.isEmpty, "nor its boards imported back into it")
+    }
+
     func testPauseAndCloseReleaseTheLiveWebViews() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

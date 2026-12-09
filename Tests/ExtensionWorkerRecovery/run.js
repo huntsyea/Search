@@ -3,7 +3,15 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const source = process.argv[2] ? fs.readFileSync(process.argv[2], 'utf8') : fs.readFileSync(path.join(__dirname, '../../Sources/Search/ExtensionShims.swift'), 'utf8');
-const script = source.split('nonisolated static let script = #"""\n')[1].split('\n    """#')[0];
+const block = (text, name) => text.split('static let ' + name + ' = #"""\n')[1].split('\n    """#')[0];
+// The shim as Swift writes it: its interpolations filled in, or the Swift
+// source isn't JavaScript (see the same lines in empty-reply.js).
+const devtools = fs.readFileSync(path.join(__dirname, '../../Sources/Search/ExtensionDevtools.swift'), 'utf8');
+const script = block(source, 'script')
+  .replaceAll('\\#(storageGuard)', block(source, 'storageGuard'))
+  .replaceAll('\\#(ExtensionDevtools.shim)', block(devtools, 'shim'))
+  .replaceAll('\\#(guardMark)', source.match(/static let guardMark = "([^"]*)"/)[1])
+  .replaceAll('\\#(guardFile)', source.match(/static let guardFile = "([^"]*)"/)[1]);
 // A content script carries only the shim's part up to its early return
 // (ExtensionShims.contentShim); the content-script cases run that part, as
 // installed.

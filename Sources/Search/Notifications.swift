@@ -356,14 +356,96 @@ private struct WebKitC {
     }
 }
 
+/// WKNotificationProviderV0's layout, written out rather than assumed. A
+/// version (an int) at the front, the client's pointer after it, then the
+/// callbacks, a pointer each. Nothing is installed on a machine where those
+/// sizes are not WebKit's: a table laid out for another machine is a crash on
+/// the first page's notification, before a window can show.
+enum PageProviderLayout {
+    static let versionOffset = 0
+    /// The first full slot after the int.
+    static let clientOffset = 8
+    static let headerBytes = 16
+    static let callbackCount = 7
+    static let pointerSize = MemoryLayout<UnsafeRawPointer>.size
+    static let alignment = MemoryLayout<UnsafeRawPointer>.alignment
+    static let tableBytes = headerBytes + callbackCount * pointerSize
+
+    /// The version is an int, so a machine whose int is wider than a slot is
+    /// not one this struct describes; nor are 32-bit pointers, nor a table
+    /// with a callback fewer or more than V0 has.
+    static func fits(_ callbacks: Int) -> Bool {
+        MemoryLayout<Int32>.size <= 8 && pointerSize == 8 && callbacks == callbackCount
+    }
+}
+
+/// Whether the page provider may be installed, and which install crashed.
+///
+/// The table below is a call into WebKit's C code with a struct whose layout
+/// is WebKit's, not Swift's: where its callbacks and this WebKit's disagree,
+/// the crash comes on a page's first notification, and every launch would
+/// repeat it. So the install is written down before it happens, in an "armed"
+/// flag that outlives the process, and cleared once it has returned. Found
+/// still armed at the next launch, the install is what went down: the WebKit
+/// build is remembered as tripped, and that launch runs without the provider
+/// — and every launch after it, until a new WebKit is a new question.
+struct PageProviderInstall {
+    let defaults: UserDefaults
+
+    static let armedKey = "notifications.provider.armed"
+    static let trippedKey = "notifications.provider.tripped"
+    static let trippedVersionKey = "notifications.provider.tripped.webkit"
+
+    /// The WebKit the provider would be installed into, by build: an OS update
+    /// changes it even when the Safari version does not.
+    static var webkit: String {
+        Bundle(for: WKWebView.self).infoDictionary?["CFBundleVersion"] as? String ?? "unknown"
+    }
+
+    /// This launch's one, over the app's own settings, and its answer, asked
+    /// once, before any page installs a provider.
+    static let shared = PageProviderInstall(defaults: Store.settings)
+    static let allowed = shared.allows()
+
+    /// Before the first install of a launch. An armed flag left behind is an
+    /// install that didn't return: it is put down as a trip for this WebKit
+    /// and cleared, so the next launch reads a trip rather than an install
+    /// still in flight. A trip for another WebKit build is yesterday's crash,
+    /// and goes — Apple's fix or its regression is a question only a build
+    /// that tries can answer.
+    func allows(webkit version: String = PageProviderInstall.webkit) -> Bool {
+        if defaults.bool(forKey: Self.armedKey) {
+            defaults.set(true, forKey: Self.trippedKey)
+            defaults.set(version, forKey: Self.trippedVersionKey)
+            defaults.removeObject(forKey: Self.armedKey)
+        }
+        guard defaults.bool(forKey: Self.trippedKey) else { return true }
+        guard defaults.string(forKey: Self.trippedVersionKey) == version else {
+            defaults.removeObject(forKey: Self.trippedKey)
+            defaults.removeObject(forKey: Self.trippedVersionKey)
+            return true
+        }
+        return false
+    }
+
+    /// Before `WKNotificationManagerSetProvider`, the call the breaker is for.
+    /// Preferences are kept by cfprefsd, not by this process, so a crash here
+    /// leaves the flag behind for the next launch to find.
+    func arm() { defaults.set(true, forKey: Self.armedKey) }
+
+    /// And after it returned: the install was not what crashed.
+    func disarm() { defaults.removeObject(forKey: Self.armedKey) }
+}
+
 /// The pages' own path, set once per notification manager.
 @MainActor
 enum PageNotifications {
     private static var managers: [Ref] = []
 
     /// WKNotificationProviderV0, laid out by hand: a version (int), the
-    /// client's pointer, then its seven callbacks in WebKit's order.
-    private static let provider: UnsafeMutableRawPointer = {
+    /// client's pointer, then its seven callbacks in WebKit's order. Nil — no
+    /// provider, nothing installed — on a machine whose layout isn't WebKit's.
+    private static let provider: UnsafeMutableRawPointer? = {
         let show: @convention(c) (Ref?, Ref?, UnsafeRawPointer?) -> Void = { page, note, _ in
             guard let page, let note else { return }
             MainActor.assumeIsolated { PageNotifications.show(page, note) }
@@ -381,17 +463,21 @@ enum PageNotifications {
             guard let ids else { return }
             MainActor.assumeIsolated { PageNotifications.clear(ids) }
         }
-        let table = UnsafeMutableRawPointer.allocate(byteCount: 16 + 7 * 8, alignment: 8)
-        table.storeBytes(of: Int32(0), toByteOffset: 0, as: Int32.self)
-        table.storeBytes(of: nil, toByteOffset: 8, as: UnsafeRawPointer?.self)
         let callbacks: [UnsafeRawPointer] = [
             unsafeBitCast(show, to: UnsafeRawPointer.self), unsafeBitCast(cancel, to: UnsafeRawPointer.self),
             unsafeBitCast(ignored, to: UnsafeRawPointer.self), unsafeBitCast(ignored, to: UnsafeRawPointer.self),
             unsafeBitCast(ignored, to: UnsafeRawPointer.self), unsafeBitCast(permissions, to: UnsafeRawPointer.self),
             unsafeBitCast(clear, to: UnsafeRawPointer.self),
         ]
+        guard PageProviderLayout.fits(callbacks.count) else { return nil }
+        let table = UnsafeMutableRawPointer.allocate(byteCount: PageProviderLayout.tableBytes,
+                                                    alignment: PageProviderLayout.alignment)
+        table.storeBytes(of: Int32(0), toByteOffset: PageProviderLayout.versionOffset, as: Int32.self)
+        table.storeBytes(of: nil, toByteOffset: PageProviderLayout.clientOffset, as: UnsafeRawPointer?.self)
         for (index, callback) in callbacks.enumerated() {
-            table.storeBytes(of: callback, toByteOffset: 16 + index * 8, as: UnsafeRawPointer.self)
+            table.storeBytes(of: callback,
+                             toByteOffset: PageProviderLayout.headerBytes + index * PageProviderLayout.pointerSize,
+                             as: UnsafeRawPointer.self)
         }
         return table
     }()
@@ -404,12 +490,17 @@ enum PageNotifications {
         return unsafeBitCast(method, to: PageRef.self)(web, selector)
     }
 
-    /// Set on the manager of a (not private) tab's page, once.
+    /// Set on the manager of a (not private) tab's page, once — unless a
+    /// previous launch died doing it for this WebKit (PageProviderInstall).
     static func provide(_ web: WKWebView) {
-        guard let c = WebKitC.loaded, let page = page(of: web), let context = c.pageContext(page),
+        guard PageProviderInstall.allowed, let c = WebKitC.loaded, let provider,
+              let page = page(of: web), let context = c.pageContext(page),
               let manager = c.manager(context), !managers.contains(manager) else { return }
         managers.append(manager)
+        let install = PageProviderInstall.shared
+        install.arm()
         c.setProvider(manager, provider)
+        install.disarm()
     }
 
     private static func origin(of note: Ref, _ c: WebKitC) -> String {

@@ -8,11 +8,16 @@ final class LineProcess: @unchecked Sendable {
     /// It ended, and the last line of its stderr if it wrote one. Off the main thread, once, after every line.
     var onEnd: ((String?) -> Void)?
 
+    /// The longest a line may be with no ending before it is given up on: one
+    /// that long is a program that has stopped talking in lines, and it is let
+    /// go of rather than kept for good. (`Lines` takes its own, for testing.)
+    static let maxLineBytes = 16 * 1024 * 1024
+
     private var child: ChildProcess?
     private var pid: pid_t = 0
     private var input: FileHandle?
     private var output: FileHandle?
-    private var stdoutCarry = Data()
+    private var stdoutLines = Lines()
     private let lock = NSLock()
     /// Writes to the program's stdin, one at a time: a program that has
     /// stopped reading can't hold the main thread.
@@ -33,19 +38,23 @@ final class LineProcess: @unchecked Sendable {
             let data = handle.availableData
             guard let self else { return }
             if data.isEmpty { handle.readabilityHandler = nil; self.ended(); return }
-            LineProcess.take(data, into: &self.stdoutCarry) { self.line($0) }
+            let (lines, tooLong) = self.stdoutLines.take(data)
+            for record in lines { self.line(record) }
+            // A line past the cap: no more is read of it, and the program is
+            // let go of as one that ended, saying why.
+            if tooLong {
+                handle.readabilityHandler = nil
+                self.ended("A line from it was too long.")
+            }
         }
     }
 
     /// Lines split on LF alone: JSON strings may hold U+2028 and U+2029.
     static func take(_ data: Data, into carry: inout Data, line: (Data) -> Void) {
-        carry.append(data)
-        while let newline = carry.firstIndex(of: 0x0A) {
-            var record = carry[carry.startIndex..<newline]
-            if record.last == 0x0D { record = record.dropLast() }
-            carry.removeSubrange(carry.startIndex...newline)
-            if !record.isEmpty { line(Data(record)) }
-        }
+        var lines = Lines(carry)
+        let (found, _) = lines.take(data)
+        for record in found { line(record) }
+        carry = lines.remaining
     }
 
     private func line(_ data: Data) {
@@ -103,7 +112,7 @@ final class LineProcess: @unchecked Sendable {
         }
     }
 
-    private func ended() {
+    private func ended(_ why: String? = nil) {
         lock.lock()
         let child = self.child
         let alive = pid != 0
@@ -121,8 +130,78 @@ final class LineProcess: @unchecked Sendable {
         }
         child.wait()
         let tail = child.errorTail.trimmingCharacters(in: .whitespacesAndNewlines)
-        let why = tail.isEmpty ? nil : String(tail.split(separator: "\n").last ?? "")
-        onEnd?(why)
+        let last = tail.isEmpty ? nil : String(tail.split(separator: "\n").last ?? "")
+        onEnd?(why ?? last)
+    }
+
+    /// The lines a program's stdout has said so far, and the bytes of the one
+    /// it is still saying. Each byte is looked at once for a line's ending,
+    /// however small the chunks it arrives in: `read` is where the next line
+    /// starts, `scanned` where the search for its ending got to. What has been
+    /// read is taken off the front now and then, not once a line.
+    struct Lines {
+        private var buffer = Data()
+        /// The offset in `buffer` of the first byte of the next line.
+        private var read = 0
+        /// The offset in `buffer` the search for a line ending goes on from.
+        private var scanned = 0
+        /// How many bytes the search has looked at, all told: each one once,
+        /// however small the chunks it arrives in. The tests read it.
+        private(set) var scannedBytes = 0
+        let maxLineBytes: Int
+
+        init(_ carry: Data = Data(), maxLineBytes: Int = LineProcess.maxLineBytes) {
+            buffer = carry
+            self.maxLineBytes = maxLineBytes
+        }
+
+        /// What has been read and is not a line yet.
+        var remaining: Data { buffer[(buffer.startIndex + read)...] }
+
+        /// The complete lines `data` adds, each without its ending and empty
+        /// ones let go, and whether what is left ran past `maxLineBytes`.
+        mutating func take(_ data: Data) -> (lines: [Data], tooLong: Bool) {
+            buffer.append(data)
+            let base = buffer.startIndex
+            var lines: [Data] = []
+            while scanned < buffer.count {
+                guard let end = buffer[(base + scanned)...].firstIndex(of: 0x0A) else {
+                    scannedBytes += buffer.count - scanned
+                    scanned = buffer.count
+                    break
+                }
+                scannedBytes += end - base - scanned + 1
+                var record = buffer[(base + read)..<end]
+                if record.last == 0x0D { record = record.dropLast() }
+                if !record.isEmpty { lines.append(Data(record)) }
+                read = end - base + 1
+                scanned = read
+            }
+            // A line with no ending, past the cap: it is let go of, and the
+            // program read no more.
+            var tooLong = false
+            if buffer.count - read > maxLineBytes {
+                tooLong = true
+                read = buffer.count
+                scanned = buffer.count
+            }
+            compact()
+            return (lines, tooLong)
+        }
+
+        /// The bytes already read taken off the front, at a threshold or when
+        /// nothing is left: a move now and then, not one per line.
+        private mutating func compact() {
+            if read == buffer.count {
+                buffer = Data()
+                read = 0
+                scanned = 0
+            } else if read >= 64 * 1024 || (read >= 4096 && read * 2 >= buffer.count) {
+                buffer.removeSubrange(buffer.startIndex..<(buffer.startIndex + read))
+                scanned -= read
+                read = 0
+            }
+        }
     }
 
     deinit {

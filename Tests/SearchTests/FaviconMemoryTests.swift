@@ -62,6 +62,45 @@ final class FaviconMemoryTests: XCTestCase {
         XCTAssertLessThan(server.bytesSent("/unknown"), 4_000_000)
     }
 
+    /// Clear History in the same turn as an icon asked for by a new tab's
+    /// tile (fetchOnce): the ask is stamped where it was made, so an icon
+    /// that answers after the clear is not kept — not in memory, not on disk.
+    /// `download` would have stamped its own ticket when it began, which is
+    /// the clear's, and filled the cleared cache back up.
+    func testATileIconAskedForBeforeClearHistoryNeverArrivesAfterIt() async throws {
+        _ = NSApplication.shared
+        let icons = Favicons()
+        let rep = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 32, pixelsHigh: 32,
+                                                 bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+                                                 isPlanar: false, colorSpaceName: .deviceRGB,
+                                                 bytesPerRow: 0, bitsPerPixel: 0))
+        rep.setColor(.blue, atX: 4, y: 4)
+        let png = try XCTUnwrap(rep.representation(using: .png, properties: [:]))
+        let server = try LocalPageServer(["/favicon.ico": .init(type: "image/png", body: "", bytes: png)])
+        defer { server.stop() }
+        let url = server.url("/")
+        let icon = try XCTUnwrap(URL(string: "/favicon.ico", relativeTo: url)?.absoluteURL)
+        let ident = SHA256.hash(data: Data(icon.absoluteString.utf8))
+            .prefix(16).map { String(format: "%02x", $0) }.joined()
+        let file = Store.folder.appendingPathComponent("icons").appendingPathComponent(ident + ".png")
+
+        icons.fetchOnce(for: url)
+        icons.forgetAll()
+        // As long as an ask made anyway would take to be answered, decoded and
+        // written; nothing here waits on it, and the clear happened first.
+        let deadline = Date().addingTimeInterval(1)
+        while Date() < deadline,
+              icons.cached(for: url) == nil, !server.requests.contains("/favicon.ico"),
+              !FileManager.default.fileExists(atPath: file.path) {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertFalse(server.requests.contains("/favicon.ico"),
+                       "the icon asked for before the clear was asked for after it")
+        XCTAssertNil(icons.cached(for: url), "clearing history is not undone by an ask made before it")
+        XCTAssertNil(Favicons().cached(for: url), "the icon came back from the disk after the clear")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "nor was it written there again")
+    }
+
     func testPrivateIconsStayPrivateAndCanBeRedrawnAfterEviction() async throws {
         _ = NSApplication.shared
         let icons = Favicons()

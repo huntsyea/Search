@@ -7100,19 +7100,24 @@ enum ExtensionShims {
                 guard error != nil else { return nil }
                 if attempt < 2 { try? await Task.sleep(for: .milliseconds(400)) }
             }
-            owner.revive(id, because: "its worker wouldn't start")
+            // A page asking WebKit to start one doesn't decide that it is
+            // brought back: the extension's workers alone do, so a page that
+            // asks over and over can't restart the extension in a loop.
+            owner.workerMonitor.workerLost(id, because: "its worker wouldn't start")
             return nil
         // What WebKit's "install" really is (see Extensions.installReason):
         // "install", "update", or nothing to tell.
         case "background.installReason":
             return owner.installReason(id) ?? NSNull()
         // A page found the worker gone though WebKit believes it runs (see
-        // the shim's ping).
+        // the shim's ping): said to the extension's workers, which decide
+        // whether it is brought back, exactly as for one that didn't start.
         case "background.started":
             owner.workerMonitor.started(id)
             return nil
         case "background.revive":
-            return owner.revive(id, because: "its worker stopped answering")
+            owner.workerMonitor.workerLost(id, because: "its worker stopped answering")
+            return nil
 
         // MARK: session rules kept as dynamic ones (see the shim)
         // "given": this load's set has been given. "kept": whether any are

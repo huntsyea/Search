@@ -157,12 +157,24 @@ final class ExtensionWorkers {
         running.insert(id)
     }
 
+    /// A page's shim found the worker gone (it answers no ping), or WebKit
+    /// wouldn't start one when the page asked it to. What a page finds is a
+    /// reason to look, never a decision of its own: the same policy decides
+    /// as for a worker that didn't start — one revive at a time, at most one
+    /// a minute, and none for a worker given up on until it is loaded afresh.
+    /// Nothing waits on the outcome; the page asks the worker again itself.
+    func workerLost(_ id: String, because reason: String) {
+        guard contexts[id] != nil else { return }
+        needRevive(because: reason, for: id)
+    }
+
     /// Loaded at least once since the browser started, and loaded again.
     func loadedBefore(_ id: String) -> Bool {
         before.contains(id)
     }
 
-    /// Called when a worker doesn't start or is missing. One that didn't
+    /// Called when a worker doesn't start or is missing (a page's shim found
+    /// it gone, or WebKit wouldn't start it). One that didn't
     /// start even after a revive won't be helped by another, so it is given
     /// up on until it is loaded afresh. Otherwise the revive runs, or waits
     /// until any one in progress and the minute since the last have passed.

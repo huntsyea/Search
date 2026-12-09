@@ -264,6 +264,93 @@ final class ExtensionWorkersTests: XCTestCase {
         XCTAssertTrue(revivedB.hasPrefix("pong"), revivedB)
     }
 
+    // MARK: - what a page's shim asks for
+
+    // A page's shim that finds the worker gone (or that WebKit won't start
+    // one for) says so and nothing more: ExtensionWorkers decides whether
+    // anything is done, and its policy holds however many pages ask.
+    func testAShimsReviveRequestGoesThroughTheOneOwner() async throws {
+        let host = freshHost()
+        let other = freshHost()
+
+        let harness = launch(reviveEvery: 3)
+        await harness.workers.forgetKept()
+        _ = try await harness.load(host)
+        _ = try await harness.load(other)
+        let answer = try await harness.ask(host)
+        XCTAssertTrue(answer.hasPrefix("pong"), answer)
+        let otherAnswer = try await harness.ask(other)
+        XCTAssertTrue(otherAnswer.hasPrefix("pong"), otherAnswer)
+
+        harness.workers.workerLost(host, because: "its worker stopped answering")
+        let didRevive = await eventually(within: 10) { harness.revives.count == 1 }
+        XCTAssertTrue(didRevive, "revived: \(harness.revives)")
+        XCTAssertEqual(harness.revives.first?.reason, "its worker stopped answering", "revived: \(harness.revives)")
+        // The owner's revival clears the registrations that leave workers
+        // stopped, so every extension with one is loaded again — not the one
+        // the page asked about alone.
+        XCTAssertEqual(harness.revives.first?.ids, [host, other].sorted(), "revived: \(harness.revives)")
+
+        let revived = try await harness.ask(host)
+        XCTAssertTrue(revived.hasPrefix("pong"), revived)
+    }
+
+    func testAShimsReviveRequestsInFlightShareOneRevive() async throws {
+        let host = freshHost()
+
+        let harness = launch()
+        await harness.workers.forgetKept()
+        _ = try await harness.load(host)
+        let answer = try await harness.ask(host)
+        XCTAssertTrue(answer.hasPrefix("pong"), answer)
+
+        // Pages that found it gone together share the one revival in flight.
+        harness.workers.workerLost(host, because: "its worker stopped answering")
+        harness.workers.workerLost(host, because: "its worker stopped answering")
+        let didRevive = await eventually(within: 10) { harness.revives.count == 1 }
+        XCTAssertTrue(didRevive, "revived: \(harness.revives)")
+        XCTAssertEqual(harness.revives.count, 1, "revived: \(harness.revives)")
+    }
+
+    func testAShimsReviveRequestWithinTheMinuteIsNotActedOn() async throws {
+        let host = freshHost()
+
+        let harness = launch(reviveEvery: 5)
+        await harness.workers.forgetKept()
+        _ = try await harness.load(host)
+        let answer = try await harness.ask(host)
+        XCTAssertTrue(answer.hasPrefix("pong"), answer)
+
+        harness.workers.workerLost(host, because: "its worker didn't start")
+        let first = await eventually(within: 10) { harness.revives.count == 1 }
+        XCTAssertTrue(first, "revived: \(harness.revives)")
+        let revived = try await harness.ask(host)
+        XCTAssertTrue(revived.hasPrefix("pong"), revived)
+
+        // The minute since the last revival hasn't passed, so a page finding
+        // the worker gone again doesn't restart the extension a second time.
+        harness.workers.workerLost(host, because: "its worker stopped answering")
+        let again = await eventually(within: 1) { harness.revives.count == 2 }
+        XCTAssertFalse(again, "revived: \(harness.revives)")
+    }
+
+    // A page of an extension that is no longer loaded can't set anything
+    // going, whatever it says.
+    func testAShimsReviveRequestForAnUnloadedExtensionIsIgnored() async throws {
+        let host = freshHost()
+
+        let harness = launch(reviveEvery: 3)
+        await harness.workers.forgetKept()
+        _ = try await harness.load(host)
+        let answer = try await harness.ask(host)
+        XCTAssertTrue(answer.hasPrefix("pong"), answer)
+
+        harness.close()
+        harness.workers.workerLost(host, because: "its worker stopped answering")
+        let didRevive = await eventually(within: 3) { !harness.revives.isEmpty }
+        XCTAssertFalse(didRevive, "revived: \(harness.revives)")
+    }
+
     // WebKit keeps in memory what an extension loaded, by address, and the
     // addresses don't change with its files, so without `ExtensionFiles.replace`
     // dropping that memory, a reloaded extension ran its old scripts.

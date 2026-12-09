@@ -57,7 +57,7 @@ final class BrowserMemoryTests: XCTestCase {
             [idle, draft, front].allSatisfy { $0.title == "Download fixture" && !$0.loading }
         }
         let installed: Bool = await withCheckedContinuation { reply in
-            draft.web.evaluateInSearch("window.__officeForms.unsaved = () => true; true") {
+            draft.web.evaluateInSearch("globalThis.__officeDrafts = () => true; window.webkit.messageHandlers.officeDrafts.postMessage(true); true") {
                 reply.resume(returning: $0 as? Bool == true)
             }
         }

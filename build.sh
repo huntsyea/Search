@@ -338,7 +338,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     </dict>
   </array>
   <!-- A browser goes wherever it is pointed, including at http sites and at
-       whatever is running on localhost. -->
+       whatever is running on localhost. Icons (favicons) and ExtensionFetch
+       fetch over URLSession, http included, and need this; Updater, AIEngine
+       and Crx hold themselves to https before they ask. -->
   <key>NSAppTransportSecurity</key>
   <dict><key>NSAllowsArbitraryLoads</key><true/></dict>
   <!-- Since macOS 15, reaching a device on the local network (a .local
@@ -429,8 +431,13 @@ if [ -f "Search.provisionprofile" ]; then
   fi
   rm -f "$PROFILE_PLIST"
 fi
+# No --deep: it is deprecated, and it earns nothing here. The bundle is the
+# one binary in Contents/MacOS (the engine is its own download, and a devtools
+# package its own) and its resources, with no nested code to sign first; an
+# app that grew a framework or a helper would sign that explicitly, before
+# this line.
 if [ -n "$IDENTITY" ]; then
-  codesign --force --deep --timestamp --options runtime \
+  codesign --force --timestamp --options runtime \
     --entitlements "$ENTITLEMENTS" \
     --sign "$IDENTITY" "$APP"
   echo "signed as: $IDENTITY"
@@ -438,7 +445,14 @@ else
   # A build that cannot sign at all is not a build: `|| true` here let one
   # through as though it had finished, leaving a bundle that would not open.
   # set -e stops it now, with codesign's own words above.
-  codesign --force --deep --sign - "$APP"
+  #
+  # Ad-hoc signs Search.entitlements, never $ENTITLEMENTS: the passkeys and
+  # iCloud entitlements are restricted, granted by Apple to a Developer ID and
+  # the provisioning profile that carries them, so a signature with no
+  # certificate behind it that claims them is an app AMFI stops at launch.
+  # Camera, microphone, location and contacts are not restricted, and hold
+  # under the hardened runtime with no profile at all.
+  codesign --force --options runtime --entitlements Search.entitlements --sign - "$APP"
   [ "$STEP" != "app" ] && echo "no Developer ID certificate found — the DMG will only open on this Mac" >&2
 fi
 

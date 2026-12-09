@@ -34,6 +34,7 @@ final class AgentOnceTests: XCTestCase {
         empty = folder.appendingPathComponent("empty")
         try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
         Agents.searchPathForTests = empty.path
+        LoginShell.environmentForTests = ProcessInfo.processInfo.environment
         LoginShell.forget()
         Agents.shared.refresh()
         await until(10) { Agents.shared.looked }
@@ -48,6 +49,7 @@ final class AgentOnceTests: XCTestCase {
         Agents.shared.refresh()
         await until(10) { Agents.shared.looked }
         Agents.searchPathForTests = nil
+        LoginShell.environmentForTests = nil
         LoginShell.forget()
         Store.settings.removeObject(forKey: Chats.sideAgentKey)
         Store.settings.removeObject(forKey: Chats.sideModelKey)

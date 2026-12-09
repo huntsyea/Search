@@ -25,6 +25,21 @@ final class Chat: ObservableObject, Identifiable {
     let profileID: UUID
     @Published var title: String
     @Published private(set) var items: [Item] = []
+    /// The place in `items` of each item's id, kept with it: a stream's words
+    /// find their line at once, not by a search of the whole conversation.
+    private var places: [String: Int] = [:]
+    /// Words of a stream that aren't in `items` yet: they go in together, a
+    /// frame or two after they arrive, rather than one mutation each.
+    private struct HeldWords {
+        var id: String
+        var kind: Item.Kind
+        var text = ""
+    }
+    private var heldWords: HeldWords?
+    private var heldFlush: Task<Void, Never>?
+    /// How long a stream's words wait before `items` changes: about a frame at
+    /// 30 Hz. A line finished or begun, and the turn's end, put them in at once.
+    static let heldWait: Duration = .milliseconds(33)
     /// From a message sent until pi says it has settled.
     @Published private(set) var busy = false
     /// A chat that has been written in, or listed at all: its agent is
@@ -193,7 +208,7 @@ final class Chat: ObservableObject, Identifiable {
                     setUp = wanted
                     waiting = .send(words)
                 } else {
-                    items.append(Item(id: UUID().uuidString, kind: .error, text: error.localizedDescription))
+                    add(Item(id: UUID().uuidString, kind: .error, text: error.localizedDescription))
                 }
             }
         }
@@ -201,6 +216,7 @@ final class Chat: ObservableObject, Identifiable {
     }
 
     func stop() {
+        flushHeld()
         dropAsks()
         release(false)
         guard busy, let link else { return }
@@ -318,7 +334,7 @@ final class Chat: ObservableObject, Identifiable {
             } catch {
                 if let wanted = error as? AgentSignIn { signIn = wanted; waiting = .option(option, value) }
                 else if let wanted = error as? AgentNeedsSetUp { setUp = wanted; waiting = .option(option, value) }
-                else { items.append(Item(id: UUID().uuidString, kind: .error, text: error.localizedDescription)) }
+                else { add(Item(id: UUID().uuidString, kind: .error, text: error.localizedDescription)) }
             }
         }
     }
@@ -399,7 +415,7 @@ final class Chat: ObservableObject, Identifiable {
                 status = nil
                 if let wanted = error as? AgentSignIn { signIn = wanted; waiting = .open }
                 else if let wanted = error as? AgentNeedsSetUp { setUp = wanted; waiting = .open }
-                else { items.append(Item(id: UUID().uuidString, kind: .error, text: error.localizedDescription)) }
+                else { add(Item(id: UUID().uuidString, kind: .error, text: error.localizedDescription)) }
             }
         }
     }
@@ -484,7 +500,7 @@ final class Chat: ObservableObject, Identifiable {
             } catch {
                 guard life == mine else { return }
                 status = nil
-                items.append(Item(id: UUID().uuidString, kind: .error, text: error.localizedDescription))
+                add(Item(id: UUID().uuidString, kind: .error, text: error.localizedDescription))
             }
         }
     }
@@ -600,6 +616,7 @@ final class Chat: ObservableObject, Identifiable {
                 shown = true
                 history.forEach(handle)
                 history = []
+                flushHeld()
                 for i in items.indices { items[i].done = true }
             }
             replaying = nil
@@ -638,7 +655,7 @@ final class Chat: ObservableObject, Identifiable {
             link = nil
             let wasBusy = busy
             settle()
-            if wasBusy { items.append(Item(id: UUID().uuidString, kind: .error, text: why.map { "\(agent.name) stopped: \($0)" } ?? "\(agent.name) stopped.")) }
+            if wasBusy { add(Item(id: UUID().uuidString, kind: .error, text: why.map { "\(agent.name) stopped: \($0)" } ?? "\(agent.name) stopped.")) }
         case .tool:
             // Answered where it was heard, so it still gets a reply.
             break
@@ -662,6 +679,9 @@ final class Chat: ObservableObject, Identifiable {
     /// busy, no act waits for an answer or a Resume, and the tabs acted on
     /// are unmarked.
     private func settle() {
+        // Words still held back are part of the turn that is over: they go in
+        // before nothing else is busy.
+        flushHeld()
         busy = false
         turn = nil
         acting = false
@@ -687,24 +707,31 @@ final class Chat: ObservableObject, Identifiable {
     /// Everything the agent says that the chat draws, once it is the start
     /// being listened to.
     private func handle(_ said: AgentSays) {
+        // Anything but a stream's own words going on ends the run of them: they
+        // are put in first, so what is drawn after them never lands before them.
+        if case .text(_, _, _, whole: false, done: false) = said {
+            // A delta: `put` decides whether the words it holds back go in.
+        } else {
+            flushHeld()
+        }
         switch said {
         case let .user(text):
-            items.append(Item(id: UUID().uuidString, kind: .user, text: Chat.withoutContext(text)))
+            add(Item(id: UUID().uuidString, kind: .user, text: Chat.withoutContext(text)))
         case let .text(id, kind, text, whole, done):
             put(id, kind, text, whole: whole, done: done)
         case let .done(id):
-            guard let at = items.firstIndex(where: { $0.id == id }) else { return }
+            guard let at = places[id] else { return }
             items[at].done = true
         case let .toolStarted(id, name, args):
-            items.append(Item(id: "tool-" + id, kind: .tool, text: Chat.label(name, args), done: false))
+            add(Item(id: "tool-" + id, kind: .tool, text: Chat.label(name, args), done: false))
         case let .toolEnded(id, failed, summary, detail):
-            guard let at = items.firstIndex(where: { $0.id == "tool-" + id }) else { return }
+            guard let at = places["tool-" + id] else { return }
             items[at].done = true
             items[at].failed = failed
             if let summary, !failed { items[at].text = summary }
             if failed { items[at].detail = detail }
         case let .line(kind, text):
-            items.append(Item(id: UUID().uuidString, kind: kind, text: text))
+            add(Item(id: UUID().uuidString, kind: kind, text: text))
         case .settled:
             settle()
             updated = Date()
@@ -731,15 +758,59 @@ final class Chat: ObservableObject, Identifiable {
     }
 
     /// Words of an item: put in its place when `whole`, else added to it;
-    /// and made done or not, as said.
+    /// and made done or not, as said. A stream's own words wait a frame and
+    /// go in together, one change to `items` rather than one a word.
     private func put(_ id: String, _ kind: Item.Kind, _ text: String, whole: Bool, done: Bool) {
-        if let at = items.firstIndex(where: { $0.id == id }) {
+        guard !whole, !done else {
+            flushHeld()
+            write(id, kind, text, whole: whole, done: done)
+            return
+        }
+        if let waiting = heldWords, waiting.id == id, waiting.kind == kind {
+            heldWords?.text += text
+        } else {
+            flushHeld()
+            heldWords = HeldWords(id: id, kind: kind, text: text)
+        }
+        scheduleFlush()
+    }
+
+    /// The words held back, put in `items` now: one change, not one a word.
+    func flushHeld() {
+        heldFlush?.cancel()
+        heldFlush = nil
+        guard let waiting = heldWords else { return }
+        heldWords = nil
+        write(waiting.id, waiting.kind, waiting.text, whole: false, done: false)
+    }
+
+    /// The words of the next frame put in together, when the frame comes.
+    private func scheduleFlush() {
+        guard heldFlush == nil else { return }
+        heldFlush = Task { [weak self] in
+            try? await Task.sleep(for: Chat.heldWait)
+            guard !Task.isCancelled else { return }
+            self?.flushHeld()
+        }
+    }
+
+    /// Words put in `items` at once: in the line `id` names, or in a new one.
+    private func write(_ id: String, _ kind: Item.Kind, _ text: String, whole: Bool, done: Bool) {
+        if let at = places[id] {
             if whole { items[at].text = text } else { items[at].text += text }
             items[at].done = done
         } else {
             guard !text.isEmpty || kind == .assistant else { return }
-            items.append(Item(id: id, kind: kind, text: text, done: done))
+            add(Item(id: id, kind: kind, text: text, done: done))
         }
+    }
+
+    /// A line at the end of the conversation, found by its id at once after:
+    /// words still held back are put in before it, never after.
+    private func add(_ item: Item) {
+        flushHeld()
+        if places[item.id] == nil { places[item.id] = items.count }
+        items.append(item)
     }
 
     // MARK: - words
@@ -865,6 +936,10 @@ enum Chats {
     }
 
     static func save() {
+        // Words a stream still holds back are part of what the chat shows: put
+        // in before the list is written, so no chat is written down without
+        // them.
+        for chat in all { chat.flushHeld() }
         let entries = all.filter { $0.session != nil || !$0.items.isEmpty }
             .map { Entry(id: $0.id, profileID: $0.profileID, title: $0.title, session: $0.session, updated: $0.updated, mode: $0.mode.rawValue,
                          agent: $0.agentID, agentName: $0.agentName) }
