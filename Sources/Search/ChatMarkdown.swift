@@ -77,8 +77,10 @@ struct ChatMarkdown: View, Equatable {
             }
             // Indented from the margin, and not in a fence: see above. Nothing
             // after it can be told apart, so what was found before it stands.
-            // Any whitespace indents, as anywhere the parser trims it does.
-            guard let first = raw.first, !first.isWhitespace else { break }
+            // Match Foundation's `.whitespaces` (not Swift's `isWhitespace`,
+            // which excludes e.g. U+200B), the exact set `Markdown.chatBlocks`
+            // trims.
+            guard let first = raw.unicodeScalars.first, !CharacterSet.whitespaces.contains(first) else { break }
             if let opens = Self.fence(line) {
                 // A fence at the margin, after a blank line, begins a block of its
                 // own: everything before it is read the same either way.
@@ -97,14 +99,13 @@ struct ChatMarkdown: View, Equatable {
     }
 
     /// A line without the whitespace around it: the parser trims a line of
-    /// `.whitespaces`, so `.whitespaces` it is here too — a no-break space, an
-    /// em space, an ideographic space. A line holds no newline left in it (the
-    /// split above took them), so `isWhitespace` is the same set of characters.
+    /// Foundation `.whitespaces` (which includes U+00A0, U+200B, U+2003,
+    /// U+3000, etc.), so use `.whitespaces` directly here too.
     static func trimmed(_ line: Substring) -> Substring {
-        var line = line
-        while let first = line.first, first.isWhitespace { line = line.dropFirst() }
-        while let last = line.last, last.isWhitespace { line = line.dropLast() }
-        return line
+        var scalars = line.unicodeScalars[...]
+        while let first = scalars.first, CharacterSet.whitespaces.contains(first) { scalars = scalars.dropFirst() }
+        while let last = scalars.last, CharacterSet.whitespaces.contains(last) { scalars = scalars.dropLast() }
+        return Substring(scalars)
     }
 
     /// The run of the code fence `line` opens, as the parser reads one: ``` or

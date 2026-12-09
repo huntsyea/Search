@@ -329,6 +329,8 @@ final class ChatPanelAppearanceTests: XCTestCase {
         // The case that read back differently: the fence the search couldn't see.
         XCTAssertNil(ChatMarkdown.boundary("\u{00A0}~~~\n\nbody\n"[...]),
                      "a line the parser trims to a fence is no place to break")
+        XCTAssertNil(ChatMarkdown.boundary("\u{200B}~~~\n\nbody\n"[...]),
+                     "Foundation .whitespaces includes U+200B even though Character.isWhitespace does not")
         XCTAssertNil(ChatMarkdown.boundary("\u{2003}~~~\n\nbody\n"[...]))
         XCTAssertNil(ChatMarkdown.boundary("\u{3000}```\n\nbody\n"[...]))
         XCTAssertNil(ChatMarkdown.boundary("\u{00A0}# heading\n\nbody\n"[...]),
@@ -347,11 +349,13 @@ final class ChatPanelAppearanceTests: XCTestCase {
         readsBothWays([
             // The reviewer's case, and the spaces it stands for.
             "\u{00A0}~~~\n\nbody\n",
+            "\u{200B}~~~\n\nbody\n",
             "\u{2003}~~~\n\nbody\n",
             "\u{3000}~~~\n\nbody\n",
             "\u{00A0}# heading\n\nor two\n",
             // A whitespace-only line is the blank line the parser reads.
             "One.\n\u{00A0}\nTwo.\n",
+            "One.\n\u{200B}\nTwo.\n",
             "One.\n\u{3000}\n```\ncode\n```\n",
             // Every newline the parser splits on, growing and shrinking through
             // a prefix cut between two of them.
