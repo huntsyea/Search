@@ -1,5 +1,6 @@
 import AppKit
 import WebKit
+import OSLog
 
 // What the bench (Bench.swift) and coding agents (AgentControl.swift) share
 // for working a page: the scripts that read it and touch one element of a
@@ -722,6 +723,10 @@ final class PageRoom {
 /// group. A setting found on at launch without its mark is put back to off.
 @MainActor
 struct SwitchMark {
+    // A mark that couldn't be left or read is worth a line: the switch then
+    // reads as it always was, and nothing else says why.
+    private static let log = Logger(subsystem: "com.officecommun.search", category: "PageHands")
+
     let service: String
 
     private var query: [String: Any] {
@@ -747,7 +752,7 @@ struct SwitchMark {
         item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         let status = SecItemAdd(item as CFDictionary, nil)
         if status != errSecSuccess, status != errSecDuplicateItem, status != errSecMissingEntitlement {
-            NSLog("%@: the switch left no mark (%d)", service, status)
+            Self.log.error("\(service, privacy: .public): the switch left no mark (\(status, privacy: .public))")
         }
     }
 

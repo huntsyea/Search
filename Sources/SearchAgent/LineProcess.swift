@@ -2,16 +2,16 @@ import Foundation
 
 /// A program Search talks to a line of JSON at a time over its stdin and stdout, and how it is let go of: the same
 /// for pi and for every ACP agent.
-final class LineProcess: @unchecked Sendable {
+public final class LineProcess: @unchecked Sendable {
     /// Each line of its stdout, parsed as JSON (lines that aren't are let go), in order, off the main thread.
-    var onLine: ((Any) -> Void)?
+    public var onLine: ((Any) -> Void)?
     /// It ended, and the last line of its stderr if it wrote one. Off the main thread, once, after every line.
-    var onEnd: ((String?) -> Void)?
+    public var onEnd: ((String?) -> Void)?
 
     /// The longest a line may be with no ending before it is given up on: one
     /// that long is a program that has stopped talking in lines, and it is let
     /// go of rather than kept for good. (`Lines` takes its own, for testing.)
-    static let maxLineBytes = 16 * 1024 * 1024
+    public static let maxLineBytes = 16 * 1024 * 1024
 
     private var child: ChildProcess?
     private var pid: pid_t = 0
@@ -23,10 +23,12 @@ final class LineProcess: @unchecked Sendable {
     /// stopped reading can't hold the main thread.
     private let writeQueue = DispatchQueue(label: "search.line-process.write")
 
-    var running: Bool { pid != 0 }
+    public var running: Bool { pid != 0 }
+
+    public init() {}
 
     /// Holds `child` from now on: its stdout is read from here.
-    func start(_ child: ChildProcess) {
+    public func start(_ child: ChildProcess) {
         lock.lock()
         self.child = child
         pid = child.pid
@@ -48,7 +50,7 @@ final class LineProcess: @unchecked Sendable {
 
     /// Let go of, with `why` said rather than its own last word: a line past the
     /// cap, or a stream that can't be read any more. Once, as `ended` is.
-    func end(_ why: String) {
+    public func end(_ why: String) {
         output?.readabilityHandler = nil
         ended(why)
     }
@@ -60,9 +62,10 @@ final class LineProcess: @unchecked Sendable {
 
     /// One object as a line on its stdin; false when it has gone. The write
     /// happens on a queue of its own: a full pipe waits there, not here.
-    @discardableResult func send(_ object: Any) -> Bool {
-        guard var data = try? JSONSerialization.data(withJSONObject: object) else { return false }
-        data.append(0x0A)
+    @discardableResult public func send(_ object: Any) -> Bool {
+        guard var line = try? JSONSerialization.data(withJSONObject: object) else { return false }
+        line.append(0x0A)
+        let data = line
         lock.lock()
         let input = self.input
         if let input {
@@ -86,7 +89,7 @@ final class LineProcess: @unchecked Sendable {
     /// Asked to stop: stdin closed is its orderly shutdown; `grace` seconds
     /// later, if it is still there, SIGTERM, and two seconds after that
     /// SIGKILL, so even one that ignores the first still goes.
-    func stop(grace: TimeInterval = 3) {
+    public func stop(grace: TimeInterval = 3) {
         // The child is taken under the lock, before stdin is closed: closing
         // it can end its stdout, and `ended()` could clear `child` first. The
         // close waits on the write queue, after whatever was queued for it;
@@ -135,7 +138,7 @@ final class LineProcess: @unchecked Sendable {
     /// however small the chunks it arrives in: `read` is where the next line
     /// starts, `scanned` where the search for its ending got to. What has been
     /// read is taken off the front now and then, not once a line.
-    struct Lines {
+    public struct Lines {
         private var buffer = Data()
         /// The offset in `buffer` of the first byte of the next line.
         private var read = 0
@@ -143,22 +146,22 @@ final class LineProcess: @unchecked Sendable {
         private var scanned = 0
         /// How many bytes the search has looked at, all told: each one once,
         /// however small the chunks it arrives in. The tests read it.
-        private(set) var scannedBytes = 0
+        public private(set) var scannedBytes = 0
         let maxLineBytes: Int
 
-        init(_ carry: Data = Data(), maxLineBytes: Int = LineProcess.maxLineBytes) {
+        public init(_ carry: Data = Data(), maxLineBytes: Int = LineProcess.maxLineBytes) {
             buffer = carry
             self.maxLineBytes = maxLineBytes
         }
 
         /// What has been read and is not a line yet.
-        var remaining: Data { buffer[(buffer.startIndex + read)...] }
+        public var remaining: Data { buffer[(buffer.startIndex + read)...] }
 
         /// The complete lines `data` adds, each without its ending and empty
         /// ones let go, and whether a line ran past `maxLineBytes`. A line that
         /// long is given up on, whole or still coming: it is no record, and the
         /// program that wrote it has stopped talking in lines.
-        mutating func take(_ data: Data) -> (lines: [Data], tooLong: Bool) {
+        public mutating func take(_ data: Data) -> (lines: [Data], tooLong: Bool) {
             buffer.append(data)
             let base = buffer.startIndex
             var lines: [Data] = []

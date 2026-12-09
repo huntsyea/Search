@@ -1,16 +1,41 @@
 import CryptoKit
 import Foundation
 
-extension Easels {
+/// What one folder sync read and wrote, back from the thread that did it:
+/// the boards this Mac and the folder's other copies agree on, and whether
+/// any asset file arrived in this Mac's own assets.
+struct EaselFolderSyncResult: Sendable {
+    var documents: [UUID: EaselDocument] = [:]
+    var importedAssets = false
+}
+
+/// The disk half of a folder sync. Everything it reads, decodes, merges and
+/// writes runs here, on a thread of its own: a folder on a slow disk — iCloud
+/// Drive before it has let go of a file, a network volume — used to hold the
+/// window for as long as the disk took.
+enum EaselSync {
+    /// A test's look at the disk phase, from the thread it runs on: nil in
+    /// the app.
+    nonisolated(unsafe) static var diskPhaseForTests: (@Sendable () -> Void)?
+
     /// Each Mac owns its copies in the shared folder. Merge before publishing
     /// and keep deleted boards and objects as tombstones for offline Macs.
-    func syncFolder(_ profileFolder: URL, device: String) throws {
+    /// `snapshot` is the boards as they stood on the main thread before this
+    /// ran; the merge with what is drawn meanwhile is `Easels.adoptFolderSync`.
+    nonisolated static func syncFolderDisk(
+        profileFolder: URL, device: String, snapshot: [UUID: EaselDocument], assetsFolder: URL
+    ) throws -> EaselFolderSyncResult {
         let fm = FileManager.default
         let shared = profileFolder.appendingPathComponent("Easels", isDirectory: true)
-        guard !documents.isEmpty || fm.fileExists(atPath: shared.path) else { return }
+        guard !snapshot.isEmpty || fm.fileExists(atPath: shared.path) else { return EaselFolderSyncResult() }
         let mine = shared.appendingPathComponent(device, isDirectory: true)
         let media = shared.appendingPathComponent("Assets", isDirectory: true)
-        for dir in [mine, media, assets] { try fm.createDirectory(at: dir, withIntermediateDirectories: true) }
+        // This Mac's copy and the shared assets: `assetsFolder` is made only
+        // where a file lands in it, so a profile that goes while this runs is
+        // not given a folder here again.
+        for dir in [mine, media] { try fm.createDirectory(at: dir, withIntermediateDirectories: true) }
+        diskPhaseForTests?()
+        var documents = snapshot
         for deviceFolder in try fm.contentsOfDirectory(at: shared, includingPropertiesForKeys: [.isDirectoryKey]) {
             guard deviceFolder.lastPathComponent != device, deviceFolder.lastPathComponent != "Assets",
                 (try? deviceFolder.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
@@ -26,30 +51,62 @@ extension Easels {
                     let other = try? JSONDecoder().decode(EaselDocument.self, from: data),
                     other.version == 1, other.id == id
                 else { continue }
-                let merged = documents[id]?.merging(other) ?? other
-                if documents[id] != merged { guard save(merged) else { throw CocoaError(.fileWriteUnknown) } }
+                documents[id] = documents[id]?.merging(other) ?? other
             }
         }
+        var result = EaselFolderSyncResult(documents: documents)
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         for doc in documents.values {
             let file = mine.appendingPathComponent(doc.id.uuidString + ".json")
             let data = try encoder.encode(doc)
             if (try? Data(contentsOf: file)) != data { try data.write(to: file, options: .atomic) }
-            for hash in Set(doc.visible.compactMap(\.asset)) where Self.validAsset(hash) {
-                let from = assets.appendingPathComponent(hash)
+            for hash in Set(doc.visible.compactMap(\.asset)) where Easels.validAsset(hash) {
+                let from = assetsFolder.appendingPathComponent(hash)
                 let to = media.appendingPathComponent(hash)
                 if !fm.fileExists(atPath: to.path), fm.fileExists(atPath: from.path) {
                     do { try fm.copyItem(at: from, to: to) } catch  where fm.fileExists(atPath: to.path) {}
                 } else if !fm.fileExists(atPath: from.path) {
-                    guard let bytes = try? Data(contentsOf: to), Self.hash(bytes) == hash else {
+                    guard let bytes = try? Data(contentsOf: to), Easels.hash(bytes) == hash else {
                         try? fm.startDownloadingUbiquitousItem(at: to)
                         continue
                     }
+                    try fm.createDirectory(at: assetsFolder, withIntermediateDirectories: true)
                     try bytes.write(to: from, options: .atomic)
-                    objectWillChange.send()
+                    result.importedAssets = true
                 }
             }
+        }
+        return result
+    }
+}
+
+extension Easels {
+    /// The boards in this profile's scope folder, merged with the ones here,
+    /// and the assets they use: the folder read and written off the main
+    /// thread, the merge with what is on screen back on it. `documents` is
+    /// taken as it stands first, so what is drawn while the disk answers is
+    /// merged in by `adoptFolderSync`, never written over.
+    func syncFolder(_ profileFolder: URL, device: String) async throws {
+        let snapshot = documents
+        let assetsFolder = assets
+        let result = try await Task.detached(priority: .utility) {
+            try EaselSync.syncFolderDisk(
+                profileFolder: profileFolder, device: device, snapshot: snapshot, assetsFolder: assetsFolder)
+        }.value
+        try adoptFolderSync(result)
+    }
+
+    /// What the folder brought back, onto the boards here. An edit made on the
+    /// canvas while the folder was being read lives in `documents` and is
+    /// merged in, never replaced by the older copy the disk carried.
+    func adoptFolderSync(_ result: EaselFolderSyncResult) throws {
+        // The assets are on disk already: the canvas may show them either way.
+        if result.importedAssets { noteAssetsChanged() }
+        for doc in result.documents.values {
+            let merged = documents[doc.id]?.merging(doc) ?? doc
+            guard documents[doc.id] != merged else { continue }
+            guard save(merged) else { throw CocoaError(.fileWriteUnknown) }
         }
     }
 
@@ -157,7 +214,8 @@ extension Easels {
         guard hash == chunk.hash else { throw CocoaError(.fileReadCorruptFile) }
         try fm.moveItem(at: assembled, to: target)
         try? fm.removeItem(at: pending)
-        objectWillChange.send()
+        // A file the folder brought in is drawn from here on.
+        noteAssetsChanged()
         return true
     }
 

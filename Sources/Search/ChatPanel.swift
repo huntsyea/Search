@@ -21,8 +21,8 @@ struct ChatPanel: View {
 
 private struct ChatBody: View {
     @ObservedObject var browser: Browser
-    @ObservedObject var chat: Chat
-    @ObservedObject private var agents = Agents.shared
+    var chat: Chat
+    private let agents = Agents.shared
     let liquid: Bool
 
     @State private var draft = ""
@@ -451,7 +451,7 @@ private struct AskCard: View {
 /// The agent asked the person to sign in: how it can be done, and the way
 /// back — over the box, as the AskCard is.
 private struct SignInCard: View {
-    @ObservedObject var chat: Chat
+    var chat: Chat
     let choice: AgentChoice?
 
     var body: some View {
@@ -520,7 +520,7 @@ private struct SignInCard: View {
 /// The agent's ACP adapter isn't set up: Search installs it with npm, and
 /// the box offers it — over the box, as the SignInCard is.
 private struct SetUpCard: View {
-    @ObservedObject var chat: Chat
+    var chat: Chat
 
     var body: some View {
         if let setUp = chat.setUp {
@@ -558,7 +558,7 @@ private struct SetUpCard: View {
 /// Over the page while the chat's agent is working in the browser: who,
 /// and Stop — as the recording pill says who records.
 struct AgentPill: View {
-    @ObservedObject var chat: Chat
+    var chat: Chat
 
     var body: some View {
         if chat.busy, chat.acting || !chat.asking.isEmpty {

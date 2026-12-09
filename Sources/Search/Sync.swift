@@ -195,6 +195,10 @@ final class Sync: ObservableObject {
     /// just run, after its wait on the disk and before it comes back for that
     /// profile's Easels: nil in the app.
     var afterRunForTests: ((UUID) async -> Void)?
+    /// A place to hold a pass in a test after the folder's copy of a
+    /// profile's boards has been read and written off the main thread, and
+    /// before those boards come back here, given that profile: nil in the app.
+    var duringEaselSyncForTests: ((UUID) async -> Void)?
 
     private init() {}
 
@@ -338,16 +342,39 @@ final class Sync: ObservableObject {
                 if let hold = self.afterRunForTests { await hold(id) }
                 // Easels keep a copy of each board per Mac inside this
                 // profile's scope folder, merged the same way (see
-                // EaselSync); nothing waits on it but this pass. The pass
-                // waited on the disk, so the profile can be gone by now: a
-                // deleted one is left alone, as `run` leaves it, or its
-                // boards would come back from the folder into a store made
-                // again for it (Profiles.delete does not touch `generation`).
+                // EaselSync); nothing waits on it but this pass. The folder
+                // is read, merged and written on a thread of its own, so the
+                // canvas stays live while a slow disk answers: the boards
+                // here are taken as they stand before that wait, and
+                // whatever is drawn on them while it lasts is merged in, not
+                // written over.
+                // The pass waited on the disk, so the profile can be gone by
+                // the time the boards come back: a deleted one is left alone,
+                // as `run` leaves it, or its boards would come back from the
+                // folder into a store made again for it (Profiles.delete does
+                // not touch `generation`).
                 guard Sync.carriesOn(started: started, now: self.generation, profile: id,
                                      profiles: Profiles.shared.list.map(\.id)) else { continue }
+                let store = Easels.store(id)
+                let snapshot = store.documents
+                let assets = store.assets
+                let device = self.device
+                let scope = root.appendingPathComponent(Sync.scope(id), isDirectory: true)
+                let result: EaselFolderSyncResult
                 do {
-                    try Easels.store(id).syncFolder(root.appendingPathComponent(Sync.scope(id)), device: self.device)
-                } catch { self.problem = error.localizedDescription }
+                    result = try await Task.detached(priority: .utility) {
+                        try EaselSync.syncFolderDisk(
+                            profileFolder: scope, device: device, snapshot: snapshot, assetsFolder: assets)
+                    }.value
+                } catch {
+                    self.problem = error.localizedDescription
+                    continue
+                }
+                if let hold = self.duringEaselSyncForTests { await hold(id) }
+                // Asked again here: the disk took as long as it took.
+                guard Sync.carriesOn(started: started, now: self.generation, profile: id,
+                                     profiles: Profiles.shared.list.map(\.id)) else { continue }
+                do { try store.adoptFolderSync(result) } catch { self.problem = error.localizedDescription }
             }
             guard self.generation == started else { return }
             self.others = seen.sorted()

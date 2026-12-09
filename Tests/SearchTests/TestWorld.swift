@@ -1,6 +1,5 @@
 import Foundation
 import XCTest
-import WebKit
 import NoWindows
 @testable import Search
 
@@ -104,20 +103,6 @@ enum TestWorld {
             guard let pid = pid_t(digits), String(pid) == digits, pid != getpid() else { continue }
             guard kill(pid, 0) != 0, errno == ESRCH else { continue }
             try? FileManager.default.removeItem(at: preferences.appendingPathComponent(name))
-        }
-    }
-
-    /// A fixture that loads HTML into an existing tab must wait for the
-    /// initial navigation that Shield releases after its rules are ready.
-    @MainActor
-    static func waitForBlankPage(_ web: WKWebView) async throws {
-        let clock = ContinuousClock()
-        let deadline = clock.now + .seconds(10)
-        while web.url?.absoluteString != "about:blank" || web.isLoading {
-            guard clock.now < deadline else {
-                throw NSError(domain: "TestWorld", code: 1, userInfo: [NSLocalizedDescriptionKey: "The initial blank page did not load"])
-            }
-            try await Task.sleep(for: .milliseconds(20))
         }
     }
 }

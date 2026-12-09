@@ -4,7 +4,7 @@ import SwiftUI
 @MainActor
 struct EaselPage: View {
     @ObservedObject var browser: Browser
-    @ObservedObject var store: Easels
+    var store: Easels
     let detail: String?
     @State private var deleting: EaselDocument?
 
@@ -128,7 +128,7 @@ private struct EaselThumbnail: View {
 
 private struct EaselEditor: View {
     @ObservedObject var browser: Browser
-    @ObservedObject var store: Easels
+    var store: Easels
     let board: EaselDocument
     @StateObject private var controls = EaselControls()
     @Environment(\.accessibilityReduceTransparency) private var reduce
@@ -139,6 +139,10 @@ private struct EaselEditor: View {
     var liquid: Bool { browser.glassy && browser.prefs.glassStyle == .liquid && !reduce }
 
     var body: some View {
+        // Read so a picture that lands after the page was drawn — another
+        // Mac's sync, or an agent's capture (Easels.noteAssetsChanged) —
+        // makes the canvas draw again.
+        let _ = store.assetVersion
         ZStack(alignment: .bottomLeading) {
             SpaceWash(look: browser.wash).allowsHitTesting(false)
             EaselViewport(browser: browser, store: store, id: board.id, controls: controls)
@@ -315,7 +319,7 @@ private final class EaselScrollView: NSScrollView {
 
 private struct EaselViewport: NSViewRepresentable {
     let browser: Browser
-    @ObservedObject var store: Easels
+    var store: Easels
     let id: UUID
     let controls: EaselControls
     func makeNSView(context: Context) -> NSScrollView {

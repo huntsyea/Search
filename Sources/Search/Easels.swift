@@ -1,5 +1,6 @@
 import AppKit
 import CryptoKit
+import Observation
 import SwiftUI
 
 struct EaselClip: Codable, Equatable {
@@ -94,7 +95,9 @@ struct EaselDocument: Codable, Identifiable, Equatable {
 }
 
 @MainActor
-final class Easels: ObservableObject {
+@Observable
+final class Easels {
+    // Static, so the macro leaves it alone: one store per profile, made once.
     private static var profiles: [UUID: Easels] = [:]
     static func store(_ profile: UUID) -> Easels {
         if let store = profiles[profile] { return store }
@@ -110,10 +113,14 @@ final class Easels: ObservableObject {
         if FileManager.default.fileExists(atPath: dir.path) { try? FileManager.default.removeItem(at: dir) }
     }
     let root: URL
-    @Published private(set) var documents: [UUID: EaselDocument] = [:]
-    @Published var problem: String?
+    private(set) var documents: [UUID: EaselDocument] = [:]
+    var problem: String?
+    /// How many times pictures have arrived from somewhere other than this
+    /// page — another Mac's sync, an agent's capture (EaselSync.swift). The
+    /// canvas reads it, so a picture that lands draws again on its own.
+    private(set) var assetVersion = 0
     static let changed = Notification.Name("SearchEaselChanged")
-    let images = NSCache<NSString, NSImage>()
+    @ObservationIgnored let images = NSCache<NSString, NSImage>()
     var boards: [EaselDocument] { documents.values.filter { !$0.removed }.sorted { $0.modified > $1.modified } }
     var assets: URL { root.appendingPathComponent("Assets", isDirectory: true) }
 
@@ -135,6 +142,10 @@ final class Easels: ObservableObject {
             }
         } catch { problem = error.localizedDescription }
     }
+
+    /// Pictures arrived from somewhere else — another Mac's sync, an agent's
+    /// capture — and the boards that use them are drawn again.
+    @MainActor func noteAssetsChanged() { assetVersion += 1 }
 
     @discardableResult func save(_ doc: EaselDocument) -> Bool {
         do {

@@ -24,10 +24,13 @@ import WebKit
 //     links), and only then moved into place in one rename, so a failure
 //     leaves nothing half-installed;
 //   - before every load: the executable's SHA-256 is the feed's, the bundle's
-//     signature holds up, all of it, for Office Commun's Developer ID team
-//     and the package's own identifier, and it was built for this Search's
-//     API version. Search never asks for disable-library-validation: the
-//     system refuses a library another team signed anyway.
+//     signature holds up, all of it, for the Developer ID team that signed
+//     this Search and the package's own identifier, and it was built for
+//     this Search's API version. The team is the app's own: a fork signs the
+//     app and its packages with one team, and library validation under the
+//     hardened runtime asks for exactly that (expectedTeam). Search never
+//     asks for disable-library-validation: the system refuses a library
+//     another team signed anyway.
 // A debug build's tests can stand in a local feed and an ad-hoc signed
 // package (`testing`); a release build never can.
 
@@ -245,8 +248,47 @@ final class DevToolsPackages: ObservableObject {
         }
     }
 
+    /// The Developer ID team a package must be signed by: this app's own.
+    ///
+    /// A fork builds Search and its DevTools packages with the fork's team,
+    /// and macOS's library validation (in force under the hardened runtime,
+    /// which no entitlement here ever turns off) loads a package only from
+    /// the team that signed the app. So the team to require is read from the
+    /// app that is running, never assumed: Office Commun's team is asked for
+    /// only when nothing signed this app — an ad-hoc build, or none — which
+    /// is what a release package has always had to be.
+    nonisolated static func expectedTeam(appURL: URL = Bundle.main.bundleURL) -> String {
+        team(signedBy: signingTeam(of: appURL))
+    }
+
+    /// The team to require, given the team that signed the app.
+    nonisolated static func team(signedBy signer: String?) -> String {
+        guard let signer, !signer.isEmpty else { return Updater.team }
+        return signer
+    }
+
+    /// The team that signed a bundle, as the system reads it — nil for an
+    /// ad-hoc signature, an Apple platform binary, or none at all.
+    nonisolated static func signingTeam(of bundle: URL) -> String? {
+        var code: SecStaticCode?
+        guard SecStaticCodeCreateWithPath(bundle as CFURL, [], &code) == errSecSuccess, let code else {
+            return nil
+        }
+        var info: CFDictionary?
+        guard SecCodeCopySigningInformation(code, SecCSFlags(rawValue: kSecCSSigningInformation), &info)
+                == errSecSuccess,
+              let signing = info as? [String: Any],
+              let team = signing[kSecCodeInfoTeamIdentifier as String] as? String, !team.isEmpty
+        else { return nil }
+        return team
+    }
+
     /// The bundle checked as it is on disk now (see the top of the file).
-    nonisolated static func verify(_ bundle: URL, offer: DevToolsOffer, release: Bool) throws {
+    /// `team` is the Developer ID team a release package must be signed by —
+    /// the running app's, unless a caller says otherwise (the tests do):
+    /// every other check is the same either way.
+    nonisolated static func verify(_ bundle: URL, offer: DevToolsOffer, release: Bool,
+                                   team: String = expectedTeam()) throws {
         let files = FileManager.default
         guard let info = NSDictionary(contentsOf: bundle.appendingPathComponent("Contents/Info.plist")) as? [String: Any],
               let name = info["CFBundleExecutable"] as? String, !name.contains("/") else { throw Refused.missing }
@@ -259,7 +301,7 @@ final class DevToolsPackages: ObservableObject {
         guard SecStaticCodeCreateWithPath(bundle as CFURL, [], &code) == errSecSuccess, let code else { throw Refused.signature }
         let requirement: SecRequirement?
         if release {
-            requirement = Updater.developerID(team: Updater.team, identifier: offer.identifier)
+            requirement = Updater.developerID(team: team, identifier: offer.identifier)
         } else {
             var made: SecRequirement?
             SecRequirementCreateWithString("identifier \"\(offer.identifier)\"" as CFString, [], &made)
@@ -267,6 +309,10 @@ final class DevToolsPackages: ObservableObject {
         }
         let strict = SecCSFlags(rawValue: kSecCSStrictValidate | kSecCSCheckAllArchitectures | kSecCSCheckNestedCode)
         guard let requirement, SecStaticCodeCheckValidity(code, strict, requirement) == errSecSuccess else { throw Refused.signature }
+        // The requirement names the team in its leaf's OU; this says it again,
+        // as the app's own update check does, so a requirement that ever let a
+        // wrong team through is still refused here.
+        if release, signingTeam(of: bundle) != team { throw Refused.signature }
         // The API version from the Info.plist the signature just vouched
         // for, never from the package.json beside it, which anyone who can
         // write the folder could edit; and the executable it names is the

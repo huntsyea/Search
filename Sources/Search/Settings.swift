@@ -2434,7 +2434,7 @@ private struct RememberedAgents: View {
 }
 
 private struct AgentsCard: View {
-    @ObservedObject private var agents = Agents.shared
+    private let agents = Agents.shared
     @State private var adding = false
     @State private var name = ""
     @State private var command = ""
@@ -2570,7 +2570,7 @@ private struct ChatSettings: View {
     @ObservedObject var browser: Browser
     @ObservedObject var prefs: Preferences
     @ObservedObject private var pi = PiModels.shared
-    @ObservedObject private var agents = Agents.shared
+    private let agents = Agents.shared
     /// What asking the side agent for its models came to; nil while asking.
     @State private var sideModels: AgentOnce.Models?
 

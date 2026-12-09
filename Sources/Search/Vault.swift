@@ -1,5 +1,6 @@
 import Foundation
 import AppKit
+import OSLog
 import Security
 import LocalAuthentication
 
@@ -47,6 +48,10 @@ struct Kept: Identifiable, Equatable, Hashable {
 }
 
 enum Vault {
+    // Only a keychain status is logged here, never a password or its name: a
+    // log is read by more than the app is.
+    private static let log = Logger(subsystem: "com.officecommun.search", category: "Vault")
+
     /// What every item of ours is tagged with. A test run tags its own, so a
     /// password saved while trying something never sits among the real ones.
     private static let label = Store.world.map { "Search (\($0))" } ?? "Search"
@@ -169,7 +174,7 @@ enum Vault {
         guard status == errSecSuccess, let rows = out as? [[String: Any]] else {
             // Nothing kept reads as "not found"; anything else is worth a
             // line in the log, because the panel will only say "nothing".
-            if status != errSecItemNotFound { NSLog("Vault: keychain list failed (%d)", status) }
+            if status != errSecItemNotFound { log.error("Vault: keychain list failed (\(status, privacy: .public))") }
             return []
         }
         return rows
@@ -184,7 +189,7 @@ enum Vault {
         var out: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &out)
         guard status == errSecSuccess, let data = out as? Data else {
-            if status != errSecItemNotFound { NSLog("Vault: keychain read failed (%d)", status) }
+            if status != errSecItemNotFound { log.error("Vault: keychain read failed (\(status, privacy: .public))") }
             return nil
         }
         return decoded(data)

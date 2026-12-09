@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 import WebKit
 import Combine
+import OSLog
 
 // Chrome extensions, on WebKit.
 //
@@ -59,6 +60,10 @@ struct Installed: Codable, Identifiable, Equatable {
 @MainActor
 final class Extensions: NSObject, ObservableObject {
     static let shared = Extensions()
+
+    // What an extension's load or update did, for a bug report: what it was
+    // called and why it stopped, never where the extension lives on disk.
+    private static let log = Logger(subsystem: "com.officecommun.search", category: "Extensions")
 
     /// Every page view built for a tab is handed the controller at birth —
     /// it can't be given one later.
@@ -893,7 +898,7 @@ final class Extensions: NSObject, ObservableObject {
             releaseLoaded()
             return true
         } catch {
-            NSLog("Extensions: couldn't load %@: %@", item.id, error.localizedDescription)
+            Self.log.error("Extensions: couldn't load \(item.id, privacy: .public): \(error.localizedDescription, privacy: .private)")
             failed(item.id, ticket: ticket, because: error)
             return false
         }
@@ -1598,13 +1603,13 @@ final class Extensions: NSObject, ObservableObject {
             guard let configuration = standIn.webViewConfiguration else { return false }
             let page = HiddenPage(configuration)
             guard await page.loadBlank(at: base) else {
-                NSLog("Extensions: couldn't open %@ to clear what it kept", id)
+                Self.log.error("Extensions: couldn't open \(id, privacy: .public) to clear what it kept")
                 return false
             }
             _ = try await page.web.callAsyncJavaScript(Extensions.forgetScript, contentWorld: .defaultClient)
             return true
         } catch {
-            NSLog("Extensions: couldn't clear what %@ kept: %@", id, error.localizedDescription)
+            Self.log.error("Extensions: couldn't clear what \(id, privacy: .public) kept: \(error.localizedDescription, privacy: .private)")
             return false
         }
     }
@@ -1834,14 +1839,14 @@ final class Extensions: NSObject, ObservableObject {
                         return
                     }
                     do { try await swapIn(item, staged: staged, found: found, version: version, wants: wants, permissions: current.permissions) }
-                    catch { NSLog("Extensions: update of %@ failed: %@", item.id, error.localizedDescription) }
+                    catch { Self.log.error("Extensions: update of \(item.id, privacy: .public) failed: \(error.localizedDescription, privacy: .private)") }
                 }
                 return true
             }
             try await swapIn(item, staged: staged, found: found, version: version, wants: wants, permissions: current.permissions)
             return true
         } catch {
-            NSLog("Extensions: update of %@ failed: %@", item.id, error.localizedDescription)
+            Self.log.error("Extensions: update of \(item.id, privacy: .public) failed: \(error.localizedDescription, privacy: .private)")
             return false
         }
     }

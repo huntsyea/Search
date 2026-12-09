@@ -18,6 +18,16 @@ let package = Package(
             path: "Sources/SearchPluginAPI",
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
+        // The agent half of Search, on its own: starting a program, talking
+        // to it a line at a time, the login shell's environment, pi, and the
+        // seams a chat holds its agent by. It has no interface and no main
+        // actor of its own, so it is the one place that can be Swift 6's
+        // strict concurrency without ceremony — and the one place it pays.
+        .target(
+            name: "SearchAgent",
+            path: "Sources/SearchAgent",
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
         .target(
             name: "DevToolsLite",
             dependencies: ["SearchPluginAPI"],
@@ -38,7 +48,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "Search",
-            dependencies: ["SearchPluginAPI"],
+            dependencies: ["SearchPluginAPI", "SearchAgent"],
             path: "Sources/Search",
             // Same reasoning as the canvas app next door: the whole interface is
             // main-thread by nature, and Swift 6's strict isolation buys nothing
@@ -53,7 +63,7 @@ let package = Package(
         ),
         .testTarget(
             name: "SearchTests",
-            dependencies: ["Search", "NoWindows"],
+            dependencies: ["Search", "SearchAgent", "NoWindows"],
             path: "Tests/SearchTests",
             swiftSettings: [.swiftLanguageMode(.v5)]
         )

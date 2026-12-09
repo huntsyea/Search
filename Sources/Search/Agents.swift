@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import Observation
 
 // The agents a chat can run on: pi, the ACP agents Search knows and finds on
 // the person's login PATH, and any they added themselves
@@ -91,17 +92,27 @@ struct KnownAgent: Sendable {
 
 /// The agents Search knows, finds and lets the person add; and which ones they hid.
 @MainActor
-final class Agents: ObservableObject {
+@Observable
+final class Agents {
     static let shared = Agents()
 
     /// pi first (always: a chat on pi says so when it isn't installed), then
     /// each known agent found, in the table's order, then the person's own.
     /// Found once a run, off the main thread; again on refresh().
-    @Published private(set) var all: [AgentChoice] = []
+    private(set) var all: [AgentChoice] = []
     /// The ones not hidden in Settings: what the chat's menu offers. pi is never hidden.
-    var visible: [AgentChoice] { all.filter { !isHidden($0.id) } }
+    var visible: [AgentChoice] {
+        // Read so that hiding one is a change the menus draw again: what is
+        // hidden is written down in the settings, not held here, so nothing
+        // else about this class moves when it changes.
+        _ = hiddenRevision
+        return all.filter { !isHidden($0.id) }
+    }
     /// Whether the first look has finished.
-    @Published private(set) var looked = false
+    private(set) var looked = false
+    /// How many times the hidden list has changed: `visible` is worked out
+    /// from the settings, so this is what the menus watch instead.
+    private var hiddenRevision = 0
 
     /// Settings: the agents the person hid, and the ones they added.
     nonisolated static let hiddenKey = "chat.agents.hidden"
@@ -112,10 +123,10 @@ final class Agents: ObservableObject {
 
     /// Which look is the newest: a look that started before a refresh() must
     /// not put its older answer over the newer one.
-    private var generation = 0
+    @ObservationIgnored private var generation = 0
     /// Chats waiting for the first look before they know their agent: resumed
     /// together when it lands.
-    private var waiting: [CheckedContinuation<Void, Never>] = []
+    @ObservationIgnored private var waiting: [CheckedContinuation<Void, Never>] = []
 
     /// The known table, in the order the picker offers them. Every one was
     /// checked to start over ACP against a real `initialize` on 15 Oct 2026.
@@ -242,7 +253,7 @@ final class Agents: ObservableObject {
         }
         Store.settings.set(ids, forKey: Agents.hiddenKey)
         // `visible` is worked out from what is written; tell the menus it changed.
-        objectWillChange.send()
+        hiddenRevision += 1
     }
 
     /// One the person added: a name and a command line, run as an ACP agent.

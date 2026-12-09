@@ -1,4 +1,12 @@
 import Foundation
+import Observation
+// SearchAgent is where starting a program, talking to it a line at a time,
+// the login shell's environment and pi now live (Sources/SearchAgent). Search
+// is one module, but imports are per file, so it is exported from here: every
+// file in Search — and the tests, through `@testable import Search` — sees
+// ChildProcess, LineProcess, LoginShell, Pi, PiProcess, AgentSays and
+// ChatAgent without an import of its own.
+@_exported import SearchAgent
 
 // The chats in the sidebar panel. A chat is its agent's session (pi's,
 // today): the agent keeps the conversation itself, in its session file
@@ -8,10 +16,13 @@ import Foundation
 // asks it for the messages.
 
 @MainActor
-final class Chat: ObservableObject, Identifiable {
+@Observable
+final class Chat: Identifiable {
     /// One line of the conversation as the panel draws it.
     struct Item: Identifiable, Equatable {
-        enum Kind: Equatable { case user, assistant, thinking, tool, error, note }
+        /// What kind of line it is: the agent names every word it says with
+        /// one of these (`AgentSays`), so the two are the same type.
+        typealias Kind = AgentTextKind
         let id: String
         var kind: Kind
         var text: String
@@ -23,11 +34,12 @@ final class Chat: ObservableObject, Identifiable {
 
     let id: UUID
     let profileID: UUID
-    @Published var title: String
-    @Published private(set) var items: [Item] = []
+    var title: String
+    private(set) var items: [Item] = []
     /// The place in `items` of each item's id, kept with it: a stream's words
     /// find their line at once, not by a search of the whole conversation.
-    private var places: [String: Int] = [:]
+    /// Nothing draws it, so it is kept out of what the view watches.
+    @ObservationIgnored private var places: [String: Int] = [:]
     /// Words of a stream that aren't in `items` yet: they go in together, a
     /// frame or two after they arrive, rather than one mutation each.
     private struct HeldWords {
@@ -35,24 +47,24 @@ final class Chat: ObservableObject, Identifiable {
         var kind: Item.Kind
         var text = ""
     }
-    private var heldWords: HeldWords?
-    private var heldFlush: Task<Void, Never>?
+    @ObservationIgnored private var heldWords: HeldWords?
+    @ObservationIgnored private var heldFlush: Task<Void, Never>?
     /// How long a stream's words wait before `items` changes: about a frame at
     /// 30 Hz. A line finished or begun, and the turn's end, put them in at once.
     static let heldWait: Duration = .milliseconds(33)
     /// From a message sent until pi says it has settled.
-    @Published private(set) var busy = false
+    private(set) var busy = false
     /// A chat that has been written in, or listed at all: its agent is
     /// fixed, and a start for its menu alone doesn't count.
     var begun: Bool { busy || !items.isEmpty || Chats.all.contains(where: { $0 === self }) }
     /// "Starting pi…" and the like, while there is no answer to show yet.
-    @Published private(set) var status: String?
+    private(set) var status: String?
     /// The agent asked the person to sign in, and how: the card over the box
     /// shows it. What was being done is kept to try again.
-    @Published private(set) var signIn: AgentSignIn?
+    private(set) var signIn: AgentSignIn?
     /// The agent's ACP adapter isn't set up yet: the card over the box offers
     /// to install it, and what was being done is kept to try again.
-    @Published private(set) var setUp: AgentNeedsSetUp?
+    private(set) var setUp: AgentNeedsSetUp?
     /// What was interrupted by the sign-in, done again on Try Again.
     enum Pending {
         case send(String)
@@ -61,20 +73,24 @@ final class Chat: ObservableObject, Identifiable {
         /// The menu's start, before anything was sent.
         case load
     }
-    private var waiting: Pending?
+    @ObservationIgnored private var waiting: Pending?
     /// Whether a message is waiting for a sign-in before it can be sent.
     var hasUnsent: Bool { if case .send = waiting { return true }; return false }
     var session: String?
     var updated: Date
     /// The window whose tabs the chat's tools act on.
-    weak var browser: Browser?
+    @ObservationIgnored weak var browser: Browser?
 
     /// Ask before acting, or act without asking — as Claude in Chrome
     /// offers. Kept with the chat.
     enum Mode: String { case ask, act }
-    @Published var mode: Mode = .ask {
-        didSet { if mode != oldValue { Chats.save() } }
+    var mode: Mode = .ask {
+        didSet { if mode != oldValue, !waking { Chats.save() } }
     }
+    /// Whether the chat is still being made. A chat loaded in act mode would
+    /// save the list while the list is still being loaded, so nothing is
+    /// written until the init is done.
+    @ObservationIgnored private var waking = true
     /// An act waiting for the person's answer, as the card over the box
     /// shows it. Calls made together wait in turn.
     struct Ask: Identifiable {
@@ -86,27 +102,27 @@ final class Chat: ObservableObject, Identifiable {
         let answer: (Choice) -> Void
     }
     enum Choice: String { case once, chat, always, deny }
-    @Published private(set) var asking: [Ask] = []
+    private(set) var asking: [Ask] = []
     /// Sites allowed for this chat, until Search quits.
-    private var allowed: Set<String> = []
+    @ObservationIgnored private var allowed: Set<String> = []
     /// Something was done in the browser since the last message: the pill
     /// over the page says so while the agent works.
-    @Published private(set) var acting = false
+    private(set) var acting = false
     /// The tab group the chat's own tabs go in, when groups are on.
-    private var group: UUID?
+    @ObservationIgnored private var group: UUID?
     /// Tabs marked as being acted on (Tab.chatWorking), until the agent settles.
-    private var marked: Set<Tab.ID> = []
+    @ObservationIgnored private var marked: Set<Tab.ID> = []
 
     /// Paused: the agent's next step waits until it is resumed — the page
     /// is the person's meanwhile, as in Claude in Chrome. Stop still stops.
-    @Published private(set) var paused = false
-    private var held: [CheckedContinuation<Bool, Never>] = []
+    private(set) var paused = false
+    @ObservationIgnored private var held: [CheckedContinuation<Bool, Never>] = []
 
     /// Steps waiting for Resume now: what a test waits for before it stops a paused chat.
     var waitingSteps: Int { held.count }
 
     /// What the chat's agent offers, and what it uses: known once it runs.
-    @Published private(set) var options: [AgentOption] = []
+    private(set) var options: [AgentOption] = []
 
     /// The chat's agent by name, as the panel says it: "Starting pi…", or
     /// the name kept with a chat whose agent isn't here any more.
@@ -114,33 +130,33 @@ final class Chat: ObservableObject, Identifiable {
     /// Which agent the chat runs on: "pi", a known agent's id, or "custom.<uuid>".
     private(set) var agentID: String
 
-    private var agent: ChatAgent
-    private var link: AgentLink?
+    @ObservationIgnored private var agent: ChatAgent
+    @ObservationIgnored private var link: AgentLink?
     /// The start whose agent the chat is listening to.
-    private var current: UUID?
+    @ObservationIgnored private var current: UUID?
     /// The send now under way, so one the chat has moved on from can't clear
     /// a newer one's state.
-    private var turn: UUID?
+    @ObservationIgnored private var turn: UUID?
     /// Why an agent ended before it was held, for whoever sent to report.
-    private var endedStarting: String?
-    private var opened = false
+    @ObservationIgnored private var endedStarting: String?
+    @ObservationIgnored private var opened = false
     /// Bumped whenever the chat is closed or its agent is let go of: a set-up
     /// that finishes after that must not retry into a chat that moved on.
-    private var life = 0
+    @ObservationIgnored private var life = 0
     /// Whether the session's history is on screen: a new chat has none, and
     /// a chat whose start failed has none yet.
-    private var shown: Bool
+    @ObservationIgnored private var shown: Bool
     /// The start whose history is being heard, kept aside until it proves
     /// the start: a start that failed shows none of it.
-    private var replaying: UUID?
+    @ObservationIgnored private var replaying: UUID?
     /// The history heard so far during a start, held until it succeeds, then
     /// shown once.
-    private var history: [AgentSays] = []
+    @ObservationIgnored private var history: [AgentSays] = []
     /// A session name heard before the link was held: given to it once it is.
-    private var nameOnStart = false
+    @ObservationIgnored private var nameOnStart = false
     /// This start is a new chat, not a reopened one: it may take the agent's
     /// remembered model and fall back to pi.
-    private var startedFresh = false
+    @ObservationIgnored private var startedFresh = false
     /// For tests: the pi a fallback to pi starts, in place of the app's.
     static var piForTests: ChatPi?
 
@@ -156,9 +172,10 @@ final class Chat: ObservableObject, Identifiable {
         self.agent = built
         self.agentName = agentName ?? built.name
         self.shown = session == nil
-        // The stored value itself: through the setter, a chat loaded in act
-        // mode would save the list while the list is still being loaded.
-        self._mode = Published(initialValue: mode)
+        // The init's own assignment: `mode`'s didSet is told not to write the
+        // list while the list is still being loaded.
+        self.mode = mode
+        self.waking = false
     }
 
     // MARK: - asking
@@ -558,8 +575,8 @@ final class Chat: ObservableObject, Identifiable {
         return try await start.value
     }
 
-    private var starting: Task<AgentLink, Error>?
-    private var startToken = 0
+    @ObservationIgnored private var starting: Task<AgentLink, Error>?
+    @ObservationIgnored private var startToken = 0
 
     private func launch() async throws -> AgentLink {
         // The agent chosen for a new chat may not be on this Mac, or the
@@ -947,3 +964,11 @@ enum Chats {
         Disk.write(file) { try? JSONEncoder().encode(entries) }
     }
 }
+
+// MARK: - pi's link
+
+/// `PiProcess` is `SearchAgent`'s, but the seam a chat holds a running pi by
+/// — `PiLink` — is this module's (ChatPi.swift), and the extension has to be
+/// where the protocol is. It is empty: `request` and `stop` are already
+/// `PiProcess`'s own, so nothing is added but the conformance.
+extension PiProcess: PiLink {}

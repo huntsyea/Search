@@ -1,0 +1,144 @@
+name: Upstream watch
+
+# Upstream (driceroland/Search) moves without telling us: a release goes out, a
+# fix lands that we carry a patch for, a change collides with ours. Once a day
+# this reads upstream and writes what moved into the run's summary, so drift is
+# a page somebody reads rather than a surprise in the middle of a rebase.
+#
+# It reads only. No push, no pull request, no issue: upstream is fetched into
+# refs of its own (see the step below) and nothing else on the checkout changes.
+on:
+  schedule:
+    # 13:00 UTC — early morning in California, before the day is spent.
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upstream-watch
+  cancel-in-progress: true
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the fork
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # History both ways: the commit counts below are meaningless on a
+          # shallow clone, which is what a merge base needs too.
+          fetch-depth: 0
+
+      - name: Compare with upstream
+        run: |
+          set -uo pipefail
+
+          upstream="https://github.com/driceroland/Search.git"
+          summary="$GITHUB_STEP_SUMMARY"
+
+          # Upstream's main lands at refs/remotes/upstream/main, fetched straight
+          # from the URL and never through a named remote: nothing here can then
+          # be mistaken for a remote this fork pushes to. Its tags go under an
+          # "upstream-" prefix so a release we haven't taken can never be read as
+          # a tag of ours, and --no-tags keeps the fork's own tags exactly as the
+          # checkout has them.
+          if ! git fetch --quiet --no-tags --prune "$upstream" \
+                '+refs/heads/main:refs/remotes/upstream/main' \
+                '+refs/tags/*:refs/tags/upstream-*'; then
+            {
+              echo "## Upstream drift"
+              echo
+              echo "Could not read \`$upstream\`: the fetch failed, so this run knows nothing about upstream. The log of this step says why."
+            } >> "$summary"
+            exit 1
+          fi
+
+          ours="$(tr -d '[:space:]' < VERSION)"
+          # for-each-ref rather than `git tag | head`: a truncated pipe would end
+          # the step under pipefail once upstream has tags to spare.
+          latest_tag="$(git for-each-ref --count=1 --sort=-v:refname \
+            --format='%(refname:short)' 'refs/tags/upstream-v*')"
+          latest="${latest_tag#upstream-}"
+
+          behind="$(git rev-list --count HEAD..refs/remotes/upstream/main)"
+          ahead="$(git rev-list --count refs/remotes/upstream/main..HEAD)"
+
+          # Is the latest release newer than the version this fork ships? A
+          # string comparison calls 1.0.9 newer than 1.0.26; sort -V compares
+          # the numbers, which is what a version is.
+          release_newer=0
+          if [ -n "$latest" ]; then
+            latest_number="${latest#v}"
+            if [ "$latest_number" != "$ours" ] &&
+               [ "$(printf '%s\n%s\n' "$ours" "$latest_number" | sort -V | tail -n 1)" = "$latest_number" ]; then
+              release_newer=1
+            fi
+          fi
+
+          # Exit 0 is a clean merge and 1 is conflicts. Conflicting is a finding,
+          # not a failure: saying so is this job's whole point, so the workflow
+          # stays green. Anything else means the merge could not be tried at all
+          # — said out loud in the summary, so a missing answer is never read as
+          # a clean one.
+          merge_rc=0
+          merge_out="$(git merge-tree --write-tree --name-only --no-messages \
+            HEAD refs/remotes/upstream/main 2>&1)" || merge_rc=$?
+
+          conflict_count=0
+          conflicts=""
+          if [ "$merge_rc" -eq 1 ]; then
+            # Line 1 is the merged tree; the conflicted paths follow, one per
+            # line, up to the blank line that would begin the messages.
+            conflicts="$(printf '%s\n' "$merge_out" | tail -n +2 | awk 'NF == 0 { exit } { print }')"
+            conflict_count="$(printf '%s\n' "$conflicts" | awk 'NF { n++ } END { print n + 0 }')"
+          fi
+
+          {
+            echo "## Upstream drift"
+            echo
+            echo "| | |"
+            echo "| --- | --- |"
+            echo "| Fork \`VERSION\` | \`$ours\` |"
+            echo "| Latest upstream release | \`${latest:-none}\` |"
+            echo "| Commits on \`upstream/main\` we don't have | $behind |"
+            echo "| Commits here that upstream doesn't have | $ahead |"
+            case "$merge_rc" in
+              0) echo "| Merging \`upstream/main\` into \`HEAD\` | clean |" ;;
+              1) echo "| Merging \`upstream/main\` into \`HEAD\` | **$conflict_count conflicting file(s)** |" ;;
+              *) echo "| Merging \`upstream/main\` into \`HEAD\` | not tried (git exit $merge_rc) |" ;;
+            esac
+
+            if [ "$conflict_count" -gt 0 ]; then
+              echo
+              echo "<details><summary>Conflicting files ($conflict_count)</summary>"
+              echo
+              printf '%s\n' "$conflicts" | awk 'NF { if (++n <= 50) print "- `" $0 "`" }'
+              if [ "$conflict_count" -gt 50 ]; then
+                echo
+                echo "_…and $((conflict_count - 50)) more._"
+              fi
+              echo
+              echo "</details>"
+            fi
+
+            if [ "$behind" -gt 0 ]; then
+              echo
+              echo "### New on \`upstream/main\` — newest 10 of $behind"
+              echo
+              echo '```'
+              git log --no-decorate --oneline -n 10 refs/remotes/upstream/main
+              echo '```'
+            fi
+          } >> "$summary"
+
+          # A runner's log is where anyone looks first, so the two things worth
+          # acting on are flagged there as well as in the summary.
+          if [ "$release_newer" -eq 1 ]; then
+            echo "::notice title=Upstream has released $latest::This fork's VERSION is $ours; upstream is at $latest."
+          fi
+          if [ "$behind" -gt 0 ]; then
+            echo "::notice title=Upstream has $behind new commit(s)::refs/remotes/upstream/main is $behind commits ahead of HEAD."
+          fi

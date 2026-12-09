@@ -117,6 +117,12 @@ final class AgentToolsActingTests: XCTestCase {
                 notHappened: {
                     self.isMissing(try await self.inPage("document.body.dataset.pressed ?? null"))
                 }),
+            "browser_run": Entry(
+                args: ["tab": short, "steps": [["action": "click", "ref": button]]],
+                asks: "click “Sign in” on 127.0.0.1",
+                notHappened: {
+                    self.isMissing(try await self.inPage("document.body.dataset.clicked ?? null"))
+                }),
         ]
 
         // A new acting tool can't be added without this test knowing.

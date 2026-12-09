@@ -1,17 +1,19 @@
 import Foundation
 
 /// One started program, and the ends of its pipes Search holds.
-final class ChildProcess: @unchecked Sendable {
-    struct Failure: LocalizedError {
-        let why: String
-        var errorDescription: String? { why }
+public final class ChildProcess: @unchecked Sendable {
+    public struct Failure: LocalizedError, Sendable {
+        public let why: String
+        public var errorDescription: String? { why }
+
+        public init(why: String) { self.why = why }
     }
 
-    let pid: pid_t
-    let input: FileHandle        // the program's stdin, written by Search
-    let output: FileHandle       // the program's stdout
-    let bridgeIn: FileHandle?    // fd 3: what Search's extension says (bridge only)
-    let bridgeOut: FileHandle?   // fd 4: Search's answers (bridge only)
+    public let pid: pid_t
+    public let input: FileHandle        // the program's stdin, written by Search
+    public let output: FileHandle       // the program's stdout
+    public let bridgeIn: FileHandle?    // fd 3: what Search's extension says (bridge only)
+    public let bridgeOut: FileHandle?   // fd 4: Search's answers (bridge only)
 
     private let errors: FileHandle
     private let tailLock = NSLock()
@@ -52,7 +54,7 @@ final class ChildProcess: @unchecked Sendable {
     }
 
     /// The last 2000 characters the program wrote to stderr; never parsed.
-    var errorTail: String {
+    public var errorTail: String {
         tailLock.lock()
         defer { tailLock.unlock() }
         return tail
@@ -61,7 +63,7 @@ final class ChildProcess: @unchecked Sendable {
     /// Waits for the program to end, then up to a second for the rest of its
     /// stderr; its exit status. Called again, it returns the same status
     /// at once.
-    @discardableResult func wait() -> Int32 {
+    @discardableResult public func wait() -> Int32 {
         stateLock.lock()
         if reaped {
             let status = exitStatus
@@ -90,7 +92,7 @@ final class ChildProcess: @unchecked Sendable {
     /// Signals the program and everything it started — the whole process
     /// group. The kill is inside the lock: once `wait()` has reaped it, its
     /// pid, and the group, may belong to someone else.
-    func signal(_ signal: Int32) {
+    public func signal(_ signal: Int32) {
         stateLock.lock()
         if !reaped { kill(-pid, signal) }
         stateLock.unlock()
@@ -109,7 +111,7 @@ final class ChildProcess: @unchecked Sendable {
     }
 }
 
-extension ChildProcess {
+public extension ChildProcess {
     /// `path` started with `arguments` in `directory` and `environment`: stdin, stdout and stderr on pipes, and with
     /// `bridge` two more pipes on descriptors 3 and 4. Nothing else Search has open goes with it, and it gets a
     /// process group of its own, so a signal reaches whatever it starts too.
@@ -171,7 +173,7 @@ extension ChildProcess {
     }
 }
 
-extension ChildProcess {
+public extension ChildProcess {
     /// stdin closed, stdout read to its end, the program waited for. At
     /// `deadline` it is sent SIGTERM, and SIGKILL two seconds later if still
     /// there. Throws when the deadline passed, or when the program failed

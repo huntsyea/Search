@@ -124,7 +124,7 @@ final class EaselTests: XCTestCase {
         XCTAssertEqual(store.documents[id]?.visible.map(\.kind), [.rectangle, .ellipse, .arrow, .pen])
     }
 
-    func testTwoMacsMergeObjectsAndFetchAssetsSeparately() throws {
+    func testTwoMacsMergeObjectsAndFetchAssetsSeparately() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let a = Easels(root: root.appendingPathComponent("A"))
@@ -138,8 +138,8 @@ final class EaselTests: XCTestCase {
         var picture = EaselObject(kind: .image, frame: CGRect(x: 10, y: 20, width: 30, height: 40))
         picture.asset = key
         a.change(id) { $0.objects.append(picture) }
-        try a.syncFolder(shared, device: "a")
-        try b.syncFolder(shared, device: "b")
+        try await a.syncFolder(shared, device: "a")
+        try await b.syncFolder(shared, device: "b")
         XCTAssertEqual(try Data(contentsOf: b.assets.appendingPathComponent(key)), data)
         a.change(id) {
             $0.objects[0].removed = true
@@ -147,14 +147,105 @@ final class EaselTests: XCTestCase {
         }
         let note = EaselObject(kind: .text, frame: CGRect(x: 4, y: 5, width: 50, height: 50))
         b.change(id) { $0.objects.append(note) }
-        try b.syncFolder(shared, device: "b")
-        try a.syncFolder(shared, device: "a")
-        try b.syncFolder(shared, device: "b")
+        try await b.syncFolder(shared, device: "b")
+        try await a.syncFolder(shared, device: "a")
+        try await b.syncFolder(shared, device: "b")
         XCTAssertEqual(a.documents[id], b.documents[id])
         XCTAssertEqual(a.documents[id]?.visible.map(\.id), [note.id])
         let unrelated = Easels(root: root.appendingPathComponent("other"))
-        try unrelated.syncFolder(root.appendingPathComponent("other-shared"), device: "b")
+        try await unrelated.syncFolder(root.appendingPathComponent("other-shared"), device: "b")
         XCTAssertTrue(unrelated.boards.isEmpty)
+    }
+
+    /// What the disk thread wrote, read back by the test.
+    private final class Tally: @unchecked Sendable {
+        private let lock = NSLock()
+        private var main = 0
+        private var off = 0
+
+        func record(main isMain: Bool) {
+            lock.lock()
+            defer { lock.unlock() }
+            if isMain { main += 1 } else { off += 1 }
+        }
+
+        var onMain: Int {
+            lock.lock()
+            defer { lock.unlock() }
+            return main
+        }
+
+        var offMain: Int {
+            lock.lock()
+            defer { lock.unlock() }
+            return off
+        }
+    }
+
+    /// Reading the folder, merging it and writing this Mac's copy all happen
+    /// on a thread of their own: a folder on a slow disk never holds the
+    /// window.
+    func testTheFolderIsReadOffTheMainThread() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = Easels(root: root.appendingPathComponent("A"))
+        let id = try XCTUnwrap(store.make())
+        let phases = Tally()
+        EaselSync.diskPhaseForTests = {
+            XCTAssertFalse(Thread.isMainThread, "the folder should be read off the main thread")
+            phases.record(main: Thread.isMainThread)
+        }
+        addTeardownBlock { EaselSync.diskPhaseForTests = nil }
+        try await store.syncFolder(root.appendingPathComponent("shared"), device: "a")
+        XCTAssertEqual(phases.onMain, 0, "no part of the disk phase should run on the main thread")
+        XCTAssertEqual(phases.offMain, 1, "and it should run once per sync")
+        XCTAssertNotNil(store.documents[id])
+    }
+
+    /// A board drawn on while the folder is being read keeps that drawing:
+    /// what the folder brings back is merged with the board on screen, never
+    /// written over it.
+    func testAnEditDrawnWhileTheFolderIsReadIsKept() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = Easels(root: root.appendingPathComponent("A"))
+        let shared = root.appendingPathComponent("shared")
+        let id = try XCTUnwrap(store.make())
+        // The other Mac's copy of the same board, in the folder, with a
+        // rectangle on it for the sync to bring back.
+        let rectangle = EaselObject(kind: .rectangle, frame: CGRect(x: 10, y: 10, width: 40, height: 40))
+        var theirs = EaselDocument()
+        theirs.id = id
+        theirs.title = "From the other Mac"
+        theirs.modified = Date().addingTimeInterval(60)
+        theirs.objects = [rectangle]
+        let other = shared.appendingPathComponent("Easels").appendingPathComponent("other", isDirectory: true)
+        try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+        try JSONEncoder().encode(theirs).write(to: other.appendingPathComponent(id.uuidString + ".json"))
+        // Held inside the disk phase: the folder is being read, and the board
+        // here is drawn on before the folder's copy comes back.
+        let reading = XCTestExpectation(description: "the folder is being read")
+        let mayGo = DispatchSemaphore(value: 0)
+        EaselSync.diskPhaseForTests = {
+            reading.fulfill()
+            mayGo.wait()
+        }
+        addTeardownBlock {
+            EaselSync.diskPhaseForTests = nil
+            mayGo.signal()
+        }
+        let syncing = Task { try await store.syncFolder(shared, device: "a") }
+        await fulfillment(of: [reading], timeout: 10)
+        let note = EaselObject(kind: .text, frame: CGRect(x: 20, y: 80, width: 120, height: 40))
+        store.change(id) { $0.objects.append(note) }
+        mayGo.signal()
+        try await syncing.value
+        XCTAssertEqual(
+            Set(store.documents[id]?.visible.map(\.id) ?? []), Set([rectangle.id, note.id]),
+            "the drawing made while the folder was read should stay")
+        XCTAssertEqual(
+            Easels(root: store.root).documents[id]?.visible.count, 2,
+            "and the board saved here should be the merged one")
     }
 
     func testCloudObjectBeforeHeaderAndOutOfOrderMedia() throws {
@@ -326,7 +417,7 @@ final class EaselTests: XCTestCase {
     /// Where a pass waits in a test: the hook says it has got here, and the
     /// test lets it go when it has done what the race needs.
     private final class Pause: @unchecked Sendable {
-        let held = XCTestExpectation(description: "the pass waits after its run")
+        let held = XCTestExpectation(description: "the pass waits where the test holds it")
         private let lock = NSLock()
         private var waiting: CheckedContinuation<Void, Never>?
         private var heldOnce = false
@@ -424,6 +515,66 @@ final class EaselTests: XCTestCase {
         let root = Store.folder.appendingPathComponent("Easels").appendingPathComponent(profile.id.uuidString)
         XCTAssertFalse(FileManager.default.fileExists(atPath: root.path),
                        "a deleted profile's Easels must not be made again out of the folder")
+        XCTAssertTrue(Easels(root: root).documents.isEmpty, "nor its boards imported back into it")
+    }
+
+    /// A profile deleted while the folder's copy of its boards is being read
+    /// and written takes no store back: the pass asks `Sync.carriesOn` again
+    /// once the disk work is over, before those boards come back here.
+    func testAProfileDeletedWhileEaselSyncIsInTheAirTakesNoEaselStoreBack() async throws {
+        let sync = Sync.shared
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("search-easel-sync-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let pause = Pause()
+        addTeardownBlock { @MainActor in
+            sync.duringEaselSyncForTests = nil
+            pause.release()
+            sync.turnOff()
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let profile = Profiles.shared.add(named: "Easel sync test")
+        // Held by the test where the disk used to hold it: after this
+        // profile's boards have been read off the main thread, before they
+        // come back here. The Personal profile's sync is let past.
+        let mine = profile.id
+        sync.duringEaselSyncForTests = { id in
+            guard id == mine else { return }
+            await pause.wait()
+        }
+        // The folder's copy of a board another Mac drew in this profile: what
+        // a store made again for the deleted profile would hold.
+        let board = UUID()
+        var document = EaselDocument()
+        document.id = board
+        document.title = "From the other Mac"
+        let theirs = folder.appendingPathComponent(Sync.inside, isDirectory: true)
+            .appendingPathComponent(Sync.scope(profile.id), isDirectory: true)
+            .appendingPathComponent("Easels", isDirectory: true)
+            .appendingPathComponent("other", isDirectory: true)
+        try FileManager.default.createDirectory(at: theirs, withIntermediateDirectories: true)
+        try JSONEncoder().encode(document).write(to: theirs.appendingPathComponent(board.uuidString + ".json"))
+
+        sync.turnOn(folder)
+        sync.pass()
+        // Held: the folder's copy has been read and this Mac's written, off
+        // the main thread, and the boards have not come back here yet. No
+        // clock decides this — the pass waits where the test holds it.
+        await fulfillment(of: [pause.held], timeout: 10)
+        XCTAssertTrue(Profiles.shared.list.contains(where: { $0.id == profile.id }),
+                      "the profile goes while the pass is in the air")
+        Profiles.shared.delete(profile.id)
+        XCTAssertFalse(Profiles.shared.list.contains(where: { $0.id == profile.id }),
+                       "the profile should have gone while the pass was in the air")
+        pause.release()
+        let deadline = Date().addingTimeInterval(10)
+        while sync.lastSynced == nil, sync.problem == nil, Date() < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertNotNil(sync.lastSynced, "the pass holds, and then runs to its end")
+        let root = Store.folder.appendingPathComponent("Easels").appendingPathComponent(profile.id.uuidString)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.path),
+                       "a deleted profile's Easels must not be made again by the boards coming back")
         XCTAssertTrue(Easels(root: root).documents.isEmpty, "nor its boards imported back into it")
     }
 

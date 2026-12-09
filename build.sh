@@ -14,6 +14,18 @@
 #                                if there is one in the keychain
 #   ./build.sh release ship    + both notarised, the DMG stapled
 #
+#   ./build.sh release devtools
+#                              + build/devtools/: both developer tools
+#                                packages, signed and zipped, for the feed
+#   ./build.sh release devtools-install
+#                              the same, and then installed into
+#                                ~/Library/Application Support/Search/DevTools
+#                                (SEARCH_DEVTOOLS_DIR elsewhere), laid out the
+#                                way the app reads them at launch, signed with
+#                                the Developer ID that signs Search — a fork's
+#                                own team, since macOS loads a package only
+#                                from the team that signed the app
+#
 #   SEARCH_ARCH=x86_64 ./build.sh release ship
 #                              the same for Intel Macs, into build/intel/
 #
@@ -185,8 +197,105 @@ PLIST
 # The packages built by this run: the feed only ever names those, never an
 # entry.json left in build/ by an earlier one.
 BUILT_DEVTOOLS=""
-if [ "$STEP" = "devtools" ]; then
+
+# Where this Mac's packages live, and how: DevToolsPackages.installed reads
+# <id>/<newest version>/<Product>.bundle beside that version's package.json
+# (the feed's entry, its address kept), under Store.folder/DevTools —
+# ~/Library/Application Support/Search/DevTools for the app people run. A
+# downloaded package is laid out the same way by DevToolsPackages.place, in
+# one rename and with no other version left behind; so is one installed here.
+# `./build.sh release devtools-install` builds both packages and puts them
+# there, signed with the identity that signs Search.app (SEARCH_SIGN_IDENTITY
+# names it, as for the app).
+install_devtools() {
+  local PRODUCT META ID PVERSION IDENT SOURCE ENTRY FILE INFO TEAM OLD INSTALLED
+  local DIR BASE PLACE TARGET STAGE APP_TEAM
+  DIR="${SEARCH_DEVTOOLS_DIR:-$HOME/Library/Application Support/Search/DevTools}"
+  BASE="${SEARCH_DOWNLOAD_URL:-https://officecommun.com/search}"
+  BASE="${BASE%/}$SUBFOLDER"
+  # What the running app asks of a package: its own team. The app in this
+  # build folder, when there is one, says which team that is; a package of
+  # another team's is one Search would refuse to load.
+  APP_TEAM=""
+  if [ -d "$APP" ]; then
+    APP_TEAM="$(codesign -d --verbose=4 "$APP" 2>&1 | sed -n 's/^TeamIdentifier=//p' | head -1)"
+    # codesign's words for a signature that names no team.
+    case "$APP_TEAM" in "not set") APP_TEAM="" ;; esac
+    [ -n "$APP_TEAM" ] \
+      || echo "devtools-install: $APP is ad-hoc signed: its release checks load only Office Commun's Developer ID packages" >&2
+  fi
+  mkdir -p "$DIR"
+  for PRODUCT in "${DEVTOOLS_PACKAGES[@]}"; do
+    META="Sources/$PRODUCT/package.json"
+    ID="$(plutil -extract id raw -o - "$META")"
+    PVERSION="$(plutil -extract version raw -o - "$META")"
+    IDENT="com.officecommun.search.devtools.$ID"
+    SOURCE="$OUT/devtools/$PRODUCT.bundle"
+    ENTRY="$OUT/devtools/$PRODUCT.entry.json"
+    { [ -d "$SOURCE" ] && [ -f "$ENTRY" ]; } \
+      || { echo "devtools-install: $PRODUCT wasn't built" >&2; exit 1; }
+    # What was just made is what Search checks before every load: a signature
+    # that holds up in full, for the package's own identifier, with the
+    # hardened runtime. Anything less is not installed.
+    codesign --verify --strict "$SOURCE"
+    INFO="$(codesign -d --verbose=4 "$SOURCE" 2>&1)"
+    grep -q "^Identifier=$IDENT$" <<< "$INFO" \
+      || { echo "devtools-install: $SOURCE isn't signed as $IDENT" >&2; exit 1; }
+    TEAM="$(sed -n 's/^TeamIdentifier=//p' <<< "$INFO" | head -1)"
+    case "$TEAM" in "not set") TEAM="" ;; esac
+    # The hardened runtime, which library validation rides on: what build.sh
+    # signs a Developer ID package with (an ad-hoc one it makes for the tests
+    # is signed without it, and a release Search refuses that anyway).
+    if [ -n "$TEAM" ]; then
+      grep -q 'flags=[^ ]*runtime' <<< "$INFO" \
+        || { echo "devtools-install: $SOURCE wasn't signed with --options runtime" >&2; exit 1; }
+    else
+      echo "devtools-install: $PRODUCT is ad-hoc signed: Search's release checks load only Developer ID packages" >&2
+    fi
+    if [ -n "$APP_TEAM" ] && [ "$TEAM" != "$APP_TEAM" ]; then
+      echo "devtools-install: $SOURCE is team ${TEAM:-ad-hoc}, $APP is team $APP_TEAM —" \
+        "Search loads only packages its own team signed (SEARCH_SIGN_IDENTITY names the identity)" >&2
+      exit 1
+    fi
+    PLACE="$DIR/$ID"
+    TARGET="$PLACE/$PVERSION"
+    STAGE="$PLACE/.incoming-$PRODUCT-$$"
+    mkdir -p "$PLACE"
+    rm -rf "$STAGE" "$PLACE/.replaced-$PRODUCT-$$"
+    mkdir -p "$STAGE"
+    ditto "$SOURCE" "$STAGE/$PRODUCT.bundle"
+    # The feed's entry, less the ZIP's name, with its address kept where the
+    # feed had it: this is the package.json DevToolsPackages.place writes for
+    # a downloaded package, and the menu in View › Developer comes from it.
+    FILE="$(plutil -extract file raw -o - "$ENTRY")"
+    cp "$ENTRY" "$STAGE/package.json"
+    plutil -remove file "$STAGE/package.json" 2>/dev/null || true
+    plutil -insert url -string "$BASE/devtools/$FILE" "$STAGE/package.json"
+    # One rename, as an install does: the version there is set aside while
+    # the new one lands, then goes, and no other version is left behind.
+    if [ -d "$TARGET" ]; then mv "$TARGET" "$PLACE/.replaced-$PRODUCT-$$"; fi
+    mv "$STAGE" "$TARGET"
+    rm -rf "$PLACE/.replaced-$PRODUCT-$$"
+    for OLD in "$PLACE"/*; do
+      [ "$OLD" = "$TARGET" ] || rm -rf "$OLD"
+    done
+    # Laid out, and still itself: the executable is the one just built, byte
+    # for byte, and the bundle there is the signed one.
+    INSTALLED="$TARGET/$PRODUCT.bundle/Contents/MacOS/$PRODUCT"
+    { [ -f "$TARGET/package.json" ] && [ -f "$INSTALLED" ]; } \
+      || { echo "devtools-install: $TARGET is not laid out as a package" >&2; exit 1; }
+    codesign --verify --strict "$TARGET/$PRODUCT.bundle"
+    [ "$(shasum -a 256 "$INSTALLED" | cut -d' ' -f1)" = "$(shasum -a 256 "$SOURCE/Contents/MacOS/$PRODUCT" | cut -d' ' -f1)" ] \
+      || { echo "devtools-install: $INSTALLED isn't the executable that was built" >&2; exit 1; }
+    echo "devtools-install: $PRODUCT $(plutil -extract display raw -o - "$META") (v$PVERSION, $IDENT${TEAM:+, team $TEAM}) → $TARGET"
+    echo "devtools-install:   $PRODUCT.bundle sha256 $(shasum -a 256 "$INSTALLED" | cut -d' ' -f1)"
+  done
+  echo "devtools-install: ${#DEVTOOLS_PACKAGES[@]} package(s) in $DIR — restart Search to see them"
+}
+
+if [ "$STEP" = "devtools" ] || [ "$STEP" = "devtools-install" ]; then
   for PACKAGE in "${DEVTOOLS_PACKAGES[@]}"; do build_devtools "$PACKAGE"; done
+  if [ "$STEP" = "devtools-install" ]; then install_devtools; fi
   exit 0
 fi
 
