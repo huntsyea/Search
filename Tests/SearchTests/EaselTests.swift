@@ -323,6 +323,40 @@ final class EaselTests: XCTestCase {
         XCTAssertEqual(Easels(root: store.root).documents[id], board)
     }
 
+    /// Where a pass waits in a test: the hook says it has got here, and the
+    /// test lets it go when it has done what the race needs.
+    private final class Pause: @unchecked Sendable {
+        let held = XCTestExpectation(description: "the pass waits after its run")
+        private let lock = NSLock()
+        private var waiting: CheckedContinuation<Void, Never>?
+        private var heldOnce = false
+
+        /// In the pass: got here, and waiting to be let go. Held once; a pass
+        /// that somehow comes again goes past, as `running` keeps it from.
+        func wait() async {
+            await withCheckedContinuation { (pass: CheckedContinuation<Void, Never>) in
+                lock.lock()
+                guard !heldOnce else {
+                    lock.unlock()
+                    pass.resume()
+                    return
+                }
+                heldOnce = true
+                waiting = pass
+                lock.unlock()
+                held.fulfill()
+            }
+        }
+
+        func release() {
+            lock.lock()
+            let pass = waiting
+            waiting = nil
+            lock.unlock()
+            pass?.resume()
+        }
+    }
+
     /// A profile deleted while a pass waits on the disk is left alone: its
     /// boards, kept per Mac in the folder's copy of its scope, must not be
     /// imported into an Easel store made again for it — `Profiles.delete`
@@ -333,11 +367,22 @@ final class EaselTests: XCTestCase {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("search-sync-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let pause = Pause()
         addTeardownBlock { @MainActor in
+            sync.afterRunForTests = nil
+            pause.release()
             sync.turnOff()
             try? FileManager.default.removeItem(at: folder)
         }
         let profile = Profiles.shared.add(named: "Sync test")
+        // The pass is held by the test where the disk used to hold it: after
+        // its run for this profile, before it comes back for the Easels. The
+        // Personal profile's run comes first, and is let past.
+        let mine = profile.id
+        sync.afterRunForTests = { id in
+            guard id == mine else { return }
+            await pause.wait()
+        }
         let scope = folder.appendingPathComponent(Sync.inside, isDirectory: true)
             .appendingPathComponent(Sync.scope(profile.id), isDirectory: true)
         // The folder's copy of a board another Mac drew in this profile.
@@ -357,28 +402,25 @@ final class EaselTests: XCTestCase {
         try XCTUnwrap(SyncMerge.encode(file)).write(to: scope.appendingPathComponent("other.json"))
 
         sync.turnOn(folder)
-        // Deleted the turn the pass has taken the bookmark and is writing its
-        // own file — after its wait on the disk, before it comes back to this
-        // profile's Easels. Nothing here waits on the clock: the pass is held
-        // by the disk it asked for, as it is on a Mac.
-        let deleter = Task { @MainActor in
-            let deadline = Date().addingTimeInterval(10)
-            while Profiles.shared.list.contains(where: { $0.id == profile.id }),
-                  Profiles.bookmarks(profile.id).roots.isEmpty,
-                  Date() < deadline {
-                await Task.yield()
-            }
-            if Profiles.shared.list.contains(where: { $0.id == profile.id }) { Profiles.shared.delete(profile.id) }
-        }
         sync.pass()
+        // Held: the pass has taken the bookmark, written its own file and
+        // come back off the disk, and has not yet looked at this profile's
+        // Easels. No clock decides this — the pass waits at the barrier.
+        await fulfillment(of: [pause.held], timeout: 10)
+        XCTAssertTrue(Profiles.shared.list.contains(where: { $0.id == profile.id }),
+                      "the profile goes while the pass is in the air")
+        XCTAssertNotNil(Profiles.bookmarks(profile.id).roots.first,
+                        "and the pass has taken the bookmark it was to take")
+        Profiles.shared.delete(profile.id)
+        XCTAssertFalse(Profiles.shared.list.contains(where: { $0.id == profile.id }),
+                       "the profile should have gone while the pass was in the air")
+        pause.release()
         let deadline = Date().addingTimeInterval(10)
         while sync.lastSynced == nil, sync.problem == nil, Date() < deadline {
             try await Task.sleep(for: .milliseconds(20))
         }
-        await deleter.value
+        XCTAssertNotNil(sync.lastSynced, "the pass holds, and then runs to its end")
 
-        XCTAssertFalse(Profiles.shared.list.contains(where: { $0.id == profile.id }),
-                       "the profile should have gone while the pass was in the air")
         let root = Store.folder.appendingPathComponent("Easels").appendingPathComponent(profile.id.uuidString)
         XCTAssertFalse(FileManager.default.fileExists(atPath: root.path),
                        "a deleted profile's Easels must not be made again out of the folder")

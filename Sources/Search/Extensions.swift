@@ -343,7 +343,7 @@ final class Extensions: NSObject, ObservableObject {
     private static let workersKey = "extensions.workers"
 
     private(set) lazy var workerMonitor = ExtensionWorkers(store: Store.websites) { [weak self] ids, reason in
-        for id in ids { self?.revive(id, because: reason) }
+        await self?.revive(ids, because: reason)
     }
 
     private var workers: String {
@@ -1223,11 +1223,24 @@ final class Extensions: NSObject, ObservableObject {
         }
     }
 
-    /// An extension whose worker won't start again: unloaded and loaded, as
-    /// a relaunch would. Only `ExtensionWorkers` asks for this, and only once
-    /// it has cleared the registrations that left every worker stopped;
+    /// Extensions whose workers won't start again: unloaded and loaded, each
+    /// as a relaunch would. Only `ExtensionWorkers` asks for this, and only
+    /// once it has cleared the registrations that left every worker stopped;
     /// whether one is brought back, and how often, is its policy alone.
-    func revive(_ id: String, because reason: String) {
+    ///
+    /// It returns only once every one of `ids` is loaded again, or there is
+    /// nothing of it left to load: `ExtensionWorkers` counts a revive as
+    /// running until its reload returns, and a load during that is the
+    /// revive's own. Returning when the work was merely started made the load
+    /// that followed look like a fresh one, and the worker the revive left
+    /// dead was tried again instead of being given up on.
+    func revive(_ ids: [String], because reason: String) async {
+        await withTaskGroup(of: Void.self) { group in
+            for id in ids { group.addTask { await self.revive(id, because: reason) } }
+        }
+    }
+
+    private func revive(_ id: String, because reason: String) async {
         guard let item = installed.first(where: { $0.id == id }), item.enabled,
               let context = contexts[id] else { return }
         let popup = ExtensionPopup.shared.extensionID == id ? ExtensionPopup.shared.view?.url : nil
@@ -1237,15 +1250,13 @@ final class Extensions: NSObject, ObservableObject {
         // out (its unlocked session is kept there) in the middle of a day
         // (idea 1322). What it held is read first, kept in memory only, and
         // given back as the extension loads again.
-        Task { [weak self] in
-            let kept = await Extensions.sessionStorage(of: context)
-            guard let self, self.contexts[id] === context else { return }
-            self.reload(id, context, popup: popup, because: reason, keeping: kept)
-        }
+        let kept = await Extensions.sessionStorage(of: context)
+        guard self.contexts[id] === context else { return }
+        await reload(id, context, popup: popup, because: reason, keeping: kept)
     }
 
     private func reload(_ id: String, _ context: WKWebExtensionContext, popup: URL?, because reason: String,
-                        keeping kept: [String: Any]?) {
+                        keeping kept: [String: Any]?) async {
         guard unload(id, replacingContext: false) else { return }
         workersChanged()
         noteError("restarted the extension: \(reason)", for: id)
@@ -1257,9 +1268,6 @@ final class Extensions: NSObject, ObservableObject {
             installing.remove(id)
             try controller.load(context)
             contexts[id] = context
-            if let kept, !kept.isEmpty {
-                Task { await Extensions.restoreSessionStorage(kept, in: context) }
-            }
             openAside(in: context)
             workerMonitor.loaded(context)
             watch(context)
@@ -1270,6 +1278,11 @@ final class Extensions: NSObject, ObservableObject {
                     guard let self, self.contexts[id] === context, context.isLoaded else { return }
                     ExtensionPopup.shared.show(popup, for: context, from: self.anchor(for: id))
                 }
+            }
+            // Awaited, not started and forgotten: what the extension kept is
+            // back before the revive is over.
+            if let kept, !kept.isEmpty {
+                await Extensions.restoreSessionStorage(kept, in: context)
             }
         } catch {
             if contexts[id] == nil, !context.isLoaded {

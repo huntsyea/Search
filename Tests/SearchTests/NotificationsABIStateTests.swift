@@ -10,23 +10,27 @@ final class NotificationsABIStateTests: XCTestCase {
         super.setUp()
     }
 
-    private var suite = ""
-    private var defaults: UserDefaults!
+    private var folder: URL!
 
-    override func setUp() {
-        super.setUp()
-        suite = "bld-notification-provider-\(getpid())"
-        defaults = UserDefaults(suiteName: suite)
-        defaults.removePersistentDomain(forName: suite)
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("notifications-provider-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     }
 
-    override func tearDown() {
-        defaults.removePersistentDomain(forName: suite)
-        super.tearDown()
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: folder)
+        try super.tearDownWithError()
     }
 
-    /// A launch, reading and writing the same preferences as the one before it.
-    private func install() -> PageProviderInstall { PageProviderInstall(defaults: defaults) }
+    /// A launch, reading and writing the same markers on the disk as the one
+    /// before it.
+    private func install() -> PageProviderInstall { PageProviderInstall(folder: folder) }
+
+    private func contents(of file: URL) throws -> String {
+        try String(contentsOf: file, encoding: .utf8)
+    }
 
     // MARK: - the layout
 
@@ -57,38 +61,64 @@ final class NotificationsABIStateTests: XCTestCase {
     func testCleanInstallLeavesNothingArmed() {
         let first = install()
         XCTAssertTrue(first.allows(webkit: "26100"))
-        first.arm()
-        XCTAssertTrue(defaults.bool(forKey: PageProviderInstall.armedKey), "armed before the call")
+        XCTAssertTrue(first.arm(webkit: "26100"))
+        XCTAssertEqual(try? contents(of: first.armedFile), "26100", "armed, with the build it would try, before the call")
         first.disarm()
-        XCTAssertFalse(defaults.bool(forKey: PageProviderInstall.armedKey), "and cleared after it")
-        XCTAssertFalse(defaults.bool(forKey: PageProviderInstall.trippedKey))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: first.armedFile.path), "and cleared after it")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: first.trippedFile.path))
         // The next launch installs, as the one before it did.
         XCTAssertTrue(install().allows(webkit: "26100"))
     }
 
-    func testInstallThatNeverReturnedTripsTheNextLaunch() {
+    /// The marker is on the disk, fsynced, before `WKNotificationManagerSetProvider`
+    /// is called — so a crash inside the call leaves it — and it names the
+    /// build that was attempted, not the one that finds it.
+    func testAnArmedMarkerIsOnTheDiskBeforeTheCallAndTripsTheBuildItNames() throws {
         let crashed = install()
-        XCTAssertTrue(crashed.allows(webkit: "26100"))
-        crashed.arm()
+        XCTAssertTrue(crashed.allows(webkit: "620.1"))
+        XCTAssertTrue(crashed.arm(webkit: "620.1"))
+        // Read straight off the disk, not through the type that wrote it: what
+        // the next launch finds is the bytes, whatever happened to this one.
+        XCTAssertEqual(try contents(of: crashed.armedFile), "620.1")
         // No disarm(): the process went down inside WKNotificationManagerSetProvider.
 
-        XCTAssertFalse(install().allows(webkit: "26100"), "the same WebKit is not tried again")
-        XCTAssertFalse(install().allows(webkit: "26100"), "and stays untried")
-        XCTAssertFalse(defaults.bool(forKey: PageProviderInstall.armedKey), "the leftover flag is put down")
-        XCTAssertTrue(defaults.bool(forKey: PageProviderInstall.trippedKey))
-        XCTAssertEqual(defaults.string(forKey: PageProviderInstall.trippedVersionKey), "26100")
+        let next = PageProviderInstall(folder: folder)
+        XCTAssertFalse(next.allows(webkit: "620.1"), "the same WebKit is not tried again")
+        XCTAssertEqual(try contents(of: next.trippedFile), "620.1", "and the trip names the build that was attempted")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: next.armedFile.path), "the leftover marker is put down")
+        XCTAssertFalse(PageProviderInstall(folder: folder).allows(webkit: "620.1"), "and stays untried")
+    }
+
+    /// The bug the marker's contents exist for: a crash under one build, then
+    /// an OS update, must trip the build that crashed and not the one that
+    /// followed it.
+    func testACrashUnderOneBuildTripsThatBuildAndNotTheNext() throws {
+        let crashed = install()
+        XCTAssertTrue(crashed.allows(webkit: "620.1"))
+        XCTAssertTrue(crashed.arm(webkit: "620.1"))
+        // No disarm(): it went down, and the folder still says 620.1.
+
+        let updated = PageProviderInstall(folder: folder)
+        XCTAssertTrue(updated.allows(webkit: "620.2"), "a build that never tried is not tripped")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: updated.trippedFile.path),
+                       "nor left tripped for the launch after it")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: updated.armedFile.path))
+        // And this launch's own attempt is what a crash here would name.
+        XCTAssertTrue(updated.arm(webkit: "620.2"))
+        XCTAssertEqual(try contents(of: updated.armedFile), "620.2")
+        XCTAssertFalse(PageProviderInstall(folder: folder).allows(webkit: "620.2"))
+        XCTAssertTrue(PageProviderInstall(folder: folder).allows(webkit: "620.3"), "a newer build is a new question")
     }
 
     func testANewWebKitClearsTheTrip() {
         let crashed = install()
         XCTAssertTrue(crashed.allows(webkit: "26100"))
-        crashed.arm()
+        XCTAssertTrue(crashed.arm(webkit: "26100"))
         XCTAssertFalse(install().allows(webkit: "26100"))
 
         // An OS update: a new build, a new question.
         XCTAssertTrue(install().allows(webkit: "26200"))
-        XCTAssertFalse(defaults.bool(forKey: PageProviderInstall.trippedKey))
-        XCTAssertNil(defaults.string(forKey: PageProviderInstall.trippedVersionKey))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: install().trippedFile.path))
         XCTAssertTrue(install().allows(webkit: "26200"), "and the new WebKit is installed into, once")
     }
 
@@ -97,9 +127,38 @@ final class NotificationsABIStateTests: XCTestCase {
     func testASkippedLaunchLeavesNothingArmed() {
         let crashed = install()
         XCTAssertTrue(crashed.allows(webkit: "26100"))
-        crashed.arm()
+        XCTAssertTrue(crashed.arm(webkit: "26100"))
         XCTAssertFalse(install().allows(webkit: "26100"))
-        XCTAssertFalse(defaults.bool(forKey: PageProviderInstall.armedKey))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: install().armedFile.path))
         XCTAssertFalse(install().allows(webkit: "26100"), "still tripped, not read as an install that returned")
+    }
+
+    /// A marker that can't be put on the disk is no marker: the caller is told
+    /// so, and the call it would stand for is not made.
+    func testAMarkerThatCannotBeWrittenRefusesTheInstall() throws {
+        let file = folder.appendingPathComponent("not-a-folder")
+        try Data("x".utf8).write(to: file)
+        let unwritable = PageProviderInstall(folder: file)
+        XCTAssertFalse(unwritable.arm(webkit: "26100"), "no marker, no install")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: unwritable.armedFile.path))
+    }
+
+    /// A process killed outright, with no disarm() and no orderly shutdown, and
+    /// a launch that comes after it: the marker is on the disk for that launch
+    /// to read; the child is a shell, as `fork()` in a threaded XCTest process
+    /// is not one to call.
+    func testAMarkerLeftByAProcessKilledOutrightTripsTheNextLaunch() throws {
+        let armed = folder.appendingPathComponent(PageProviderInstall.armedName)
+        let died = Process()
+        died.executableURL = URL(fileURLWithPath: "/bin/sh")
+        died.arguments = ["-c", "printf '630.1' > '\(armed.path)'; sync; kill -9 $$"]
+        try died.run()
+        died.waitUntilExit()
+        XCTAssertEqual(try contents(of: armed), "630.1", "no shutdown ran to put it down")
+
+        XCTAssertFalse(PageProviderInstall(folder: folder).allows(webkit: "630.1"),
+                       "the launch after a crash does not install into the same build")
+        XCTAssertEqual(try contents(of: folder.appendingPathComponent(PageProviderInstall.trippedName)), "630.1")
+        XCTAssertTrue(PageProviderInstall(folder: folder).allows(webkit: "630.2"), "a new build is a new question")
     }
 }

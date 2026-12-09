@@ -385,16 +385,26 @@ enum PageProviderLayout {
 /// is WebKit's, not Swift's: where its callbacks and this WebKit's disagree,
 /// the crash comes on a page's first notification, and every launch would
 /// repeat it. So the install is written down before it happens, in an "armed"
-/// flag that outlives the process, and cleared once it has returned. Found
+/// marker that outlives the process, and cleared once it has returned. Found
 /// still armed at the next launch, the install is what went down: the WebKit
-/// build is remembered as tripped, and that launch runs without the provider
-/// — and every launch after it, until a new WebKit is a new question.
+/// build named in the marker — the one that was attempted, not the one running
+/// now — is remembered as tripped, and that launch runs without the provider —
+/// and every launch after it, until a new WebKit is a new question.
+///
+/// The marker is a file, written and fsynced before the call, not a
+/// preference: `UserDefaults.set` answers at once and reaches the disk later
+/// through cfprefsd, so a crash inside the call could take the marker with
+/// it and the next launch would try again, and crash again.
 struct PageProviderInstall {
-    let defaults: UserDefaults
+    let folder: URL
 
-    static let armedKey = "notifications.provider.armed"
-    static let trippedKey = "notifications.provider.tripped"
-    static let trippedVersionKey = "notifications.provider.tripped.webkit"
+    init(folder: URL = Store.folder) { self.folder = folder }
+
+    static let armedName = "notifications.provider.armed"
+    static let trippedName = "notifications.provider.tripped"
+
+    var armedFile: URL { folder.appendingPathComponent(Self.armedName) }
+    var trippedFile: URL { folder.appendingPathComponent(Self.trippedName) }
 
     /// The WebKit the provider would be installed into, by build: an OS update
     /// changes it even when the Safari version does not.
@@ -402,39 +412,85 @@ struct PageProviderInstall {
         Bundle(for: WKWebView.self).infoDictionary?["CFBundleVersion"] as? String ?? "unknown"
     }
 
-    /// This launch's one, over the app's own settings, and its answer, asked
+    /// This launch's one, over the app's own folder, and its answer, asked
     /// once, before any page installs a provider.
-    static let shared = PageProviderInstall(defaults: Store.settings)
+    static let shared = PageProviderInstall(folder: Store.folder)
     static let allowed = shared.allows()
 
-    /// Before the first install of a launch. An armed flag left behind is an
-    /// install that didn't return: it is put down as a trip for this WebKit
-    /// and cleared, so the next launch reads a trip rather than an install
-    /// still in flight. A trip for another WebKit build is yesterday's crash,
-    /// and goes — Apple's fix or its regression is a question only a build
-    /// that tries can answer.
+    /// Before the first install of a launch. A marker left behind is an
+    /// install that didn't return: it is put down as a trip for the build it
+    /// names and cleared, so the next launch reads a trip rather than an
+    /// install still in flight. A trip for another WebKit build is
+    /// yesterday's crash, and goes — Apple's fix or its regression is a
+    /// question only a build that tries can answer.
     func allows(webkit version: String = PageProviderInstall.webkit) -> Bool {
-        if defaults.bool(forKey: Self.armedKey) {
-            defaults.set(true, forKey: Self.trippedKey)
-            defaults.set(version, forKey: Self.trippedVersionKey)
-            defaults.removeObject(forKey: Self.armedKey)
+        // An armed marker means the launch that wrote it died inside the
+        // install, and the build it names is the one to blame — never this
+        // launch's, which never tried. One with nothing in it names none:
+        // it is a crash in the writing, not in the call.
+        if FileManager.default.fileExists(atPath: armedFile.path) {
+            if let attempted = text(at: armedFile) { _ = persist(attempted, to: trippedFile) }
+            try? FileManager.default.removeItem(at: armedFile)
         }
-        guard defaults.bool(forKey: Self.trippedKey) else { return true }
-        guard defaults.string(forKey: Self.trippedVersionKey) == version else {
-            defaults.removeObject(forKey: Self.trippedKey)
-            defaults.removeObject(forKey: Self.trippedVersionKey)
+        guard let tripped = text(at: trippedFile) else { return true }
+        guard tripped == version else {
+            try? FileManager.default.removeItem(at: trippedFile)
             return true
         }
         return false
     }
 
-    /// Before `WKNotificationManagerSetProvider`, the call the breaker is for.
-    /// Preferences are kept by cfprefsd, not by this process, so a crash here
-    /// leaves the flag behind for the next launch to find.
-    func arm() { defaults.set(true, forKey: Self.armedKey) }
+    /// Before `WKNotificationManagerSetProvider`, the call the breaker is for:
+    /// the attempted build is on the disk, fsynced, before the call is made,
+    /// so a crash inside it leaves the marker for the next launch. False when
+    /// it can't be written — and then the call is not made, as an install
+    /// nothing would remember is one a crash could repeat forever.
+    @discardableResult
+    func arm(webkit version: String = PageProviderInstall.webkit) -> Bool {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return persist(version, to: armedFile)
+    }
 
     /// And after it returned: the install was not what crashed.
-    func disarm() { defaults.removeObject(forKey: Self.armedKey) }
+    func disarm() { try? FileManager.default.removeItem(at: armedFile) }
+
+    /// The marker's whole contents, nil when there is no file or nothing in it.
+    private func text(at file: URL) -> String? {
+        guard let data = FileManager.default.contents(atPath: file.path) else { return nil }
+        let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : text
+    }
+
+    /// Written, then fsynced, then the folder itself fsynced, before this
+    /// returns: a byte in a file the next launch reads only if it is really on
+    /// the disk, not in a page cache the crash takes with it.
+    private func persist(_ text: String, to file: URL) -> Bool {
+        let fd = open(file.path, O_WRONLY | O_CREAT | O_TRUNC, 0o600)
+        guard fd >= 0 else { return false }
+        let bytes = Array(text.utf8)
+        var wrote = true
+        bytes.withUnsafeBufferPointer { buffer in
+            var at = 0
+            while at < buffer.count {
+                let n = write(fd, buffer.baseAddress! + at, buffer.count - at)
+                if n < 0, errno == EINTR { continue }
+                guard n > 0 else { wrote = false; return }
+                at += n
+            }
+        }
+        let synced = wrote && fsync(fd) == 0
+        close(fd)
+        guard synced else { return false }
+        // The name is what the next launch looks for: the entry goes down too.
+        // Left to itself where the volume says no, as the contents are synced
+        // and a file that lost its entry is one the next launch simply remakes.
+        let dir = open(folder.path, O_RDONLY)
+        if dir >= 0 {
+            _ = fsync(dir)
+            close(dir)
+        }
+        return true
+    }
 }
 
 /// The pages' own path, set once per notification manager.
@@ -498,7 +554,10 @@ enum PageNotifications {
               let manager = c.manager(context), !managers.contains(manager) else { return }
         managers.append(manager)
         let install = PageProviderInstall.shared
-        install.arm()
+        // The attempted build is on the disk before the call, and no call is
+        // made where it isn't: an install nothing outlives is one a crash
+        // would repeat on every launch.
+        guard install.arm(webkit: PageProviderInstall.webkit) else { return }
         c.setProvider(manager, provider)
         install.disarm()
     }

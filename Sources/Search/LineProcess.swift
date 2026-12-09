@@ -42,19 +42,15 @@ final class LineProcess: @unchecked Sendable {
             for record in lines { self.line(record) }
             // A line past the cap: no more is read of it, and the program is
             // let go of as one that ended, saying why.
-            if tooLong {
-                handle.readabilityHandler = nil
-                self.ended("A line from it was too long.")
-            }
+            if tooLong { self.end("A line from it was too long.") }
         }
     }
 
-    /// Lines split on LF alone: JSON strings may hold U+2028 and U+2029.
-    static func take(_ data: Data, into carry: inout Data, line: (Data) -> Void) {
-        var lines = Lines(carry)
-        let (found, _) = lines.take(data)
-        for record in found { line(record) }
-        carry = lines.remaining
+    /// Let go of, with `why` said rather than its own last word: a line past the
+    /// cap, or a stream that can't be read any more. Once, as `ended` is.
+    func end(_ why: String) {
+        output?.readabilityHandler = nil
+        ended(why)
     }
 
     private func line(_ data: Data) {
@@ -159,11 +155,14 @@ final class LineProcess: @unchecked Sendable {
         var remaining: Data { buffer[(buffer.startIndex + read)...] }
 
         /// The complete lines `data` adds, each without its ending and empty
-        /// ones let go, and whether what is left ran past `maxLineBytes`.
+        /// ones let go, and whether a line ran past `maxLineBytes`. A line that
+        /// long is given up on, whole or still coming: it is no record, and the
+        /// program that wrote it has stopped talking in lines.
         mutating func take(_ data: Data) -> (lines: [Data], tooLong: Bool) {
             buffer.append(data)
             let base = buffer.startIndex
             var lines: [Data] = []
+            var tooLong = false
             while scanned < buffer.count {
                 guard let end = buffer[(base + scanned)...].firstIndex(of: 0x0A) else {
                     scannedBytes += buffer.count - scanned
@@ -171,6 +170,14 @@ final class LineProcess: @unchecked Sendable {
                     break
                 }
                 scannedBytes += end - base - scanned + 1
+                // A line with its ending on, past the cap, is given up on as one
+                // with no ending is: it is not handed on as a record.
+                if end - base - read > maxLineBytes {
+                    tooLong = true
+                    read = buffer.count
+                    scanned = buffer.count
+                    break
+                }
                 var record = buffer[(base + read)..<end]
                 if record.last == 0x0D { record = record.dropLast() }
                 if !record.isEmpty { lines.append(Data(record)) }
@@ -179,8 +186,7 @@ final class LineProcess: @unchecked Sendable {
             }
             // A line with no ending, past the cap: it is let go of, and the
             // program read no more.
-            var tooLong = false
-            if buffer.count - read > maxLineBytes {
+            if !tooLong, buffer.count - read > maxLineBytes {
                 tooLong = true
                 read = buffer.count
                 scanned = buffer.count

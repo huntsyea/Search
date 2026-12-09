@@ -26,36 +26,62 @@ struct ChatMarkdown: View, Equatable {
     static func blocks(_ source: String) -> [Markdown.Block] { ChatParse.shared.blocks(of: source) }
 
     /// Where a reply stops being finished blocks and starts the block it is
-    /// still writing: the start of a line that follows a blank line outside any
-    /// code fence, when it begins a block of its own — not the continuation of a
-    /// list above it. Splitting there parses to the same blocks as the whole.
+    /// still writing: the start of a whole line at the margin, after a blank
+    /// line, outside any code fence, when it begins a block of its own — not a
+    /// list's next item, and no list still taking lines. Splitting there parses
+    /// to the same blocks as the whole.
+    ///
+    /// Correctness comes before splitting, so a place has to be provable rather
+    /// than likely. A line indented from the margin is the one thing that can't
+    /// be read from here: a blank line above it doesn't end the item it may be
+    /// carrying on, nor the quote or paragraph it may belong to, and a fence
+    /// indented under one is that block's code, not the top level's. Such a line
+    /// ends the search, so a reply with one in it parses whole from there on
+    /// rather than take a chance on where its blocks begin and end. Inside a
+    /// fence, where the parser reads no blocks at all, indentation means nothing.
     static func boundary(_ text: Substring) -> String.Index? {
         var at: String.Index?
         var index = text.startIndex
         var fence: String?
         var blank = false
         while index < text.endIndex {
-            let end = text[index...].firstIndex(of: "\n") ?? text.endIndex
-            let raw = text[index..<end]
+            let start = index
+            let end = text[start...].firstIndex(of: "\n") ?? text.endIndex
+            let raw = text[start..<end]
             let line = Self.trimmed(raw)
+            // A line is only a place between blocks once it is whole: a last one
+            // still arriving may yet grow into something else.
+            let whole = end < text.endIndex
+            index = whole ? text.index(after: end) : text.endIndex
+
+            // Inside a fence the parser reads no blocks at all: no line in it is
+            // a place between them, and none begins or ends one.
             if let open = fence {
                 // Closed by a run of its own mark only, as the parser closes it.
                 if line.hasPrefix(open), line.allSatisfy({ $0 == open.first }) { fence = nil }
-            } else if line.isEmpty {
+                blank = false
+                continue
+            }
+            if line.isEmpty {
                 blank = true
-            } else if let opens = Self.fence(line) {
-                if blank, end < text.endIndex { at = index }
+                continue
+            }
+            // Indented from the margin, and not in a fence: see above. Nothing
+            // after it can be told apart, so what was found before it stands.
+            guard raw.first != " ", raw.first != "\t" else { break }
+            if let opens = Self.fence(line) {
+                // A fence at the margin, after a blank line, begins a block of its
+                // own: everything before it is read the same either way.
+                if blank, whole { at = start }
                 blank = false
                 fence = opens
-            } else {
-                // The line has to be whole, and to begin a block of its own: one
-                // still arriving may yet become a list's next item, and a line
-                // indented from the margin may carry on the item or the paragraph
-                // above it. Either reads back differently from where it stands.
-                if blank, end < text.endIndex, raw.first != " ", raw.first != "\t", !Self.marker(line) { at = index }
-                blank = false
+                continue
             }
-            index = end < text.endIndex ? text.index(after: end) : text.endIndex
+            // A whole line at the margin, after a blank line, that begins a block
+            // of its own. One beginning a list item is not: the blank line above it
+            // may be inside a loose list that carries on with it.
+            if blank, whole, !Self.marker(line) { at = start }
+            blank = false
         }
         return at
     }

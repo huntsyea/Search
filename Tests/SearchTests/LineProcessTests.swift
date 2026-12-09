@@ -114,4 +114,71 @@ final class LineProcessTests: XCTestCase {
         XCTAssertEqual(more, [Data("{\"ok\":true}".utf8)])
         XCTAssertTrue(lines.remaining.isEmpty)
     }
+
+    /// A line that has its ending and is past the cap is no more a record than
+    /// one still coming: it is given up on too, not handed on and held.
+    func testAWholeLinePastTheCapIsGivenUpOnToo() {
+        var lines = LineProcess.Lines(maxLineBytes: 1024)
+        let (found, tooLong) = lines.take(Data((String(repeating: "x", count: 1025) + "\n").utf8))
+        XCTAssertTrue(tooLong)
+        XCTAssertTrue(found.isEmpty, "a line past the cap is not a record")
+        XCTAssertTrue(lines.remaining.isEmpty)
+
+        // A line at the cap exactly is still a line.
+        var fine = LineProcess.Lines(maxLineBytes: 1024)
+        let (kept, over) = fine.take(Data((String(repeating: "y", count: 1024) + "\n").utf8))
+        XCTAssertFalse(over)
+        XCTAssertEqual(kept.map(\.count), [1024])
+        XCTAssertTrue(fine.remaining.isEmpty)
+    }
+
+    /// The lines whole before one past the cap are kept, since they were said;
+    /// the ones after it go with it, the buffer dropped whole.
+    func testLinesBeforeOnePastTheCapAreKept() {
+        var lines = LineProcess.Lines(maxLineBytes: 1024)
+        let long = String(repeating: "x", count: 4096)
+        let (found, tooLong) = lines.take(Data("{\"a\":1}\n\(long)\n{\"b\":2}\n".utf8))
+        XCTAssertTrue(tooLong)
+        XCTAssertEqual(found, [Data("{\"a\":1}".utf8)])
+        XCTAssertTrue(lines.remaining.isEmpty)
+    }
+
+    /// One byte at a time across several lines: each byte is looked at once for a
+    /// line's ending, as one `Lines` keeps its place from chunk to chunk.
+    func testChunksOfOneByteScanEachByteOnce() {
+        let payload = String(repeating: "x", count: 5000)
+        let records = ["{\"a\":1}", "{\"b\":2}", "{\"c\":3}", "{\"d\":\"\(payload)\"}"]
+        let bytes = Array((records.joined(separator: "\n") + "\n").utf8)
+        var lines = LineProcess.Lines()
+        var found: [Data] = []
+        for byte in bytes { found += lines.take(Data([byte])).lines }
+        XCTAssertEqual(found.map { String(decoding: $0, as: UTF8.self) }, records)
+        XCTAssertTrue(lines.remaining.isEmpty)
+        XCTAssertEqual(lines.scannedBytes, bytes.count, "each byte is scanned once")
+    }
+
+    // MARK: - pi's bridge
+
+    /// A line past the cap from pi's bridge doesn't quietly go missing: pi is let
+    /// go of, saying why, as a program that wrote too much to its stdout is.
+    func testPiLetsGoOfABridgeLinePastTheCap() async throws {
+        let fake = folder.appendingPathComponent("pi")
+        try ("#!/bin/sh\n" + "dd if=/dev/zero bs=1024 count=8 2>/dev/null | tr '\\000' 'x' >&3\n"
+            + "while read line; do :; done\n").write(to: fake, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: fake.path)
+        let saved = Pi.executable
+        Pi.executable = fake
+        defer { Pi.executable = saved }
+
+        let pi = PiProcess()
+        pi.maxBridgeLineBytes = 1024
+        var why: String?
+        pi.onExit = { why = $0 }
+        try pi.start(arguments: [], directory: folder.appendingPathComponent("run"), environment: [:])
+
+        let deadline = Date().addingTimeInterval(15)
+        while why == nil, Date() < deadline { try await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertEqual(why, "A line from pi's bridge was too long.")
+        XCTAssertFalse(pi.running)
+    }
 }

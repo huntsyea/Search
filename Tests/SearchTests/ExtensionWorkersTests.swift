@@ -75,7 +75,6 @@ final class ExtensionWorkersTests: XCTestCase {
         let letters = String(UUID().uuidString.prefix(8).lowercased().filter(\.isLetter))
         return ("w" + letters).padding(toLength: 8, withPad: "x", startingAt: 0)
     }
-
     // MARK: - tests
 
     func testAWorkerKeptFromTheLastLaunchIsRevived() async throws {
@@ -264,6 +263,81 @@ final class ExtensionWorkersTests: XCTestCase {
         XCTAssertTrue(revivedB.hasPrefix("pong"), revivedB)
     }
 
+    // A revive is the owner's until its reload returns, and the app's reload
+    // now waits for the extension to be loaded again (`Extensions.revive` is
+    // async: session storage read, unload, load). Its state has to hold across
+    // that wait, or the two things below go wrong.
+    func testAReviveLastsUntilItsReloadReturns() async throws {
+        let host = freshHost()
+
+        let harness = launch(patience: .seconds(60), reviveEvery: 1)
+        await harness.workers.forgetKept()
+        _ = try await harness.load(host)
+        let answer = try await harness.ask(host)
+        XCTAssertTrue(answer.hasPrefix("pong"), answer)
+
+        // The reload loads the extension and then stays here, as the app's
+        // does while it gives back what the extension kept.
+        harness.holdReload = true
+        harness.workers.workerLost(host, because: "its worker stopped answering")
+        let started = await eventually(within: 10) { harness.revives.count == 1 }
+        XCTAssertTrue(started, "revived: \(harness.revives)")
+        let held = await eventually(within: 10) { harness.reloadHeld }
+        XCTAssertTrue(held, "the reload returned before the extension was loaded again")
+
+        // An extension loaded after it was all the revive was waiting for.
+        let other = freshHost()
+        _ = try await harness.load(other)
+        XCTAssertTrue(harness.reloadHeld, "the reload returned while the extension was still loading")
+
+        // The minute since the last revival passes while the reload is still
+        // running: a worker found gone now waits for that reload instead of
+        // starting a second revive on top of it.
+        try? await Task.sleep(for: .seconds(2))
+        XCTAssertTrue(harness.reloadHeld, "the reload returned while the extension was still loading")
+        harness.workers.workerLost(other, because: "its worker stopped answering")
+        let second = await eventually(within: 2) { harness.revives.count == 2 }
+        XCTAssertFalse(second, "a revive in flight was joined by another: \(harness.revives)")
+        XCTAssertTrue(harness.reloadHeld, "the reload returned while the extension was still loading")
+
+        harness.holdReload = false
+        let finished = await eventually(within: 10) { !harness.reloadHeld }
+        XCTAssertTrue(finished, "the reload didn't return")
+    }
+
+    // A load that happens during a revive is the revive's own, not a fresh
+    // one: the worker the revive left dead is given up on, not tried again.
+    func testALoadDuringAReviveKeepsWhatTheOwnerKnowsOfTheWorker() async throws {
+        let host = freshHost()
+
+        let harness = launch(patience: .seconds(60), reviveEvery: 3)
+        harness.silent.insert(host)
+        await harness.workers.forgetKept()
+        _ = try await harness.load(host)
+        let answer = try await harness.ask(host)
+        XCTAssertTrue(answer.hasPrefix("pong"), answer)
+
+        harness.holdReload = true
+        harness.workers.workerLost(host, because: "its worker stopped answering")
+        let started = await eventually(within: 10) { harness.revives.count == 1 }
+        XCTAssertTrue(started, "revived: \(harness.revives)")
+        // `loaded` has run for this revive (the harness loads it), and the
+        // reload it belongs to hasn't returned.
+        let held = await eventually(within: 10) { harness.reloadHeld }
+        XCTAssertTrue(held, "the reload returned before the extension was loaded again")
+
+        // The page asks again, in the moment after that load. Taken as the
+        // revive's own load, the worker is given up on and nothing restarts
+        // it; taken for a fresh one, the minute only defers a second revive —
+        // which then runs, since this worker never says it started.
+        harness.workers.workerLost(host, because: "its worker didn't start")
+        harness.holdReload = false
+        let finished = await eventually(within: 10) { !harness.reloadHeld }
+        XCTAssertTrue(finished, "the reload didn't return")
+        try? await Task.sleep(for: .seconds(3 + 5))
+        XCTAssertEqual(harness.revives.count, 1, "a worker given up on was revived again: \(harness.revives)")
+    }
+
     // MARK: - what a page's shim asks for
 
     // A page's shim that finds the worker gone (or that WebKit won't start
@@ -409,6 +483,11 @@ private final class WorkerHarness: NSObject, WKWebExtensionControllerDelegate, W
     var contexts: [String: WKWebExtensionContext] = [:]
     /// Hosts whose worker never says it started — a worker that can't start.
     var silent: Set<String> = []
+    /// Keeps a revive's reload from returning once its extensions are loaded,
+    /// as the app's does while it gives back what they kept.
+    var holdReload = false
+    /// True while a reload has loaded its extensions and hasn't returned.
+    private(set) var reloadHeld = false
 
     private var pages: [WKWebView] = []
     private var waiting: [ObjectIdentifier: CheckedContinuation<Void, Never>] = [:]
@@ -448,6 +527,13 @@ private final class WorkerHarness: NSObject, WKWebExtensionControllerDelegate, W
             try? self.controller.unload(context)
             self.workers.unloaded(id)
             _ = try? await self.load(id)
+        }
+        // The extension is loaded — `loaded` has run — and the reload has not
+        // returned yet.
+        if self.holdReload {
+            self.reloadHeld = true
+            while self.holdReload { try? await Task.sleep(for: .milliseconds(20)) }
+            self.reloadHeld = false
         }
     }
 

@@ -267,6 +267,73 @@ final class ChatPanelAppearanceTests: XCTestCase {
         }
     }
 
+    /// A blank line doesn't end a list when the line under it is indented under an
+    /// item: a fence there is the item's code, and an indented line is the item's
+    /// own. A reply that stopped before one read back as a tight list and a block
+    /// of the top level's; every prefix here must read as the whole answer does.
+    func testAListGoesOnPastABlankLine() {
+        streamsLikeTheWhole([
+            // The case that read back differently: a fence indented under an item.
+            "- item\n\n  ```\n",
+            "- item\n\n  ```\n  code in the item\n  ```\n",
+            // The same, with something after it for the finished blocks to hold.
+            "- item\n\n  ```\n  code in the item\n  ```\n\nAfter.\n",
+            // An item's lines indented under it, blank line and all.
+            "- item\n\n      indented code in the item\n\nAfter.\n",
+            // A nested list of its own, with blank lines between its items.
+            "- a\n\n  - b\n\n  - c\n\nAfter.\n",
+            // A quote's blank line is written with its mark, and a fence inside one
+            // is the quote's.
+            "> quoted\n>\n> more\n\nAfter.\n",
+            "> ```\n> code in a quote\n>\n> more code\n> ```\n\nAfter.\n",
+            // A quote ends at a blank line, so what follows it is the top level's.
+            "> quoted\n\n> quoted again\n\nAfter.\n",
+            // A fence at the margin, unclosed: nothing after it is a place.
+            "```\nunclosed\n\n- not a list\n",
+            // A list whose items' code is indented, then a fence at the margin.
+            "- one\n- two\n\n```\ncode\n```\n\nAfter.\n",
+        ])
+    }
+
+    /// The finished blocks are still found and kept: a reply of whole blocks at
+    /// the margin is split at its last one rather than parsed whole each time.
+    func testTheFinishedBlocksAreStillFound() throws {
+        // As a reply arrives: the last line, still being written, has no ending yet,
+        // so the place to break is the block above it.
+        let source = """
+        One.
+
+        ## Two
+
+        | a | b |
+        |---|---|
+        | 1 | 2 |
+
+        ```swift
+        let x = 1
+        ```
+
+        Still writing
+        """ + "\n"
+        let at = try XCTUnwrap(ChatMarkdown.boundary(source[...]))
+        XCTAssertEqual(String(source[..<at]), "One.\n\n## Two\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```swift\nlet x = 1\n```\n\n")
+    }
+
+    /// Every prefix of each source reads as the whole of it does, and so does the
+    /// whole: grown a character at a time, the way a reply streams.
+    private func streamsLikeTheWhole(_ sources: [String], file: StaticString = #filePath, line: UInt = #line) {
+        for whole in sources {
+            for end in whole.indices {
+                let partial = String(whole[..<end])
+                XCTAssertEqual(ChatMarkdown.blocks(partial), Markdown.chatBlocks(partial),
+                               "at \(partial.count) of \(whole.count) characters: \(partial.debugDescription)",
+                               file: file, line: line)
+            }
+            XCTAssertEqual(ChatMarkdown.blocks(whole), Markdown.chatBlocks(whole),
+                           file: file, line: line)
+        }
+    }
+
     private func showsGreenBackdrop(in host: NSView) throws -> Bool {
         let bounds = host.bounds
         let rep = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: bounds))

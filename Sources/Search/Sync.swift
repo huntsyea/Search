@@ -191,6 +191,10 @@ final class Sync: ObservableObject {
     /// Turned on, off or to another folder: a pass still under way when it
     /// changes writes nothing and changes nothing here.
     private var generation = 0
+    /// A place to hold a pass in a test, given the profile whose scope it has
+    /// just run, after its wait on the disk and before it comes back for that
+    /// profile's Easels: nil in the app.
+    var afterRunForTests: ((UUID) async -> Void)?
 
     private init() {}
 
@@ -331,6 +335,7 @@ final class Sync: ObservableObject {
                                               live: { [weak self] in
                     Sync.carriesOn(started: started, now: self?.generation, profile: id, profiles: Profiles.shared.list.map(\.id))
                 }))
+                if let hold = self.afterRunForTests { await hold(id) }
                 // Easels keep a copy of each board per Mac inside this
                 // profile's scope folder, merged the same way (see
                 // EaselSync); nothing waits on it but this pass. The pass

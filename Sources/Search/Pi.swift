@@ -134,10 +134,17 @@ final class PiProcess: @unchecked Sendable {
     private let process = LineProcess()
     private var bridgeOut: FileHandle?
     private var bridgeIn: FileHandle?
-    private var bridgeCarry = Data()
+    /// The lines of its bridge, read as its stdout is: one `Lines` for the whole
+    /// of it, so each byte is looked at once for a line's ending, however small
+    /// the chunks it arrives in.
+    private var bridgeLines = LineProcess.Lines()
     private var waiting: [String: (Result<[String: Any], Error>) -> Void] = [:]
     private var nextID = 0
     private let lock = NSLock()
+
+    /// The longest a line from the bridge may be before pi is let go of: what
+    /// `LineProcess` takes, unless a test says otherwise. Set it before `start`.
+    var maxBridgeLineBytes = LineProcess.maxLineBytes
 
     var running: Bool { process.running }
 
@@ -153,13 +160,21 @@ final class PiProcess: @unchecked Sendable {
         process.onEnd = { [weak self] why in self?.ended(why) }
         bridgeOut = child.bridgeOut
         bridgeIn = child.bridgeIn
+        bridgeLines = LineProcess.Lines(maxLineBytes: maxBridgeLineBytes)
         process.start(child)
 
         bridgeIn?.readabilityHandler = { [weak self] handle in
             let data = handle.availableData
             guard let self else { return }
             if data.isEmpty { handle.readabilityHandler = nil; return }
-            LineProcess.take(data, into: &self.bridgeCarry) { self.bridgeLine($0) }
+            let (lines, tooLong) = self.bridgeLines.take(data)
+            for record in lines { self.bridgeLine(record) }
+            // A line past the cap: the bridge is not speaking lines any more, so
+            // pi is let go of as `LineProcess` lets go of one that wrote too much.
+            if tooLong {
+                handle.readabilityHandler = nil
+                self.process.end("A line from pi's bridge was too long.")
+            }
         }
     }
 
