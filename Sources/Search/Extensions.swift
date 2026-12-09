@@ -342,8 +342,26 @@ final class Extensions: NSObject, ObservableObject {
     /// are registered again on the next visit.
     private static let workersKey = "extensions.workers"
 
-    private(set) lazy var workerMonitor = ExtensionWorkers(store: Store.websites) { [weak self] ids, reason in
-        await self?.revive(ids, because: reason)
+    /// A test's own clock for `workerMonitor` — a worker given a second or two
+    /// to start, one that may be brought back as soon — so what the monitor
+    /// keeps while a revive runs can be watched in seconds rather than in a
+    /// minute. Nil, and the app's own timings, in production; read when the
+    /// monitor is made, so a test sets it before the first extension loads.
+    var workerPolicyForTests: (patience: Duration, reviveEvery: TimeInterval)? {
+        didSet { madeWorkerMonitor = nil }
+    }
+
+    private var madeWorkerMonitor: ExtensionWorkers?
+    var workerMonitor: ExtensionWorkers {
+        if let madeWorkerMonitor { return madeWorkerMonitor }
+        let policy = workerPolicyForTests
+        let made = ExtensionWorkers(store: Store.websites,
+                                    patience: policy?.patience ?? .seconds(10),
+                                    reviveEvery: policy?.reviveEvery ?? 60) { [weak self] ids, reason in
+            await self?.revive(ids, because: reason)
+        }
+        madeWorkerMonitor = made
+        return made
     }
 
     private var workers: String {
@@ -1018,6 +1036,36 @@ final class Extensions: NSObject, ObservableObject {
         }
     }
 
+    /// Test runs only: an extension of the test's own, put in and loaded the
+    /// way the app's are — a copy of `folder` where one of them is kept — so
+    /// that a test watches the app's own revive, `workerMonitor` → `revive` →
+    /// `reload` → session storage, and not a copy of it. `forgetForTests`
+    /// takes it away again. Nothing in the app calls either.
+    func loadForTests(_ id: String, from folder: URL) async -> WKWebExtensionContext? {
+        guard Store.testing else { return nil }
+        forgetForTests(id)
+        try? FileManager.default.createDirectory(at: Extensions.folder, withIntermediateDirectories: true)
+        let kept = Extensions.folder(for: id)
+        guard (try? FileManager.default.copyItem(at: folder, to: kept)) != nil else { return nil }
+        let item = Installed(id: id, name: "A test's extension", version: "1", enabled: true,
+                             fromStore: false, permissions: [])
+        installed.append(item)
+        guard await load(item) else {
+            forgetForTests(id)
+            return nil
+        }
+        return contexts[id]
+    }
+
+    /// What `loadForTests` put in, gone: not loaded, not listed, not on disk.
+    func forgetForTests(_ id: String) {
+        unload(id)
+        workerMonitor.unloaded(id, removed: true)
+        installed.removeAll { $0.id == id }
+        errors[id] = nil
+        try? FileManager.default.removeItem(at: Extensions.folder(for: id))
+    }
+
     /// One from the store by its id, done — asked about, and installed or
     /// not — before it returns, so several brought over from another
     /// browser go one after another.
@@ -1223,6 +1271,16 @@ final class Extensions: NSObject, ObservableObject {
         }
     }
 
+    /// A test's own reading and giving back of chrome.storage.session, in
+    /// place of the blank page's: the two places a revive waits on the
+    /// extension itself, and the only ones a test can hold it at. Nil in
+    /// production. What `workerMonitor` keeps of a revive — its place in the
+    /// minute, a worker given up on — has to last across both, or a load that
+    /// is the revive's own is taken for a fresh one and a second revive runs
+    /// on top of the first.
+    var sessionStorageForTests: ((WKWebExtensionContext) async -> [String: Any]?)?
+    var restoreSessionStorageForTests: (([String: Any], WKWebExtensionContext) async -> Void)?
+
     /// Extensions whose workers won't start again: unloaded and loaded, each
     /// as a relaunch would. Only `ExtensionWorkers` asks for this, and only
     /// once it has cleared the registrations that left every worker stopped;
@@ -1250,7 +1308,8 @@ final class Extensions: NSObject, ObservableObject {
         // out (its unlocked session is kept there) in the middle of a day
         // (idea 1322). What it held is read first, kept in memory only, and
         // given back as the extension loads again.
-        let kept = await Extensions.sessionStorage(of: context)
+        let capture = sessionStorageForTests ?? Extensions.sessionStorage
+        let kept = await capture(context)
         guard self.contexts[id] === context else { return }
         await reload(id, context, popup: popup, because: reason, keeping: kept)
     }
@@ -1282,7 +1341,11 @@ final class Extensions: NSObject, ObservableObject {
             // Awaited, not started and forgotten: what the extension kept is
             // back before the revive is over.
             if let kept, !kept.isEmpty {
-                await Extensions.restoreSessionStorage(kept, in: context)
+                if let restoreSessionStorageForTests {
+                    await restoreSessionStorageForTests(kept, context)
+                } else {
+                    await Extensions.restoreSessionStorage(kept, in: context)
+                }
             }
         } catch {
             if contexts[id] == nil, !context.isLoaded {

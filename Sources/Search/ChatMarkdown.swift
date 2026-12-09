@@ -39,6 +39,14 @@ struct ChatMarkdown: View, Equatable {
     /// ends the search, so a reply with one in it parses whole from there on
     /// rather than take a chance on where its blocks begin and end. Inside a
     /// fence, where the parser reads no blocks at all, indentation means nothing.
+    ///
+    /// The lines read here are the parser's own (`Markdown.chatBlocks`): split
+    /// where a character is a newline — `\r\n`, `\r`, `\u{0085}`, `\u{2028}`
+    /// and `\u{2029}` as much as `\n` — and trimmed of `.whitespaces`, which
+    /// is every Unicode space, a no-break space at the margin as much as a
+    /// space. Both matter to the answer: a line behind one of those is a fence
+    /// to the parser, so a search that read it as a line of text would break a
+    /// reply where the parser keeps a block.
     static func boundary(_ text: Substring) -> String.Index? {
         var at: String.Index?
         var index = text.startIndex
@@ -46,7 +54,8 @@ struct ChatMarkdown: View, Equatable {
         var blank = false
         while index < text.endIndex {
             let start = index
-            let end = text[start...].firstIndex(of: "\n") ?? text.endIndex
+            var end = index
+            while end < text.endIndex, !text[end].isNewline { end = text.index(after: end) }
             let raw = text[start..<end]
             let line = Self.trimmed(raw)
             // A line is only a place between blocks once it is whole: a last one
@@ -68,7 +77,8 @@ struct ChatMarkdown: View, Equatable {
             }
             // Indented from the margin, and not in a fence: see above. Nothing
             // after it can be told apart, so what was found before it stands.
-            guard raw.first != " ", raw.first != "\t" else { break }
+            // Any whitespace indents, as anywhere the parser trims it does.
+            guard let first = raw.first, !first.isWhitespace else { break }
             if let opens = Self.fence(line) {
                 // A fence at the margin, after a blank line, begins a block of its
                 // own: everything before it is read the same either way.
@@ -86,11 +96,14 @@ struct ChatMarkdown: View, Equatable {
         return at
     }
 
-    /// A line without the spaces or tabs around it: the parser reads one so.
+    /// A line without the whitespace around it: the parser trims a line of
+    /// `.whitespaces`, so `.whitespaces` it is here too — a no-break space, an
+    /// em space, an ideographic space. A line holds no newline left in it (the
+    /// split above took them), so `isWhitespace` is the same set of characters.
     static func trimmed(_ line: Substring) -> Substring {
         var line = line
-        while line.first == " " || line.first == "\t" { line = line.dropFirst() }
-        while line.last == " " || line.last == "\t" { line = line.dropLast() }
+        while let first = line.first, first.isWhitespace { line = line.dropFirst() }
+        while let last = line.last, last.isWhitespace { line = line.dropLast() }
         return line
     }
 

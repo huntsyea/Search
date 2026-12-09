@@ -465,6 +465,108 @@ final class ExtensionWorkersTests: XCTestCase {
         let secondVersion = try await harness.evaluate(host, "return String(window.pageVersion)")
         XCTAssertEqual(secondVersion, "v2", secondVersion)
     }
+
+    // MARK: - the app's own revive
+
+    // The harness above reloads through a closure of its own, so work started
+    // and forgotten inside the app's revive would go unseen. This drives the
+    // app's own: `workerMonitor` → `Extensions.revive`, which reads what the
+    // extension kept, unloads it, loads it again and gives what it kept back —
+    // three awaits, held at the first and last by `sessionStorageForTests`
+    // and `restoreSessionStorageForTests`. The monitor holds a revive open
+    // until all three have returned. Let go of early, it takes the load that
+    // follows for a fresh one and starts a second revive on top of the first.
+    func testTheAppsOwnReviveHoldsTheMonitorsRecoveryUntilItsLastAwaitReturns() async throws {
+        let extensions = Extensions.shared
+        XCTAssertNil(extensions.sessionStorageForTests, "another test left a revive's session storage hooked")
+        XCTAssertTrue(extensions.installed.isEmpty, "this launch has extensions of its own to answer for")
+        guard extensions.installed.isEmpty else { return }
+
+        let host = freshHost()
+        // The app's monitor on a test's clock: a worker given a long time to
+        // start, so nothing of the launch's own makes a revive, and one that
+        // may be brought back every two seconds, so a revive let go of early
+        // shows itself in seconds.
+        extensions.workerPolicyForTests = (patience: .seconds(60), reviveEvery: 2)
+        let capture = ReviveGate()
+        let restore = ReviveGate()
+        capture.hold()
+        restore.hold()
+        extensions.sessionStorageForTests = { _ in
+            await capture.reach()
+            return ["kept": "1"]
+        }
+        extensions.restoreSessionStorageForTests = { _, _ in await restore.reach() }
+        defer {
+            capture.release()
+            restore.release()
+            extensions.restoreSessionStorageForTests = nil
+            extensions.sessionStorageForTests = nil
+            extensions.forgetForTests(host)
+            extensions.workerPolicyForTests = nil
+        }
+
+        let loaded = await extensions.loadForTests(host, from: folder)
+        let context = try XCTUnwrap(loaded, "the app couldn't load the test's own extension")
+        XCTAssertTrue(extensions.contexts[host] === context)
+        // Its worker is running, as the app's is once it has said so: what
+        // waits for the minute is a worker that isn't.
+        extensions.workerMonitor.started(host)
+
+        extensions.workerMonitor.workerLost(host, because: "its worker stopped answering")
+        let reading = await eventually(within: 10) { capture.reached == 1 }
+        XCTAssertTrue(reading, "the app's revive never read what the extension kept")
+        XCTAssertTrue(capture.isHolding)
+        // Nothing of the reload has begun: the extension is still loaded, and
+        // no restart is noted.
+        XCTAssertTrue(restarts(host, of: extensions).isEmpty, "\(extensions.errors[host] ?? [])")
+        XCTAssertTrue(context.isLoaded)
+
+        // The two things the monitor gets wrong if the revive was let go of
+        // here: a load during the revive is taken for a fresh one — this one
+        // as well as the reload's own — and a worker found gone again starts
+        // another revive instead of waiting for this one. Asked inside the
+        // minute, so a monitor that let go defers, and revives two seconds on.
+        extensions.workerMonitor.loaded(context)
+        extensions.workerMonitor.workerLost(host, because: "its worker didn't start")
+        try? await Task.sleep(for: .seconds(3))
+        XCTAssertEqual(capture.reached, 1, "a load during a revive was taken for a fresh one: \(capture.reached) revives")
+        XCTAssertTrue(capture.isHolding, "the app's revive returned before it had read what the extension kept")
+        XCTAssertEqual(restore.reached, 0, "the app's revive gave back what it kept before it read it")
+        XCTAssertTrue(restarts(host, of: extensions).isEmpty, "\(extensions.errors[host] ?? [])")
+
+        // Let go, and the app's revive unloads the extension and loads it
+        // again, and stays there while it gives back what it kept.
+        capture.release()
+        let giving = await eventually(within: 15) { restore.reached == 1 }
+        XCTAssertTrue(giving, "the app's revive never gave back what the extension kept")
+        XCTAssertTrue(restore.isHolding)
+        XCTAssertTrue(context.isLoaded, "the extension was not loaded again")
+        XCTAssertEqual(restarts(host, of: extensions), ["restarted the extension: its worker stopped answering"],
+                       "\(extensions.errors[host] ?? [])")
+        XCTAssertEqual(capture.reached, 1, "a second revive started while the first still ran: \(capture.reached)")
+
+        // The same ask made while the give-back runs: the revive is still the
+        // monitor's until it returns, so nothing starts now either.
+        extensions.workerMonitor.loaded(context)
+        extensions.workerMonitor.workerLost(host, because: "its worker didn't start")
+        try? await Task.sleep(for: .seconds(3))
+        XCTAssertEqual(capture.reached, 1, "a revive still giving back what the extension kept was joined by another: \(capture.reached)")
+        XCTAssertTrue(restore.isHolding, "the app's revive returned before it had given back what the extension kept")
+
+        // Only once that has returned does the monitor let go, and the worker
+        // it was holding a revive for is brought back in its own.
+        restore.release()
+        let again = await eventually(within: 15) { capture.reached == 2 }
+        XCTAssertTrue(again, "the monitor never let go of the revive it had finished: \(capture.reached) revives")
+        let second = await eventually(within: 15) { restore.reached == 2 }
+        XCTAssertTrue(second, "the second revive never returned: \(restore.reached)")
+    }
+
+    /// What the app noted of restarts of `id`.
+    private func restarts(_ id: String, of extensions: Extensions) -> [String] {
+        (extensions.errors[id] ?? []).filter { $0.hasPrefix("restarted the extension") }
+    }
 }
 
 /// One launch of the browser: a controller on WebKit's default store, an
@@ -650,5 +752,36 @@ private final class WorkerHarness: NSObject, WKWebExtensionControllerDelegate, W
             workers.started(extensionContext.uniqueIdentifier)
         }
         return ["value": NSNull()]
+    }
+}
+
+/// A check point in the app's own revive: a revive that reaches it while the
+/// gate is held waits there until the test lets it go, and `reached` says how
+/// many got this far.
+@available(macOS 15.4, *)
+@MainActor
+private final class ReviveGate {
+    private(set) var reached = 0
+    private var holding = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    /// True while a revive waits here.
+    var isHolding: Bool { !waiting.isEmpty }
+
+    func hold() { holding = true }
+
+    func reach() async {
+        reached += 1
+        guard holding else { return }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            waiting.append(continuation)
+        }
+    }
+
+    func release() {
+        holding = false
+        let held = waiting
+        waiting = []
+        held.forEach { $0.resume() }
     }
 }

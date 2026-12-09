@@ -1,3 +1,4 @@
+import Darwin
 import XCTest
 @testable import Search
 
@@ -141,6 +142,86 @@ final class NotificationsABIStateTests: XCTestCase {
         let unwritable = PageProviderInstall(folder: file)
         XCTAssertFalse(unwritable.arm(webkit: "26100"), "no marker, no install")
         XCTAssertFalse(FileManager.default.fileExists(atPath: unwritable.armedFile.path))
+    }
+
+    /// A process killed outright, with no disarm() and no orderly shutdown, and
+    /// a launch that comes after it: the marker is on the disk for that launch
+    /// to read. The process is a test runner of its own, because the marker has
+    /// to come from the real `arm` — the call that would be made — and because
+    /// `fork()` in a threaded XCTest process is not one to call.
+    func testAbruptKillAfterProductionArmTripsNextLaunch() throws {
+        // The bundle this very process is running out of: a second runner can
+        // only be asked for the compiled `PageProviderInstall`, not a copy of it.
+        let bundle = Bundle(for: Self.self).bundlePath
+        XCTAssertTrue(FileManager.default.fileExists(atPath: bundle), bundle)
+        let died = Process()
+        died.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
+        died.arguments = ["xctest", "-XCTest", Self.armAndAbortCase, bundle]
+        died.environment = ProcessInfo.processInfo.environment.merging(
+            ["SEARCH_ABI_ARM_CRASH_DIR": folder.path,
+             "SEARCH_ABI_ARM_CRASH_WEBKIT": "620.1"],
+            uniquingKeysWith: { _, asked in asked })
+        try died.run()
+        died.waitUntilExit()
+        XCTAssertEqual(died.terminationStatus, 139,
+                       "the child went down inside the install, before any disarm()")
+
+        // No shutdown ran to put the marker down: what the next launch finds is
+        // the bytes the install wrote before it went down.
+        XCTAssertEqual(try contents(of: install().armedFile), "620.1",
+                       "armed with the build that was attempted")
+        XCTAssertFalse(PageProviderInstall(folder: folder).allows(webkit: "620.1"),
+                       "the launch after a crash does not install into the same build")
+        XCTAssertEqual(try contents(of: install().trippedFile), "620.1")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: install().armedFile.path))
+        XCTAssertTrue(PageProviderInstall(folder: folder).allows(webkit: "620.2"),
+                      "a new build is a new question")
+    }
+
+    /// The child `testAbruptKillAfterProductionArmTripsNextLaunch` asks for: the
+    /// real `arm`, then the process gone without a `disarm()`. A plain `swift
+    /// test` runs it too, finds nothing asked of it, and passes.
+    func testHelperArmAndAbortIfAsked() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let asked = environment["SEARCH_ABI_ARM_CRASH_DIR"],
+              let webkit = environment["SEARCH_ABI_ARM_CRASH_WEBKIT"] else { return }
+        let armed = PageProviderInstall(folder: URL(fileURLWithPath: asked, isDirectory: true))
+            .arm(webkit: webkit)
+        // This launch leaves nothing behind of its own but the marker it wrote.
+        try? FileManager.default.removeItem(at: TestWorld.home)
+        // 139 when the marker is on the disk and the next launch has it to read;
+        // 138, which the test reads as a failure, when it could not be written.
+        Darwin._exit(armed ? 139 : 138)
+    }
+
+    private static let armAndAbortCase =
+        "SearchTests.NotificationsABIStateTests/testHelperArmAndAbortIfAsked"
+
+    /// A crash the marker records is evidence, and evidence is not thrown away
+    /// because the trip couldn't be written down: the marker stays for the next
+    /// launch to read, and this one runs without the provider regardless.
+    func testACrashThatCannotBeWrittenDownStillRefusesTheInstall() throws {
+        let crashed = install()
+        XCTAssertTrue(crashed.allows(webkit: "620.1"))
+        XCTAssertTrue(crashed.arm(webkit: "620.1"))
+        // No disarm(): it went down inside WKNotificationManagerSetProvider.
+        // And the trip has nowhere to go: a folder where its file would be.
+        try FileManager.default.createDirectory(at: crashed.trippedFile, withIntermediateDirectories: true)
+
+        XCTAssertFalse(crashed.allows(webkit: "620.1"),
+                       "the build that crashed is not installed into, written down or not")
+        XCTAssertEqual(try contents(of: crashed.armedFile), "620.1",
+                       "the marker is the evidence, and stays")
+        XCTAssertFalse(crashed.allows(webkit: "620.1"), "and the launch after that refuses it too")
+        XCTAssertEqual(try contents(of: crashed.armedFile), "620.1", "still the marker's to say")
+
+        // With somewhere for the trip to go, the marker is read, written down,
+        // and only then put down.
+        try FileManager.default.removeItem(at: crashed.trippedFile)
+        XCTAssertFalse(crashed.allows(webkit: "620.1"))
+        XCTAssertEqual(try contents(of: crashed.trippedFile), "620.1")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: crashed.armedFile.path),
+                       "kept until it could be, then put down")
     }
 
     /// A process killed outright, with no disarm() and no orderly shutdown, and

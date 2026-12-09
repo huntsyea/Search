@@ -420,16 +420,34 @@ struct PageProviderInstall {
     /// Before the first install of a launch. A marker left behind is an
     /// install that didn't return: it is put down as a trip for the build it
     /// names and cleared, so the next launch reads a trip rather than an
-    /// install still in flight. A trip for another WebKit build is
-    /// yesterday's crash, and goes — Apple's fix or its regression is a
-    /// question only a build that tries can answer.
+    /// install still in flight — cleared only once the trip is written, or
+    /// the crash it recorded would go with it. A trip for another WebKit
+    /// build is yesterday's crash, and goes — Apple's fix or its regression
+    /// is a question only a build that tries can answer.
     func allows(webkit version: String = PageProviderInstall.webkit) -> Bool {
         // An armed marker means the launch that wrote it died inside the
         // install, and the build it names is the one to blame — never this
         // launch's, which never tried. One with nothing in it names none:
         // it is a crash in the writing, not in the call.
         if FileManager.default.fileExists(atPath: armedFile.path) {
-            if let attempted = text(at: armedFile) { _ = persist(attempted, to: trippedFile) }
+            if let crashed = text(at: armedFile) {
+                guard crashed != version else {
+                    // The marker is the evidence of a crash this build caused.
+                    // A trip it couldn't be written down as is not one it can
+                    // be cleared for: the marker stays, for the launch after
+                    // this one to read, and this one runs without the provider
+                    // either way — the install is what went down.
+                    if persist(crashed, to: trippedFile) {
+                        try? FileManager.default.removeItem(at: armedFile)
+                    }
+                    return false
+                }
+                // Another build's crash: yesterday's, and not this launch's
+                // question. It goes, and takes an older trip with it.
+                try? FileManager.default.removeItem(at: armedFile)
+                try? FileManager.default.removeItem(at: trippedFile)
+                return true
+            }
             try? FileManager.default.removeItem(at: armedFile)
         }
         guard let tripped = text(at: trippedFile) else { return true }

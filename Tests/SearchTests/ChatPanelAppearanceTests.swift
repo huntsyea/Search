@@ -319,6 +319,76 @@ final class ChatPanelAppearanceTests: XCTestCase {
         XCTAssertEqual(String(source[..<at]), "One.\n\n## Two\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```swift\nlet x = 1\n```\n\n")
     }
 
+    /// The lines the search reads are the parser's: `Markdown.chatBlocks`
+    /// splits on any newline — `\r\n`, `\r`, `\u{0085}`, `\u{2028}`,
+    /// `\u{2029}` — and trims `.whitespaces`, every Unicode space. A reply
+    /// with either in it read back differently: a no-break space before a
+    /// fence is a fence to the parser, so the search reads one too (and finds
+    /// no place there), rather than split a block in two.
+    func testUnicodeSpacesAndNewlinesReadAsTheParserReadsThem() throws {
+        // The case that read back differently: the fence the search couldn't see.
+        XCTAssertNil(ChatMarkdown.boundary("\u{00A0}~~~\n\nbody\n"[...]),
+                     "a line the parser trims to a fence is no place to break")
+        XCTAssertNil(ChatMarkdown.boundary("\u{2003}~~~\n\nbody\n"[...]))
+        XCTAssertNil(ChatMarkdown.boundary("\u{3000}```\n\nbody\n"[...]))
+        XCTAssertNil(ChatMarkdown.boundary("\u{00A0}# heading\n\nbody\n"[...]),
+                     "nor is one it trims to a heading")
+
+        // A newline is a newline, whatever the character: a blank line made of
+        // them is a blank line, and the block under it begins after it.
+        for newline in ["\r\n", "\r", "\u{0085}", "\u{2028}", "\u{2029}"] {
+            let source = "One." + newline + newline + "Two." + newline
+            let at = try XCTUnwrap(ChatMarkdown.boundary(source[...]),
+                                   "a blank line of \(newline.debugDescription) is a blank line")
+            XCTAssertEqual(String(source[..<at]), "One." + newline + newline,
+                           newline.debugDescription)
+        }
+
+        readsBothWays([
+            // The reviewer's case, and the spaces it stands for.
+            "\u{00A0}~~~\n\nbody\n",
+            "\u{2003}~~~\n\nbody\n",
+            "\u{3000}~~~\n\nbody\n",
+            "\u{00A0}# heading\n\nor two\n",
+            // A whitespace-only line is the blank line the parser reads.
+            "One.\n\u{00A0}\nTwo.\n",
+            "One.\n\u{3000}\n```\ncode\n```\n",
+            // Every newline the parser splits on, growing and shrinking through
+            // a prefix cut between two of them.
+            "One.\r\n\r\nTwo.\r\n",
+            "One.\r\rTwo.\r",
+            "One.\u{0085}\u{0085}Two.\u{0085}",
+            "One.\u{2028}\u{2028}Two.\u{2028}",
+            "One.\u{2029}\u{2029}Two.\u{2029}",
+            // A fence closed behind a space the search has to trim, and code
+            // lines carrying them inside.
+            "~~~\ncode\n\u{00A0}\n```\nafter\n",
+            "\u{00A0}\n\n- not a list\n",
+        ])
+    }
+
+    /// Every prefix of each source reads as the whole of it does: grown a
+    /// character at a time, the way a reply streams, and taken back the same
+    /// way, the way one is parsed whole again once it shrinks.
+    private func readsBothWays(_ sources: [String], file: StaticString = #filePath, line: UInt = #line) {
+        for whole in sources {
+            for end in whole.indices {
+                let partial = String(whole[..<end])
+                XCTAssertEqual(ChatMarkdown.blocks(partial), Markdown.chatBlocks(partial),
+                               "at \(partial.count) of \(whole.count) characters: \(partial.debugDescription)",
+                               file: file, line: line)
+            }
+            for end in whole.indices.reversed() {
+                let partial = String(whole[..<end])
+                XCTAssertEqual(ChatMarkdown.blocks(partial), Markdown.chatBlocks(partial),
+                               "back at \(partial.count) of \(whole.count) characters: \(partial.debugDescription)",
+                               file: file, line: line)
+            }
+            XCTAssertEqual(ChatMarkdown.blocks(whole), Markdown.chatBlocks(whole),
+                           whole.debugDescription, file: file, line: line)
+        }
+    }
+
     /// Every prefix of each source reads as the whole of it does, and so does the
     /// whole: grown a character at a time, the way a reply streams.
     private func streamsLikeTheWhole(_ sources: [String], file: StaticString = #filePath, line: UInt = #line) {
