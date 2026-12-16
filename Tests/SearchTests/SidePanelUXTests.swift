@@ -208,6 +208,35 @@ final class SidePanelUXTests: XCTestCase {
         XCTAssertEqual(narrow.overflow, [.sortTabs, .sidePanel])
         XCTAssertEqual(narrow.drawnDoors, 3)
         XCTAssertLessThanOrEqual(narrow.requiredWidth, Metrics.sideMin - 20)
+
+        // Minimum column width (120pt -> 100pt inner = 3 slots) with ALL 8 controls enabled:
+        // SpaceDot + Puzzle stay fixed, remaining 6 move into More -> still 3 doors (82pt <= 100pt).
+        prefs.spreadDoor = true
+        let narrowAll = SideFoot.collapsedPlan(prefs, browser.gauge, width: Metrics.sideMin, puzzle: true, showsSpaces: true, hanging: true, showsProfile: true)
+        XCTAssertTrue(narrowAll.showsMore)
+        XCTAssertEqual(narrowAll.overflow, [.downloads, .profile, .spread, .bookmarks, .sortTabs, .sidePanel])
+        XCTAssertEqual(narrowAll.drawnDoors, 3)
+        XCTAssertLessThanOrEqual(narrowAll.requiredWidth, Metrics.sideMin - 20)
+    }
+
+    func testOpenAssistantSettingsFromPrivateWindowClearsRegularWindowSearchQuery() {
+        let regular = Browsers.regularWindow(profile: Profile.personalID, foreground: false)
+        let settingsTab = regular.show(InternalPage(.settings, "assistant"))
+        regular.settingsQueries[settingsTab.id] = "privacy"
+        let regularBefore = regular.settingsClearQuery
+
+        let privateBrowser = Browser(record: WindowRecord(), privateWindow: true)
+        defer {
+            privateBrowser.closeAll()
+            regular.settingsQueries[settingsTab.id] = nil
+        }
+        let privateBefore = privateBrowser.settingsClearQuery
+
+        privateBrowser.openAssistantSettings()
+        XCTAssertNil(regular.settingsQueries[settingsTab.id], "regular window's stale Settings search must be cleared")
+        XCTAssertEqual(regular.settingsClearQuery, regularBefore + 1, "regular window must receive the clear-query signal")
+        XCTAssertEqual(privateBrowser.settingsClearQuery, privateBefore, "private window itself does not own Settings")
+        XCTAssertEqual(regular.settingsPage, .chat)
     }
 
     func testShowChatPanelWhenAlreadyOpenDoesNotTeardownChat() {

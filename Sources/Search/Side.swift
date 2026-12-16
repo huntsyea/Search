@@ -2424,23 +2424,24 @@ struct SideFoot: View {
             }
         } else {
             let plan = collapsedPlan
+            let edge: Edge = prefs.sidePosition == .right ? .leading : .trailing
             HStack(spacing: 2) {
                 // Every space side by side: pinned to the foot's first
                 // corner, before the rest and whether they are centred or not.
                 if plan.showsInline(.spread) { SpreadDoor(browser: browser) }
                 HStack(spacing: 2) {
-                if prefs.showsProfileDoor { ProfileBadge(browser: browser) }
+                if prefs.showsProfileDoor && plan.showsInline(.profile) { ProfileBadge(browser: browser) }
                 if browser.showsSpaces && !buttonsShown { SpaceDot(browser: browser) }
-                if !prefs.toolbar { ExtensionSlot(browser: browser, edge: prefs.sidePosition == .right ? .leading : .trailing, room: prefs.extensionsAtAddressShown ? 0 : room, puzzle: !prefs.hidesExtensionsDoor, live: live) }
+                if !prefs.toolbar { ExtensionSlot(browser: browser, edge: edge, room: prefs.extensionsAtAddressShown ? 0 : room, puzzle: !prefs.hidesExtensionsDoor, live: live) }
                 // Sorting the tabs into groups by topic (TabSort.swift).
                 if prefs.sortsTabs && plan.showsInline(.sortTabs) { SortDoor(browser: browser) }
                 // What the side panel holds, or nothing yet (SidePanel.swift).
                 if SidePanelDoor.shows(prefs) && plan.showsInline(.sidePanel) { SidePanelDoor(browser: browser) }
-                if !prefs.hidesBookmarksDoor && plan.showsInline(.bookmarks) { BookmarkDoor(browser: browser, arrowEdge: prefs.sidePosition == .right ? .leading : .trailing) }
+                if !prefs.hidesBookmarksDoor && plan.showsInline(.bookmarks) { BookmarkDoor(browser: browser, arrowEdge: edge) }
                 if buttonsShown { SpaceButtons(browser: browser, squeezes: true) }
                 // Only while a download is running, and a moment after.
-                FetchDoor(browser: browser, gauge: gauge, arrowEdge: prefs.sidePosition == .right ? .leading : .trailing, live: live)
-                if plan.showsMore { SideFootMoreDoor(browser: browser, items: plan.overflow) }
+                if plan.showsInline(.downloads) { FetchDoor(browser: browser, gauge: gauge, arrowEdge: edge, live: live) }
+                if plan.showsMore { SideFootMoreDoor(browser: browser, items: plan.overflow, arrowEdge: edge) }
                 // With a button per space the row is centred under the
                 // column: at one side, a row of spaces read as a toolbar
                 // that had slid off. Otherwise at the side, as it always was.
@@ -2509,7 +2510,7 @@ struct SideFoot: View {
     /// collapsed horizontal row still exceeds the Sidebar's width. Ordered
     /// from highest priority (stays inline longest) to lowest (spills first).
     enum OverflowItem: String, Equatable, CaseIterable {
-        case spread, bookmarks, sortTabs, sidePanel
+        case downloads, profile, spread, bookmarks, sortTabs, sidePanel
     }
 
     struct CollapsedPlan: Equatable {
@@ -2525,17 +2526,19 @@ struct SideFoot: View {
 
     /// Computes which overflow-capable doors stay inline vs move into a single
     /// 26-pt "More" menu when the collapsed horizontal footer (without space
-    /// buttons) would otherwise clip past `width - 20`.
+    /// buttons) would otherwise clip past `width - 20`. At most two doors
+    /// (SpaceDot and the extension puzzle) stay fixed, so even at `Metrics.sideMin`
+    /// (120pt -> 3 slots) the row never exceeds the available width.
     @MainActor static func collapsedPlan(_ prefs: Preferences, _ gauge: FetchGauge, width: CGFloat,
                                          puzzle: Bool, showsSpaces: Bool, hanging: Bool = false,
                                          showsProfile: Bool? = nil) -> CollapsedPlan {
         var fixed = 0
-        if showsProfile ?? prefs.showsProfileDoor { fixed += 1 }
         if showsSpaces { fixed += 1 }  // SpaceDot
         if puzzle { fixed += 1 }  // ExtensionSlot puzzle
-        if FetchDoor.shows(gauge, prefs, hanging: hanging) { fixed += 1 }
 
         var candidates: [OverflowItem] = []
+        if FetchDoor.shows(gauge, prefs, hanging: hanging) { candidates.append(.downloads) }
+        if showsProfile ?? prefs.showsProfileDoor { candidates.append(.profile) }
         if showsSpaces && prefs.showsSpreadDoor { candidates.append(.spread) }
         if !prefs.hidesBookmarksDoor { candidates.append(.bookmarks) }
         if prefs.sortsTabs { candidates.append(.sortTabs) }
@@ -2594,11 +2597,21 @@ struct SideFoot: View {
 }
 
 /// Compact overflow menu in the horizontal Sidebar foot when the collapsed
-/// row has more doors than fit in the column's width.
+/// row has more doors than fit in the column's width. Also anchors the
+/// Bookmarks popover whenever `BookmarkDoor` is folded into this menu so
+/// ⇧⌘B and the menu's Bookmarks item still present the card cleanly.
 private struct SideFootMoreDoor: View {
     @ObservedObject var browser: Browser
     let items: [SideFoot.OverflowItem]
+    let arrowEdge: Edge
     @State private var hovering = false
+
+    private var bookmarksPopover: Binding<Bool> {
+        Binding(
+            get: { items.contains(.bookmarks) && browser.bookmarksOpen },
+            set: { if !$0 { browser.bookmarksOpen = false } }
+        )
+    }
 
     var body: some View {
         Menu {
@@ -2618,17 +2631,28 @@ private struct SideFootMoreDoor: View {
         .onHover { hovering = $0 }
         .help("More Sidebar Controls")
         .accessibilityLabel("More Sidebar Controls")
+        .popover(isPresented: bookmarksPopover, hangingFrom: arrowEdge) {
+            if let id = browser.bookmarkCard {
+                BookmarkCard(browser: browser, bookmarks: browser.bookmarks, id: id)
+            } else {
+                BookmarksDropdown(browser: browser, bookmarks: browser.bookmarks)
+            }
+        }
     }
 
     @ViewBuilder
     private func menuEntries(for item: SideFoot.OverflowItem) -> some View {
         switch item {
+        case .downloads:
+            Button("Downloads") { browser.toggleDownloadsPanel(closes: false) }
+        case .profile:
+            Button("Switch Profile…") { ProfileMenu.show(for: browser) }
         case .spread:
             Button(browser.spacesSpread ? "Close Spaces Overview" : "Spaces Overview") {
                 browser.toggleSpacesSpread()
             }
         case .bookmarks:
-            Button("Bookmarks") { browser.openBookmarksTab() }
+            Button("Bookmarks") { browser.toggleBookmarks() }
         case .sortTabs:
             Button("Sort Tabs") { TabSorter.shared.sort(browser) }
                 .disabled(TabSorter.shared.isSorting(browser))

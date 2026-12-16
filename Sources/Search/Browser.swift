@@ -12954,11 +12954,17 @@ extension Browser {
     /// never private, as Chrome's settings never open in an incognito
     /// window — and the page opens beside it.
     @discardableResult
-    func show(_ page: InternalPage) -> Tab {
+    func show(_ page: InternalPage, clearingSearch: Bool = false) -> Tab {
         // A pop-up window holds its one page: Search's own open beside it.
         // Nor does the private window: Search's pages are in a regular one.
-        if privateWindow { return Browsers.regularWindow(profile: profileID, foreground: true).show(page) }
-        if websitePopup { return tabDestination.show(page) }
+        if privateWindow {
+            return Browsers.regularWindow(profile: profileID, foreground: true).show(page, clearingSearch: clearingSearch)
+        }
+        if websitePopup { return tabDestination.show(page, clearingSearch: clearingSearch) }
+        if clearingSearch, page.kind == .settings {
+            if let existing = pageTab(.settings) { settingsQueries[existing.id] = nil }
+            settingsClearQuery += 1
+        }
         if page.kind == .settings, let detail = page.detail, let section = SettingsPanel.Page.named( detail) {
             settingsPage = section
         }
