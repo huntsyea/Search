@@ -169,6 +169,9 @@ final class ApplePasswords: ObservableObject {
     /// which the helper's parent launch constraint admits on macOS 26. A copy
     /// built without it is refused by any macOS.
     private let entitled: Bool
+    /// Whether macOS here requires the browser passkey entitlement to launch
+    /// Apple's Passwords helper (macOS 26 and later).
+    let requiresEntitlement: Bool
     /// Whether the helper has said anything since it was started.
     private var heard = false
     private var startingSince = 0
@@ -245,11 +248,16 @@ final class ApplePasswords: ObservableObject {
          keeps: (() -> Bool)? = nil, pickUpRetryFor: TimeInterval = 5, identifyWithin: TimeInterval = 10,
          keepAliveEvery: TimeInterval = ApplePasswords.keepAliveEvery,
          connectingAfter: TimeInterval = 0.4, goneAtOnce: TimeInterval = 1,
-         entitled: Bool = ApplePasswords.holdsBrowserEntitlement) {
+         entitled: Bool = ApplePasswords.holdsBrowserEntitlement,
+         requiresEntitlement: Bool? = nil) {
         self.keepAliveEvery = keepAliveEvery
         self.connectingAfter = connectingAfter
         self.goneAtOnce = goneAtOnce
         self.entitled = entitled
+        // A test's stand-in helper never needs the entitlement; production,
+        // and an explicit opt-in from a test, follows what macOS requires.
+        self.requiresEntitlement = requiresEntitlement
+            ?? (makeLink == nil && !Store.testing ? ApplePasswords.helperRequiresBrowserEntitlement : false)
         self.pairings = pairings
         self.findKept = findKept
         self.pickUpRetryFor = pickUpRetryFor
@@ -303,6 +311,13 @@ final class ApplePasswords: ObservableObject {
         if let resuming { await resuming.value }
         guard cancelledWhilePickingUp == asked else { return }
         guard state == .idle, !refused else { return }
+        if missingBrowserEntitlement {
+            Self.log.notice("Apple Passwords isn't available in this build: macOS requires com.apple.developer.web-browser.public-key-credential in a signed provisioning profile to launch Apple's Passwords helper")
+            refused = true
+            state = .idle
+            trouble = Self.missingEntitlementTitle
+            return
+        }
         heard = false
         let began = Date()
         if let lastEnd {
@@ -347,6 +362,20 @@ final class ApplePasswords: ObservableObject {
             fail(error, stop: true)
         }
     }
+
+    /// Whether macOS requires a signed browser passkey entitlement here.
+    nonisolated static var helperRequiresBrowserEntitlement: Bool {
+        if #available(macOS 26, *) { return true } else { return false }
+    }
+
+    nonisolated static let missingEntitlementTitle = "Apple Passwords isn't available in this build"
+    nonisolated static let missingEntitlementDetail = "macOS requires Apple's browser passkey entitlement (Search.provisionprofile) to run Apple's Passwords helper. Use Search's built-in Passwords or a password manager extension instead."
+
+    /// This build lacks the entitlement macOS requires to launch the helper.
+    var missingBrowserEntitlement: Bool { !entitled && requiresEntitlement }
+    /// Whether the helper cannot be used here (missing entitlement, or macOS
+    /// already stopped it at launch).
+    var unavailable: Bool { refused || missingBrowserEntitlement }
 
     /// The Settings row's title while not connected or starting.
     nonisolated static func title(state: State, trouble: String?, connecting: Bool) -> String {

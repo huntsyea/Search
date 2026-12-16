@@ -180,6 +180,45 @@ final class ApplePasswordsOfferTests: XCTestCase {
         XCTAssertEqual(browser.applePasswordsOffer.offered, ["bank.test", "example.com"])
     }
 
+    func testAnUnentitledBuildHidesTheConnectRowAndIsUnavailable() throws {
+        let browser = Browser(record: WindowRecord())
+        defer { browser.closeAll(); browser.prefs.applePasswords = false }
+        let link = StandInLink()
+        browser.applePasswords = ApplePasswords(makeLink: { link }, entitled: false, requiresEntitlement: true)
+        browser.applePasswordsOffer = ApplePasswordsOffer(store: store)
+        browser.applePasswordsOffer.forget()
+        XCTAssertTrue(browser.applePasswords.missingBrowserEntitlement)
+        XCTAssertTrue(browser.applePasswords.unavailable)
+
+        browser.prefs.applePasswords = false
+        let (tab, spot) = try signInPage(in: browser, "https://accounts.example.com/login")
+        browser.prefs.applePasswords = true
+        tab.onField?(tab, spot, true, false, true, false, nil)
+        XCTAssertNotEqual(browser.suggesting?.appleConnect, true, "no dead Connect row")
+        XCTAssertNil(browser.suggesting?.appleOffer, "no offer behind a helper this copy can't run")
+        XCTAssertEqual(link.starts, 0, "nothing spawned")
+
+        // An entitled copy still gets the row.
+        let good = Browser(record: WindowRecord())
+        defer { good.closeAll(); good.prefs.applePasswords = false }
+        let goodLink = StandInLink()
+        good.applePasswords = ApplePasswords(makeLink: { goodLink }, entitled: true, requiresEntitlement: true)
+        good.prefs.applePasswords = false
+        let (goodTab, goodSpot) = try signInPage(in: good, "https://accounts.example.com/login")
+        good.prefs.applePasswords = true
+        goodTab.onField?(goodTab, goodSpot, true, false, true, false, nil)
+        XCTAssertEqual(good.suggesting?.appleConnect, true)
+    }
+
+    private func signInPage(in browser: Browser, _ address: String) throws -> (Tab, CGRect) {
+        let url = try XCTUnwrap(URL(string: address))
+        browser.newTab()
+        let tab = try XCTUnwrap(browser.tabs.last)
+        tab.restore(url: url, title: "Sign in")
+        browser.activeID = tab.id
+        return (tab, CGRect(x: 40, y: 120, width: 280, height: 30))
+    }
+
     private func settle(_ done: () -> Bool) async throws {
         for _ in 0..<100 where !done() { try await Task.sleep(nanoseconds: 20_000_000) }
         XCTAssertTrue(done())

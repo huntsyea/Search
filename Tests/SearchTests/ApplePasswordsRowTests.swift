@@ -65,6 +65,24 @@ final class ApplePasswordsRowTests: XCTestCase {
         XCTAssertFalse(apple.connecting)
     }
 
+    func testAnUnentitledBuildOnMacOS26RefusesBeforeSpawningAndExplainsEntitlement() async {
+        var made = 0
+        let apple = ApplePasswords(makeLink: { made += 1; return KilledHelper() }, entitled: false, requiresEntitlement: true)
+        XCTAssertTrue(apple.missingBrowserEntitlement)
+        XCTAssertTrue(apple.unavailable)
+        await apple.connect()
+        XCTAssertEqual(made, 0, "never spawns the doomed helper")
+        XCTAssertTrue(apple.refused)
+        XCTAssertEqual(apple.state, .idle)
+        XCTAssertEqual(apple.trouble, ApplePasswords.missingEntitlementTitle)
+    }
+
+    func testAnEntitledBuildOnMacOS26IsNotMarkedMissingEntitlement() {
+        let apple = ApplePasswords(makeLink: { KilledHelper() }, entitled: true, requiresEntitlement: true)
+        XCTAssertFalse(apple.missingBrowserEntitlement)
+        XCTAssertFalse(apple.unavailable)
+    }
+
     /// Over a real pipe: a program killed by signal 9 as it starts, as macOS
     /// kills Apple's helper for a parent its launch constraint doesn't admit.
     @available(macOS 15.4, *)

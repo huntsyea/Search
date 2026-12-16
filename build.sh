@@ -60,6 +60,123 @@
 # under the version line in Settings.
 set -euo pipefail
 
+# Turns a decoded (XML) provisioning profile plist into the entitlements a
+# build signs with, for the team in that profile and never a hardcoded one.
+#   generate_entitlements <profile-plist> <base-entitlements> <output> \
+#                         <signer-team> [bundle-id]
+# Prints the bundle id the profile resolves to on stdout; diagnostics go to
+# stderr. Empty signer-team (or "-") skips the team check (ad-hoc builds).
+# Empty bundle-id means the profile decides (or com.officecommun.search for
+# a wildcard app id).
+generate_entitlements() {
+  local PROFILE_PLIST="$1" BASE="$2" OUTPUT="$3" SIGNER_TEAM="$4" BUNDLE_ID="$5"
+  local RESOLVED
+  RESOLVED="$(python3 - "$PROFILE_PLIST" "$BASE" "$OUTPUT" "$SIGNER_TEAM" "$BUNDLE_ID" <<'PY'
+import os, plistlib, sys
+
+profile_path, base_path, out_path, signer_team, explicit_bundle = sys.argv[1:6]
+DYNAMIC = {
+    "com.apple.application-identifier",
+    "com.apple.developer.team-identifier",
+    "com.apple.developer.web-browser.public-key-credential",
+    "com.apple.developer.icloud-container-identifiers",
+    "com.apple.developer.icloud-services",
+    "com.apple.developer.icloud-container-environment",
+    "com.apple.developer.aps-environment",
+}
+
+def fail(message):
+    print(message, file=sys.stderr)
+    sys.exit(1)
+
+try:
+    with open(profile_path, "rb") as f:
+        profile = plistlib.load(f)
+except Exception as error:
+    fail(f"provisioning: couldn't read decoded profile {profile_path}: {error}")
+
+entitlements_in_profile = profile.get("Entitlements") if isinstance(profile, dict) else None
+if not isinstance(entitlements_in_profile, dict):
+    fail(f"provisioning: {profile_path} has no Entitlements dictionary")
+
+app_id = entitlements_in_profile.get("com.apple.application-identifier")
+if not isinstance(app_id, str) or not app_id:
+    fail(f"provisioning: {profile_path} lacks com.apple.application-identifier")
+
+team_id = entitlements_in_profile.get("com.apple.developer.team-identifier")
+if not isinstance(team_id, str) or not team_id:
+    team_id = app_id.split(".", 1)[0] if "." in app_id else ""
+if not team_id:
+    fail(f"provisioning: {profile_path} names no team: neither com.apple.developer.team-identifier nor a prefixed application identifier")
+
+if signer_team and signer_team != "-" and signer_team != team_id:
+    fail(
+        f"provisioning: team mismatch — the profile is for team {team_id} "
+        f"(application identifier {app_id}), but the signing identity is team {signer_team}. "
+        "Signing an app with another team's profile entitlements makes macOS refuse to launch it."
+    )
+
+if app_id.startswith(team_id + "."):
+    suffix = app_id[len(team_id) + 1:]
+else:
+    parts = app_id.split(".", 1)
+    suffix = parts[1] if len(parts) == 2 else ""
+
+if suffix and suffix != "*":
+    resolved_bundle = suffix
+    if explicit_bundle and explicit_bundle != resolved_bundle:
+        fail(
+            f"provisioning: bundle id mismatch — SEARCH_BUNDLE_ID is {explicit_bundle}, "
+            f"but the provisioning profile is for {resolved_bundle}"
+        )
+else:
+    resolved_bundle = explicit_bundle or "com.officecommun.search"
+
+try:
+    with open(base_path, "rb") as f:
+        base = plistlib.load(f)
+except Exception as error:
+    fail(f"provisioning: couldn't read base entitlements {base_path}: {error}")
+
+entitlements = {k: v for k, v in base.items() if k not in DYNAMIC}
+entitlements["com.apple.application-identifier"] = app_id
+entitlements["com.apple.developer.team-identifier"] = team_id
+
+if entitlements_in_profile.get("com.apple.developer.web-browser.public-key-credential") is True:
+    entitlements["com.apple.developer.web-browser.public-key-credential"] = True
+    print("passkeys & Apple Passwords: web-browser entitlement enabled from profile", file=sys.stderr)
+
+containers = entitlements_in_profile.get("com.apple.developer.icloud-container-identifiers")
+if containers:
+    entitlements["com.apple.developer.icloud-container-identifiers"] = containers
+    entitlements["com.apple.developer.icloud-services"] = ["CloudKit"]
+    for key in ("com.apple.developer.icloud-container-environment", "com.apple.developer.aps-environment"):
+        value = entitlements_in_profile.get(key)
+        if value not in (None, ""):
+            entitlements[key] = value
+
+try:
+    directory = os.path.dirname(os.path.abspath(out_path))
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    with open(out_path, "wb") as f:
+        plistlib.dump(entitlements, f, fmt=plistlib.FMT_XML, sort_keys=False)
+except Exception as error:
+    fail(f"provisioning: couldn't write entitlements {out_path}: {error}")
+
+print(resolved_bundle)
+PY
+)" || return 1
+  printf '%s\n' "$RESOLVED"
+}
+
+# Testable helper mode: build.sh --generate-entitlements ...
+if [ "${1:-}" = "--generate-entitlements" ]; then
+  [ "$#" -eq 6 ] || { echo "usage: build.sh --generate-entitlements <profile-plist> <base-entitlements> <output-entitlements> <signer-team> <bundle-id>" >&2; exit 2; }
+  generate_entitlements "$2" "$3" "$4" "$5" "$6"
+  exit 0
+fi
+
 cd "$(dirname "$0")"
 CONFIG="${1:-release}"
 STEP="${2:-app}"
@@ -71,6 +188,8 @@ case "$ARCH" in
 esac
 APP="$OUT/Search.app"
 NAME="Search"
+PROVISION_PROFILE="${SEARCH_PROVISION_PROFILE:-Search.provisionprofile}"
+BUNDLE_ID="${SEARCH_BUNDLE_ID:-com.officecommun.search}"
 # Asked for with SEARCH_DEV=1, a dev build, on a yellow plate and named for
 # the feature it's built from: "Search-split-view" in the menu bar, the Dock
 # and ⌘Tab, so it's never taken for the installed app beside it, or for the
@@ -454,7 +573,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleName</key><string>$NAME</string>
   <key>CFBundleDisplayName</key><string>$NAME</string>
   <key>CFBundleExecutable</key><string>$NAME</string>
-  <key>CFBundleIdentifier</key><string>com.officecommun.search</string>
+  <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$BUILD</string>
@@ -578,43 +697,60 @@ IDENTITY="${SEARCH_SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/
   | grep -o '"Developer ID Application: [^"]*"' | head -1 | tr -d '"' || true)}"
 # Passkeys need an entitlement Apple grants to browsers on request, and a
 # Developer ID provisioning profile that carries it. With the profile next to
-# this script, both go in; without it, the app is signed as before, because
-# a restricted entitlement with no profile behind it is an app that won't open.
+# this script (or at SEARCH_PROVISION_PROFILE), both go in; without it, the
+# app is signed as before, because a restricted entitlement with no profile
+# behind it is an app that won't open.
 ENTITLEMENTS="Search.entitlements"
 # A release that ships without it loses passkeys and the keychain items the
 # entitled builds saved (1.0.6, build 202610241534, went out that way from a
 # worktree the git-ignored profile hadn't been copied into): ship refuses.
-if [ "$STEP" = "ship" ] && [ ! -f "Search.provisionprofile" ] && [ -z "${SEARCH_ALLOW_NO_PASSKEYS:-}" ]; then
-  echo "ship: Search.provisionprofile is missing here (it's git-ignored: copy it from the main checkout)" >&2
+if [ "$STEP" = "ship" ] && [ ! -f "$PROVISION_PROFILE" ] && [ -z "${SEARCH_ALLOW_NO_PASSKEYS:-}" ]; then
+  echo "ship: $PROVISION_PROFILE is missing here (it's git-ignored: copy it from the main checkout, or set SEARCH_PROVISION_PROFILE)" >&2
   exit 1
 fi
-if [ -f "Search.provisionprofile" ]; then
-  cp "Search.provisionprofile" "$APP/Contents/embedded.provisionprofile"
-  ENTITLEMENTS="Search.passkeys.entitlements"
+if [ -f "$PROVISION_PROFILE" ]; then
+  cp "$PROVISION_PROFILE" "$APP/Contents/embedded.provisionprofile"
   echo "passkeys: profile embedded"
-  # Sync with iCloud (ICloudSync.swift) needs the iCloud entitlements, and
-  # those only open with a profile that carries the container: signed with
-  # them and a profile from before, the app would not start. So they go in
-  # only when the profile names iCloud.com.officecommun.search; otherwise
-  # the build is as before and Settings says it needs a new one. Of the
-  # two keys a profile may or may not carry (the container's environment,
-  # the pushes), only what it does carry is kept.
   PROFILE_PLIST="$(mktemp -t search-profile)"
-  security cms -D -i "Search.provisionprofile" > "$PROFILE_PLIST" 2>/dev/null || true
-  profile_has() { /usr/libexec/PlistBuddy -c "Print :Entitlements:$1" "$PROFILE_PLIST" >/dev/null 2>&1; }
-  if /usr/libexec/PlistBuddy -c "Print :Entitlements:com.apple.developer.icloud-container-identifiers" "$PROFILE_PLIST" 2>/dev/null \
-      | grep -q "iCloud.com.officecommun.search"; then
-    ENTITLEMENTS="build/Search.icloud.entitlements"
-    mkdir -p build
-    cp "Search.icloud.entitlements" "$ENTITLEMENTS"
-    for key in com.apple.developer.icloud-container-environment com.apple.developer.aps-environment; do
-      profile_has "$key" || /usr/libexec/PlistBuddy -c "Delete :$key" "$ENTITLEMENTS" >/dev/null
-    done
-    echo "iCloud: the profile carries iCloud.com.officecommun.search, Sync with iCloud is in"
-  else
-    echo "iCloud: the profile has no iCloud container, built without Sync with iCloud (Settings says it needs a new build)"
+  if ! security cms -D -i "$PROVISION_PROFILE" > "$PROFILE_PLIST"; then
+    echo "provisioning: couldn't decode $PROVISION_PROFILE with security cms -D" >&2
+    rm -f "$PROFILE_PLIST"
+    exit 1
+  fi
+  # The team the signing identity belongs to: from its "(TEAMID)" suffix,
+  # or the certificate itself when the identity was named another way.
+  SIGNER_TEAM=""
+  if [ -n "$IDENTITY" ] && [ "$IDENTITY" != "-" ]; then
+    if [[ "$IDENTITY" =~ \(([A-Z0-9]+)\)[[:space:]]*$ ]]; then
+      SIGNER_TEAM="${BASH_REMATCH[1]}"
+    fi
+    if [ -z "$SIGNER_TEAM" ]; then
+      SIGNER_TEAM="$(security find-certificate -c "$IDENTITY" -p 2>/dev/null \
+        | openssl x509 -noout -subject 2>/dev/null \
+        | sed -n 's/.*\/OU=\([A-Z0-9][A-Z0-9]*\).*/\1/p' | head -1 || true)"
+    fi
+    if [ -z "$SIGNER_TEAM" ]; then
+      echo "provisioning: couldn't read a team ID from signing identity “$IDENTITY” — set SEARCH_SIGN_IDENTITY to a Developer ID Application certificate" >&2
+      rm -f "$PROFILE_PLIST"
+      exit 1
+    fi
+  fi
+  # Entitlements are generated from the profile itself, for whatever team
+  # and bundle id the profile is for: a fork signs with its own entitlements,
+  # never Office Commun's hardcoded ones.
+  mkdir -p "$OUT"
+  ENTITLEMENTS="$OUT/Search.entitlements"
+  if ! RESOLVED_BUNDLE_ID="$(generate_entitlements "$PROFILE_PLIST" "Search.entitlements" "$ENTITLEMENTS" "$SIGNER_TEAM" "${SEARCH_BUNDLE_ID:-}")"; then
+    rm -f "$PROFILE_PLIST"
+    exit 1
   fi
   rm -f "$PROFILE_PLIST"
+  if [ "$RESOLVED_BUNDLE_ID" != "$BUNDLE_ID" ]; then
+    /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $RESOLVED_BUNDLE_ID" "$APP/Contents/Info.plist"
+  fi
+  BUNDLE_ID="$RESOLVED_BUNDLE_ID"
+  echo "bundle id: $BUNDLE_ID"
+  echo "entitlements: $ENTITLEMENTS (from $PROVISION_PROFILE)"
 fi
 # No --deep: it is deprecated, and it earns nothing here. The bundle is the
 # one binary in Contents/MacOS (the engine is its own download, and a devtools

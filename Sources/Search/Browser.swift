@@ -1400,7 +1400,7 @@ final class Browser: NSObject, ObservableObject {
         let appleHost = prefs.applePasswords && prefs.fillsPasswords && passwords
             ? ApplePasswords.offers(on: tab.pageAddress, privateTab: tab.shy) : nil
         let apple = applePasswords
-        let connect = appleHost != nil && apple.state == .idle && applePairing?.tab != tab.id
+        let connect = appleHost != nil && apple.state == .idle && !apple.unavailable && applePairing?.tab != tab.id
         // Off, and nothing of Search's own for this site: the offer, once.
         // The row already up under this box stays up while it is there.
         let offer: String? = {
@@ -1483,7 +1483,7 @@ final class Browser: NSObject, ObservableObject {
         if apple.state == .paired, tab.built?.window?.isKeyWindow == true || Store.testing {
             lookUpCodes(appleHost, in: tab, host: host, wide: wide)
         }
-        guard wide, apple.state == .idle, applePairing?.tab != tab.id else {
+        guard wide, apple.state == .idle, !apple.unavailable, applePairing?.tab != tab.id else {
             suggesting = nil
             return
         }
