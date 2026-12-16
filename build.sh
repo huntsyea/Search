@@ -128,7 +128,7 @@ if profile_bundle_id.endswith("*"):
     wildcard_prefix = profile_bundle_id[:-1]
     if "*" in wildcard_prefix:
         fail(f"provisioning: {profile_path} has an unsupported wildcard application identifier {app_id!r}")
-    resolved_bundle = explicit_bundle or "com.officecommun.search"
+    resolved_bundle = explicit_bundle or "com.hunteryeagley.search"
     if "*" in resolved_bundle or not resolved_bundle.startswith(wildcard_prefix):
         fail(
             f"provisioning: bundle id mismatch — SEARCH_BUNDLE_ID is {resolved_bundle}, "
@@ -374,7 +374,7 @@ esac
 APP="$OUT/Search.app"
 NAME="Search"
 PROVISION_PROFILE="${SEARCH_PROVISION_PROFILE:-Search.provisionprofile}"
-BUNDLE_ID="${SEARCH_BUNDLE_ID:-com.officecommun.search}"
+BUNDLE_ID="${SEARCH_BUNDLE_ID:-com.hunteryeagley.search}"
 # Asked for with SEARCH_DEV=1, a dev build, on a yellow plate and named for
 # the feature it's built from: "Search-split-view" in the menu bar, the Dock
 # and ⌘Tab, so it's never taken for the installed app beside it, or for the
