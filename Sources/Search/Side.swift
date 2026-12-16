@@ -2441,7 +2441,7 @@ struct SideFoot: View {
                 if buttonsShown { SpaceButtons(browser: browser, squeezes: true) }
                 // Only while a download is running, and a moment after.
                 if plan.showsInline(.downloads) { FetchDoor(browser: browser, gauge: gauge, arrowEdge: edge, live: live) }
-                if plan.showsMore { SideFootMoreDoor(browser: browser, items: plan.overflow, arrowEdge: edge) }
+                if plan.showsMore { SideFootMoreDoor(browser: browser, items: plan.overflow, arrowEdge: edge, live: live) }
                 // With a button per space the row is centred under the
                 // column: at one side, a row of spaces read as a toolbar
                 // that had slid off. Otherwise at the side, as it always was.
@@ -2597,20 +2597,36 @@ struct SideFoot: View {
 }
 
 /// Compact overflow menu in the horizontal Sidebar foot when the collapsed
-/// row has more doors than fit in the column's width. Also anchors the
-/// Bookmarks popover whenever `BookmarkDoor` is folded into this menu so
-/// ⇧⌘B and the menu's Bookmarks item still present the card cleanly.
+/// row has more doors than fit in the column's width. Anchors the Bookmarks
+/// popover and the floating Downloads card whenever either door is folded into
+/// this menu so ⇧⌘B, ⇧⌘J, and the menu items still respect every configured
+/// destination.
 private struct SideFootMoreDoor: View {
     @ObservedObject var browser: Browser
     let items: [SideFoot.OverflowItem]
     let arrowEdge: Edge
+    let live: Bool
     @State private var hovering = false
+    @State private var spot = Spot()
+
+    private final class Spot {
+        weak var view: NSView?
+    }
+
+    private var anchorsDownloads: Bool { items.contains(.downloads) }
 
     private var bookmarksPopover: Binding<Bool> {
         Binding(
             get: { items.contains(.bookmarks) && browser.bookmarksOpen },
             set: { if !$0 { browser.bookmarksOpen = false } }
         )
+    }
+
+    private func floatDownloads(_ on: Bool) {
+        guard anchorsDownloads else { return }
+        guard on else { return DownloadsFloat.hide(for: browser, animated: true) }
+        guard live, let view = spot.view, view.window != nil else { return }
+        DownloadsFloat.show(browser, from: view, edge: arrowEdge)
     }
 
     var body: some View {
@@ -2631,6 +2647,31 @@ private struct SideFootMoreDoor: View {
         .onHover { hovering = $0 }
         .help("More Sidebar Controls")
         .accessibilityLabel("More Sidebar Controls")
+        .background(ButtonSpot { view in
+            spot.view = view
+            if live && anchorsDownloads { browser.doorSpot.view = view }
+            if anchorsDownloads && browser.downloadsHanging { floatDownloads(true) }
+        })
+        .onChange(of: browser.downloadsHanging) { _, on in
+            floatDownloads(on)
+        }
+        .onChange(of: anchorsDownloads) { _, now in
+            if now {
+                if live { browser.doorSpot.view = spot.view }
+                if browser.downloadsHanging { floatDownloads(true) }
+            } else {
+                if browser.doorSpot.view === spot.view { browser.doorSpot.view = nil }
+            }
+        }
+        .onChange(of: live) { _, live in
+            guard anchorsDownloads else { return }
+            floatDownloads(browser.downloadsHanging)
+            if live { browser.doorSpot.view = spot.view }
+        }
+        .onDisappear {
+            if anchorsDownloads { DownloadsFloat.hide(for: browser) }
+            if browser.doorSpot.view === spot.view { browser.doorSpot.view = nil }
+        }
         .popover(isPresented: bookmarksPopover, hangingFrom: arrowEdge) {
             if let id = browser.bookmarkCard {
                 BookmarkCard(browser: browser, bookmarks: browser.bookmarks, id: id)
@@ -2644,7 +2685,7 @@ private struct SideFootMoreDoor: View {
     private func menuEntries(for item: SideFoot.OverflowItem) -> some View {
         switch item {
         case .downloads:
-            Button("Downloads") { browser.toggleDownloadsPanel(closes: false) }
+            Button("Downloads") { browser.showDownloads() }
         case .profile:
             Button("Switch Profile…") { ProfileMenu.show(for: browser) }
         case .spread:
