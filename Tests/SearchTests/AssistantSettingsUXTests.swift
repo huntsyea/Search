@@ -67,7 +67,9 @@ final class AssistantSettingsUXTests: XCTestCase {
             XCTAssertFalse(row.advanced, id)
             XCTAssertNil(row.within, id)
         }
-        for typed in ["assistant", "chat", "sort tabs", "suggestions"] {
+        for typed in ["assistant", "chat", "sort tabs", "suggestions",
+                      "model for new chats", "agent for suggestions",
+                      "model for suggestions", "model for titles", "model for sorting tabs"] {
             let found = SettingsIndex.find(typed).filter { $0.group == "assistant" }
             XCTAssertFalse(found.isEmpty, typed)
             XCTAssertTrue(found.allSatisfy { $0.page == .chat }, typed)

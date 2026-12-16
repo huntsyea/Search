@@ -111,4 +111,23 @@ final class SidePanelShortcutsTests: XCTestCase {
         }
         XCTAssertFalse(Preferences().utilitySidebar, "the assistant is asked for, not given")
     }
+
+    func testSavedShortcutOwningOptionCommandSSuppressesSidePanelDefault() throws {
+        let settings = Store.settings
+        let saved = settings.object(forKey: "shortcuts")
+        defer {
+            if let saved { settings.set(saved, forKey: "shortcuts") }
+            else { settings.removeObject(forKey: "shortcuts") }
+        }
+        let payload = try JSONEncoder().encode(["view.reader": ["key": KeyCombo("s", option: true)]])
+        settings.set(payload, forKey: "shortcuts")
+        let store = ShortcutStore()
+        XCTAssertEqual(store.key(for: "view.reader"), KeyCombo("s", option: true))
+        XCTAssertNil(store.key(for: "view.sitePanel"), "must not advertise a default already owned by a saved binding")
+        XCTAssertEqual(store.customCommand(on: KeyCombo("s", option: true))?.id, "view.reader")
+        XCTAssertTrue(store.isChanged("view.sitePanel"), "Reset to Default stays available when another binding holds its default")
+        store.reset("view.sitePanel")
+        XCTAssertEqual(store.key(for: "view.sitePanel"), KeyCombo("s", option: true))
+        XCTAssertNil(store.key(for: "view.reader"))
+    }
 }

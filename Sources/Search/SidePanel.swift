@@ -148,6 +148,11 @@ extension Browser {
 
     func showChatPanel() {
         guard !isPopup, prefs.utilitySidebar else { return }
+        if sidePanelShown, sidePanel == .chat {
+            if chat == nil { chat = Chats.make(in: profileID) }
+            focusChatOnOpen = true
+            return
+        }
         closeSidePanel()
         if chat == nil { chat = Chats.make(in: profileID) }
         focusChatOnOpen = true
@@ -834,7 +839,8 @@ extension Browser {
     /// Settings › the Assistant's section, where it is turned on. By the name
     /// Settings gives it, so the page and its section always agree.
     func openAssistantSettings() {
-        show(InternalPage(.settings, "assistant"))
+        let tab = show(InternalPage(.settings, "assistant"))
+        settingsQueries[tab.id] = nil
     }
 }
 

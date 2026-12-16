@@ -113,4 +113,50 @@ final class SidePanelUXTests: XCTestCase {
         XCTAssertFalse(browser.sidePanelShown)
         XCTAssertNil(browser.sidePanel)
     }
+
+    func testNarrowFooterAccountsForSortTabsBesideSidePanel() {
+        let browser = staged()
+        let prefs = browser.prefs
+        let saved = (prefs.usesSpaces, prefs.spaceButtons, prefs.hidesBookmarksDoor, prefs.sortsTabs,
+                     prefs.sitesInPanel, prefs.utilitySidebar, prefs.spreadDoor, prefs.hidesProfileDoor)
+        defer {
+            (prefs.usesSpaces, prefs.spaceButtons, prefs.hidesBookmarksDoor, prefs.sortsTabs,
+             prefs.sitesInPanel, prefs.utilitySidebar, prefs.spreadDoor, prefs.hidesProfileDoor) = saved
+        }
+        prefs.usesSpaces = true
+        prefs.spaceButtons = true
+        prefs.hidesBookmarksDoor = false
+        prefs.sitesInPanel = true
+        prefs.utilitySidebar = false
+        prefs.spreadDoor = false
+        prefs.hidesProfileDoor = true
+        // 4 space buttons (88pt) + Bookmarks + Side Panel (56pt) - 2 = 142pt fits in 162 - 20 = 142pt.
+        prefs.sortsTabs = false
+        XCTAssertTrue(SideFoot.buttonsFit(prefs, browser.gauge, width: 162, spaces: 4, puzzle: false, showsSpaces: true))
+        // Adding Sort Tabs needs 170pt > 142pt available, so footer must switch to space dot.
+        prefs.sortsTabs = true
+        XCTAssertFalse(SideFoot.buttonsFit(prefs, browser.gauge, width: 162, spaces: 4, puzzle: false, showsSpaces: true))
+    }
+
+    func testOpenAssistantSettingsClearsStaleSettingsSearchQuery() {
+        let browser = staged()
+        let tab = browser.show(InternalPage(.settings, "assistant"))
+        browser.settingsQueries[tab.id] = "privacy"
+        browser.openAssistantSettings()
+        XCTAssertNil(browser.settingsQueries[tab.id], "explicit section link clears saved search")
+        XCTAssertEqual(browser.settingsPage, .chat)
+    }
+
+    func testShowChatPanelWhenAlreadyOpenDoesNotTeardownChat() {
+        let browser = staged()
+        browser.prefs.utilitySidebar = true
+        browser.showChatPanel()
+        let first = browser.chat
+        browser.focusChatOnOpen = false
+        browser.showChatPanel()
+        XCTAssertTrue(browser.sidePanelShown)
+        XCTAssertEqual(browser.sidePanel, .chat)
+        XCTAssertTrue(browser.chat === first)
+        XCTAssertTrue(browser.focusChatOnOpen)
+    }
 }

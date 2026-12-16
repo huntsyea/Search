@@ -2488,19 +2488,28 @@ struct SideFoot: View {
     /// as the column now goes down to Metrics.sideMin, the dot stands for
     /// them all, as with the buttons turned off: squeezed past that, they ran
     /// off both ends of the column.
+    /// Whether space buttons fit beside the footer's other doors at `width`.
+    @MainActor static func buttonsFit(_ prefs: Preferences, _ gauge: FetchGauge, width: CGFloat, spaces: Int,
+                                      puzzle: Bool, showsSpaces: Bool, hanging: Bool = false) -> Bool {
+        guard prefs.showsSpaceButtons else { return false }
+        guard spaces > 0 else { return true }
+        var doors = 0
+        if puzzle { doors += 1 }
+        if !prefs.hidesBookmarksDoor { doors += 1 }
+        if prefs.sortsTabs { doors += 1 }  // sorting the tabs (SortDoor)
+        if SidePanelDoor.shows(prefs) { doors += 1 }  // the side panel (SidePanelDoor)
+        if showsSpaces && prefs.showsSpreadDoor { doors += 1 }  // every space side by side
+        if prefs.showsProfileDoor { doors += 1 }
+        if FetchDoor.shows(gauge, prefs, hanging: hanging) { doors += 1 }
+        return CGFloat(doors) * (26 + 2) + CGFloat(spaces) * (20 + 2) - 2 <= width - 2 * 10
+    }
+
     private var buttonsShown: Bool {
         guard prefs.showsSpaceButtons else { return false }
         guard !vertical, !up else { return true }
-        let spaces = SpaceButtons.count(for: browser)
-        guard spaces > 0 else { return true }
-        var doors = 0
-        if puzzleDrawn { doors += 1 }
-        if !prefs.hidesBookmarksDoor { doors += 1 }
-        if SidePanelDoor.shows(prefs) { doors += 1 }  // the side panel (SidePanelDoor)
-        if browser.showsSpaces && prefs.showsSpreadDoor { doors += 1 }  // every space side by side
-        if prefs.showsProfileDoor { doors += 1 }
-        if FetchDoor.shows(gauge, prefs, hanging: browser.downloadsHanging) { doors += 1 }
-        return CGFloat(doors) * (26 + 2) + CGFloat(spaces) * (20 + 2) - 2 <= width - 2 * 10
+        return Self.buttonsFit(prefs, gauge, width: width, spaces: SpaceButtons.count(for: browser),
+                               puzzle: puzzleDrawn, showsSpaces: browser.showsSpaces,
+                               hanging: browser.downloadsHanging)
     }
 
     /// The puzzle, drawn only with an extension installed (ExtensionButtons).

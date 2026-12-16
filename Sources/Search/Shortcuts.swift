@@ -455,7 +455,16 @@ final class ShortcutStore: ObservableObject {
 
     func key(for id: String) -> KeyCombo? {
         if let override = changed[id] { return override.key }
-        return defaultKey(for: id)
+        guard let combo = defaultKey(for: id) else { return nil }
+        // A saved custom shortcut on another browser command already owns this
+        // default key (for example, a pre-existing ⌥⌘S binding saved before
+        // Show Side Panel got ⌥⌘S as its default). Yield the default so menus
+        // and tooltips don't advertise a chord that runs another command.
+        if !id.hasPrefix("ext:"),
+           Command.all.contains(where: { $0.id != id && changed[$0.id]?.key == combo }) {
+            return nil
+        }
+        return combo
     }
 
     private func defaultKey(for id: String) -> KeyCombo? {
@@ -493,7 +502,9 @@ final class ShortcutStore: ObservableObject {
         return control
     }
 
-    func isChanged(_ id: String) -> Bool { changed[id] != nil }
+    func isChanged(_ id: String) -> Bool {
+        changed[id] != nil || key(for: id) != defaultKey(for: id)
+    }
 
     /// Words that name a key, with each key moved in Settings › Shortcuts
     /// said as it is now: "⌘S keeps the tabs out" once the fold is on ⌥⌘S.
