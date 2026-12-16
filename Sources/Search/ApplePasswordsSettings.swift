@@ -48,7 +48,9 @@ struct ApplePasswordsCard: View {
                     Pill("Turn Off") { prefs.applePasswords = false }
                 }
             } else if apple.refused {
-                Line(apple.trouble ?? "Not connected", "macOS stops Apple's helper the moment Search starts it. The iCloud Passwords extension needs that helper too.") { EmptyView() }
+                Line(apple.trouble ?? "Not connected", "macOS stops Apple's helper the moment Search starts it. The iCloud Passwords extension needs that helper too.") {
+                    Pill("Turn Off") { prefs.applePasswords = false }
+                }
             } else {
                 let timing = prefs.appleStaysConnected ? "Once, and again after a restart of your Mac" : "Once per launch of Search"
                 let suggestions = prefs.fillsPasswords

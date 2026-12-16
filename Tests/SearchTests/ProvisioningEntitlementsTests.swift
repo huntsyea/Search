@@ -132,6 +132,130 @@ final class ProvisioningEntitlementsTests: XCTestCase {
         XCTAssertTrue(result.stderr.contains("com.officecommun.search"), result.stderr)
     }
 
+    // MARK: - wildcard profiles (Apple TN3125)
+
+    func testWildcardProfileEmitsResolvedBundleIDNeverALiteralStar() throws {
+        let profile = try writeProfile([
+            "com.apple.application-identifier": "\(forkTeam).*",
+            "com.apple.developer.team-identifier": forkTeam,
+            "com.apple.developer.web-browser.public-key-credential": true,
+        ])
+        let result = try generate(profile: profile, signerTeam: forkTeam, bundleID: "com.example.search")
+        XCTAssertEqual(result.status, 0, result.stderr)
+        XCTAssertEqual(result.stdout.trimmingCharacters(in: .whitespacesAndNewlines), "com.example.search")
+
+        let generated = try entitlements(result.output)
+        XCTAssertEqual(generated["com.apple.application-identifier"] as? String,
+                       "\(forkTeam).com.example.search")
+        let text = String(decoding: try PropertyListSerialization.data(fromPropertyList: generated, format: .xml, options: 0), as: UTF8.self)
+        XCTAssertFalse(text.contains("*"), "entitlements must never contain a literal wildcard: \(text)")
+    }
+
+    func testPrefixWildcardProfileAcceptsMatchingBundleIDAndRejectsOther() throws {
+        let profile = try writeProfile([
+            "com.apple.application-identifier": "\(forkTeam).com.example.*",
+            "com.apple.developer.team-identifier": forkTeam,
+        ])
+        let accepted = try generate(profile: profile, signerTeam: forkTeam, bundleID: "com.example.search")
+        XCTAssertEqual(accepted.status, 0, accepted.stderr)
+        XCTAssertEqual(accepted.stdout.trimmingCharacters(in: .whitespacesAndNewlines), "com.example.search")
+        let generated = try entitlements(accepted.output)
+        XCTAssertEqual(generated["com.apple.application-identifier"] as? String,
+                       "\(forkTeam).com.example.search")
+
+        let rejected = try generate(profile: profile, signerTeam: forkTeam, bundleID: "com.other.search")
+        XCTAssertNotEqual(rejected.status, 0, "a bundle id outside the wildcard prefix must fail")
+        XCTAssertTrue(rejected.stderr.contains("bundle id mismatch"), rejected.stderr)
+        XCTAssertTrue(rejected.stderr.contains("com.other.search"), rejected.stderr)
+        XCTAssertTrue(rejected.stderr.contains("com.example.*"), rejected.stderr)
+    }
+
+    // MARK: - ship guards
+
+    func testShipPasskeysCheckRejectsProfileWithoutEntitlementUnlessAllowed() throws {
+        let withoutPasskeys = try writeProfile([
+            "com.apple.application-identifier": "\(forkTeam).com.example.search",
+            "com.apple.developer.team-identifier": forkTeam,
+        ])
+        let generated = try generate(profile: withoutPasskeys, signerTeam: forkTeam)
+        XCTAssertEqual(generated.status, 0, generated.stderr)
+
+        let rejected = try runBuild(
+            ["--check-passkeys-entitlement", generated.output.path],
+            environment: ["SEARCH_ALLOW_NO_PASSKEYS": ""]
+        )
+        XCTAssertNotEqual(rejected.status, 0, "ship must reject entitlements without the passkeys entitlement")
+        XCTAssertTrue(rejected.stderr.contains("com.apple.developer.web-browser.public-key-credential"), rejected.stderr)
+
+        let allowed = try runBuild(
+            ["--check-passkeys-entitlement", generated.output.path],
+            environment: ["SEARCH_ALLOW_NO_PASSKEYS": "1"]
+        )
+        XCTAssertEqual(allowed.status, 0, allowed.stderr)
+
+        let withPasskeys = try writeProfile([
+            "com.apple.application-identifier": "\(forkTeam).com.example.search",
+            "com.apple.developer.team-identifier": forkTeam,
+            "com.apple.developer.web-browser.public-key-credential": true,
+        ])
+        let generatedWith = try generate(profile: withPasskeys, signerTeam: forkTeam)
+        XCTAssertEqual(generatedWith.status, 0, generatedWith.stderr)
+        let accepted = try runBuild(
+            ["--check-passkeys-entitlement", generatedWith.output.path],
+            environment: ["SEARCH_ALLOW_NO_PASSKEYS": ""]
+        )
+        XCTAssertEqual(accepted.status, 0, accepted.stderr)
+    }
+
+    // MARK: - identity / subject parsing
+
+    func testSubjectOUParsingHandlesMultilineAndCommaFormats() throws {
+        let multiline = """
+        subject=
+            UID=84JSP4VCPF
+            CN=Apple Development: Hunter Yeagley (7K4KS8X2DG)
+            OU=\(forkTeam)
+            O=Hunter Yeagley
+            C=US
+        """
+        let multilineResult = try runBuild(["--team-from-subject", multiline])
+        XCTAssertEqual(multilineResult.status, 0, multilineResult.stderr)
+        XCTAssertEqual(multilineResult.stdout.trimmingCharacters(in: .whitespacesAndNewlines), forkTeam)
+
+        let comma = "subject=UID=84JSP4VCPF, CN=Apple Development: Hunter Yeagley (7K4KS8X2DG), OU=\(forkTeam), O=Hunter Yeagley, C=US"
+        let commaResult = try runBuild(["--team-from-subject", comma])
+        XCTAssertEqual(commaResult.status, 0, commaResult.stderr)
+        XCTAssertEqual(commaResult.stdout.trimmingCharacters(in: .whitespacesAndNewlines), forkTeam)
+
+        let identity = "Developer ID Application: Hunter Yeagley (\(forkTeam))"
+        let identityResult = try runBuild(["--identity-team", identity])
+        XCTAssertEqual(identityResult.status, 0, identityResult.stderr)
+        XCTAssertEqual(identityResult.stdout.trimmingCharacters(in: .whitespacesAndNewlines), forkTeam)
+    }
+
+    func testAdHocIdentitiesAreRecognizedAndRejectedForShip() throws {
+        for identity in ["", "-"] {
+            let kind = try runBuild(["--is-adhoc", identity])
+            XCTAssertEqual(kind.status, 0, kind.stderr)
+            XCTAssertEqual(kind.stdout.trimmingCharacters(in: .whitespacesAndNewlines), "adhoc")
+
+            let team = try runBuild(["--identity-team", identity])
+            XCTAssertNotEqual(team.status, 0, "ad-hoc identity \(identity.debugDescription) has no team")
+
+            let ship = try runBuild(["--check-ship-identity", "ship", identity])
+            XCTAssertNotEqual(ship.status, 0, "ship must reject ad-hoc identity \(identity.debugDescription)")
+            XCTAssertTrue(ship.stderr.contains("ad-hoc"), ship.stderr)
+        }
+
+        let developerID = "Developer ID Application: Hunter Yeagley (\(forkTeam))"
+        let kind = try runBuild(["--is-adhoc", developerID])
+        XCTAssertEqual(kind.stdout.trimmingCharacters(in: .whitespacesAndNewlines), "developer-id")
+        let ship = try runBuild(["--check-ship-identity", "ship", developerID])
+        XCTAssertEqual(ship.status, 0, ship.stderr)
+        let dmg = try runBuild(["--check-ship-identity", "dmg", "-"])
+        XCTAssertEqual(dmg.status, 0, dmg.stderr)
+    }
+
     // MARK: - helpers
 
     private struct HelperResult {
@@ -156,22 +280,22 @@ final class ProvisioningEntitlementsTests: XCTestCase {
         return url
     }
 
-    private func generate(profile: URL, signerTeam: String, bundleID: String = "") throws -> HelperResult {
-        let output = scratch.appendingPathComponent("entitlements-\(UUID().uuidString).plist")
+    private struct CommandResult {
+        let status: Int32
+        let stdout: String
+        let stderr: String
+    }
+
+    private func runBuild(_ arguments: [String], environment: [String: String] = [:]) throws -> CommandResult {
         let process = Process()
         let stdout = Pipe()
         let stderr = Pipe()
         process.executableURL = URL(fileURLWithPath: "/bin/bash")
         process.currentDirectoryURL = repoRoot
-        process.arguments = [
-            repoRoot.appendingPathComponent("build.sh").path,
-            "--generate-entitlements",
-            profile.path,
-            repoRoot.appendingPathComponent("Search.entitlements").path,
-            output.path,
-            signerTeam,
-            bundleID,
-        ]
+        process.arguments = [repoRoot.appendingPathComponent("build.sh").path] + arguments
+        var env = ProcessInfo.processInfo.environment
+        for (key, value) in environment { env[key] = value }
+        process.environment = env
         process.standardOutput = stdout
         process.standardError = stderr
         try process.run()
@@ -180,11 +304,24 @@ final class ProvisioningEntitlementsTests: XCTestCase {
         if process.isRunning {
             process.terminate()
             process.waitUntilExit()
-            XCTFail("build.sh --generate-entitlements didn't finish")
+            XCTFail("build.sh didn't finish")
         }
         let out = String(decoding: stdout.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         let err = String(decoding: stderr.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        return HelperResult(status: process.terminationStatus, stdout: out, stderr: err, output: output)
+        return CommandResult(status: process.terminationStatus, stdout: out, stderr: err)
+    }
+
+    private func generate(profile: URL, signerTeam: String, bundleID: String = "") throws -> HelperResult {
+        let output = scratch.appendingPathComponent("entitlements-\(UUID().uuidString).plist")
+        let result = try runBuild([
+            "--generate-entitlements",
+            profile.path,
+            repoRoot.appendingPathComponent("Search.entitlements").path,
+            output.path,
+            signerTeam,
+            bundleID,
+        ])
+        return HelperResult(status: result.status, stdout: result.stdout, stderr: result.stderr, output: output)
     }
 
     private func entitlements(_ url: URL) throws -> [String: Any] {

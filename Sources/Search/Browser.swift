@@ -1404,12 +1404,19 @@ final class Browser: NSObject, ObservableObject {
         // Off, and nothing of Search's own for this site: the offer, once.
         // The row already up under this box stays up while it is there.
         let offer: String? = {
+            // A helper this copy cannot run (missing entitlement, or macOS
+            // refused it) is never offered: turning Apple Passwords on would
+            // only fail, and the offer would return on the next site.
+            if apple.unavailable { return nil }
             if let up = suggesting, up.tab == tab.id, let site = up.appleOffer, site == Vault.registrable(host) { return site }
+            // The bench's stand-in helper counts as "here" while its offer is
+            // asked for, even on a test build macOS won't let run Apple's own.
+            let benchHelp = ApplePasswordsOffer.benchAsks && apple.standIn != nil
             return applePasswordsOffer.site(
                 for: .init(page: tab.pageAddress, privateTab: tab.shy, frameHost: tab.fieldFrameHost,
                            passwords: passwords, kept: known.count),
                 .init(appleOn: prefs.applePasswords, fills: prefs.fillsPasswords,
-                      helper: ApplePasswordsOffer.benchHelper ?? ApplePasswordsOffer.helperHere,
+                      helper: ApplePasswordsOffer.benchHelper ?? (benchHelp || ApplePasswordsOffer.helperHere),
                       testRun: Store.testing, benchAsks: ApplePasswordsOffer.benchAsks))
         }()
         appleAsk += 1

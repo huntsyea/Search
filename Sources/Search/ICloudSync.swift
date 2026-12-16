@@ -755,6 +755,23 @@ final class ICloudSync: ObservableObject {
     )
 
     nonisolated static let containerID = "iCloud.com.officecommun.search"
+
+    /// The iCloud container this build may use: upstream's when its signature
+    /// names it, else the first non-empty one it names (a fork signed with
+    /// its own, as build.sh does), or nil when the build isn't signed for one.
+    nonisolated static func containerID(from containers: [String]?) -> String? {
+        guard let containers else { return nil }
+        if containers.contains(containerID) { return containerID }
+        return containers.first { !$0.isEmpty }
+    }
+
+    /// The container this process is entitled to, resolved once from its
+    /// signature.
+    nonisolated static let entitledContainer: String? = {
+        guard let task = SecTaskCreateFromSelf(nil) else { return nil }
+        let containers = SecTaskCopyValueForEntitlement(task, "com.apple.developer.icloud-container-identifiers" as CFString, nil)
+        return containerID(from: containers as? [String])
+    }()
     nonisolated static let zoneName = "Search"
     nonisolated static let recordType = "Item"
     nonisolated static let onKey = "icloud.sync"
@@ -902,7 +919,7 @@ final class ICloudSync: ObservableObject {
         guard let task = SecTaskCreateFromSelf(nil) else { return false }
         let containers = SecTaskCopyValueForEntitlement(task, "com.apple.developer.icloud-container-identifiers" as CFString, nil)
         let services = SecTaskCopyValueForEntitlement(task, "com.apple.developer.icloud-services" as CFString, nil)
-        return ((containers as? [String]) ?? []).contains(containerID)
+        return containerID(from: containers as? [String]) != nil
             && ((services as? [String]) ?? []).contains("CloudKit")
     }
 
@@ -1878,7 +1895,7 @@ final class CloudKitEngine: ICloudEngine, CKSyncEngineDelegate, @unchecked Senda
     @MainActor
     init(owner: ICloudSync, state: Data?) {
         self.owner = owner
-        container = CKContainer(identifier: ICloudSync.containerID)
+        container = CKContainer(identifier: ICloudSync.entitledContainer ?? ICloudSync.containerID)
         let serialization = state.flatMap { try? JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: $0) }
         var config = CKSyncEngine.Configuration(database: container.privateCloudDatabase,
                                                 stateSerialization: serialization, delegate: self)

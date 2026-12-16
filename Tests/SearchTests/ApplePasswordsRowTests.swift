@@ -17,6 +17,20 @@ final class ApplePasswordsRowTests: XCTestCase {
         XCTAssertTrue(on.hasPrefix("Until Search quits."))
     }
 
+    func testICloudContainerPrefersUpstreamAndFallsBackToAForkContainer() {
+        let upstream = "iCloud.com.officecommun.search"
+        XCTAssertEqual(ICloudSync.containerID(from: [upstream]), upstream)
+        XCTAssertEqual(ICloudSync.containerID(from: ["iCloud.com.huntsyea.search", upstream]), upstream,
+                       "an entitled upstream container is kept even alongside another")
+        XCTAssertEqual(ICloudSync.containerID(from: ["iCloud.com.huntsyea.search"]), "iCloud.com.huntsyea.search",
+                       "a fork signed with its own container uses it")
+        XCTAssertEqual(ICloudSync.containerID(from: ["", "iCloud.com.example.search"]), "iCloud.com.example.search",
+                       "the first non-empty container")
+        XCTAssertNil(ICloudSync.containerID(from: []))
+        XCTAssertNil(ICloudSync.containerID(from: [""]))
+        XCTAssertNil(ICloudSync.containerID(from: nil))
+    }
+
     private func titles(of apple: ApplePasswords) -> (AnyCancellable, () -> [String]) {
         var seen: [String] = []
         let watch = Publishers.CombineLatest3(apple.$state, apple.$trouble, apple.$connecting).sink {

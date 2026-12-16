@@ -210,6 +210,82 @@ final class ApplePasswordsOfferTests: XCTestCase {
         XCTAssertEqual(good.suggesting?.appleConnect, true)
     }
 
+    func testAnUnavailableHelperSuppressesTheOfferWithAppleOff() async throws {
+        // Missing browser entitlement, Apple Passwords still off: even with
+        // the bench offering on every site, nothing is offered.
+        let browser = Browser(record: WindowRecord())
+        defer { browser.closeAll(); browser.prefs.applePasswords = false }
+        let link = StandInLink()
+        let apple = ApplePasswords(makeLink: { link }, entitled: false, requiresEntitlement: true)
+        apple.standIn = link
+        browser.applePasswords = apple
+        browser.applePasswordsOffer = ApplePasswordsOffer(store: store)
+        browser.applePasswordsOffer.forget()
+        ApplePasswordsOffer.benchAsks = true
+        browser.prefs.applePasswords = false
+        XCTAssertTrue(apple.missingBrowserEntitlement)
+        XCTAssertTrue(apple.unavailable)
+        let (tab, spot) = try signInPage(in: browser, "https://accounts.example.com/login")
+        tab.onField?(tab, spot, true, false, true, false, nil)
+        XCTAssertNil(browser.suggesting?.appleOffer)
+
+        // The same offer path does produce the row for an entitled copy.
+        let good = Browser(record: WindowRecord())
+        defer { good.closeAll(); good.prefs.applePasswords = false }
+        let goodLink = StandInLink()
+        let goodApple = ApplePasswords(makeLink: { goodLink }, entitled: true, requiresEntitlement: true)
+        goodApple.standIn = goodLink
+        good.applePasswords = goodApple
+        good.applePasswordsOffer = ApplePasswordsOffer(store: store)
+        good.prefs.applePasswords = false
+        XCTAssertFalse(goodApple.unavailable)
+        let (goodTab, goodSpot) = try signInPage(in: good, "https://accounts.example.com/login")
+        goodTab.onField?(goodTab, goodSpot, true, false, true, false, nil)
+        XCTAssertEqual(good.suggesting?.appleOffer, "example.com")
+
+        // Refused by macOS, Apple Passwords still off: nothing is offered
+        // either, so turning it off can't bring the row straight back.
+        let refused = Browser(record: WindowRecord())
+        defer { refused.closeAll(); refused.prefs.applePasswords = false }
+        let refusedLink = StandInLink()
+        let refusedApple = ApplePasswords(makeLink: { KilledLink() }, entitled: true, requiresEntitlement: true)
+        await refusedApple.connect()
+        XCTAssertTrue(refusedApple.refused)
+        XCTAssertTrue(refusedApple.unavailable)
+        refusedApple.standIn = refusedLink
+        refused.applePasswords = refusedApple
+        refused.applePasswordsOffer = ApplePasswordsOffer(store: store)
+        refused.applePasswordsOffer.forget()
+        refused.prefs.applePasswords = false
+        let (refusedTab, refusedSpot) = try signInPage(in: refused, "https://accounts.example.com/login")
+        refusedTab.onField?(refusedTab, refusedSpot, true, false, true, false, nil)
+        XCTAssertNil(refused.suggesting?.appleOffer)
+    }
+
+    func testTheBenchStandInKeepsTheOfferEvenWithoutTheHelper() throws {
+        ApplePasswordsOffer.benchAsks = true
+        XCTAssertNil(ApplePasswordsOffer.benchHelper)
+        let browser = browser()
+        defer { browser.closeAll(); browser.prefs.applePasswords = false }
+        browser.prefs.applePasswords = false
+        XCTAssertNotNil(browser.applePasswords.standIn)
+        let (tab, spot) = try signInPage(in: browser, "https://accounts.example.com/login")
+        tab.onField?(tab, spot, true, false, true, false, nil)
+        XCTAssertEqual(browser.suggesting?.appleOffer, "example.com",
+                       "the bench's stand-in counts as a helper, even on a build macOS won't let run Apple's")
+    }
+
+    func testAnExplicitBenchNoHelperStillSuppressesTheOffer() throws {
+        ApplePasswordsOffer.benchAsks = true
+        ApplePasswordsOffer.benchHelper = false
+        let browser = browser()
+        defer { browser.closeAll(); browser.prefs.applePasswords = false }
+        browser.prefs.applePasswords = false
+        let (tab, spot) = try signInPage(in: browser, "https://accounts.example.com/login")
+        tab.onField?(tab, spot, true, false, true, false, nil)
+        XCTAssertNil(browser.suggesting?.appleOffer)
+    }
+
     private func signInPage(in browser: Browser, _ address: String) throws -> (Tab, CGRect) {
         let url = try XCTUnwrap(URL(string: address))
         browser.newTab()
@@ -223,4 +299,14 @@ final class ApplePasswordsOfferTests: XCTestCase {
         for _ in 0..<100 where !done() { try await Task.sleep(nanoseconds: 20_000_000) }
         XCTAssertTrue(done())
     }
+}
+
+/// A helper macOS stops the instant it starts (a launch constraint): the
+/// first message still goes into the pipe, then its output closes.
+private final class KilledLink: AppleLink {
+    var onMessage: (([String: Any]) -> Void)?
+    var onEnd: (() -> Void)?
+    func start() throws { DispatchQueue.main.async { self.onEnd?() } }
+    func send(_ message: [String: Any]) throws {}
+    func stop() {}
 }
