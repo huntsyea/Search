@@ -1364,8 +1364,10 @@ final class Browser: NSObject, ObservableObject {
         // a box with no accounts stays without, and the keychain isn't
         // asked again until the caret leaves.
         let frameKey = Self.gateFrame(tab.fieldFrame)?.origin ?? "page"
-        if let looked, looked.tab == tab.id, looked.host == host, looked.clear == inTheClear, looked.name == name,
-           looked.wide == wide, looked.code == code, looked.fill == fill, lookedFrame == frameKey {
+        let offerInvalidated = suggesting?.appleOffer != nil
+            && (applePasswords.unavailable || ApplePasswordsOffer.benchHelper == false)
+        if !offerInvalidated, let looked, looked.tab == tab.id, looked.host == host, looked.clear == inTheClear,
+           looked.name == name, looked.wide == wide, looked.code == code, looked.fill == fill, lookedFrame == frameKey {
             if var up = suggesting, up.tab == tab.id, up.spot != spot {
                 up.spot = spot
                 suggesting = up
@@ -1403,16 +1405,25 @@ final class Browser: NSObject, ObservableObject {
         let appleHost = prefs.applePasswords && prefs.fillsPasswords && passwords
             ? ApplePasswords.offers(on: tab.pageAddress, privateTab: tab.shy) : nil
         let apple = applePasswords
-        let connect = appleHost != nil && apple.state == .idle && applePairing?.tab != tab.id
+        let connect = appleHost != nil && apple.state == .idle && !apple.unavailable && applePairing?.tab != tab.id
         // Off, and nothing of Search's own for this site: the offer, once.
         // The row already up under this box stays up while it is there.
         let offer: String? = {
+            // A helper this copy cannot run (missing entitlement, or macOS
+            // refused it) is never offered: turning Apple Passwords on would
+            // only fail, and the offer would return on the next site.
+            if apple.unavailable { return nil }
+            // The bench's stand-in helper counts as "here" while its offer is
+            // asked for, even on a test build macOS won't let run Apple's own.
+            let benchHelp = ApplePasswordsOffer.benchAsks && apple.standIn != nil
+            let helper = ApplePasswordsOffer.benchHelper ?? (benchHelp || ApplePasswordsOffer.helperHere)
+            if !helper { return nil }
             if let up = suggesting, up.tab == tab.id, let site = up.appleOffer, site == Vault.registrable(host) { return site }
             return applePasswordsOffer.site(
                 for: .init(page: tab.pageAddress, privateTab: tab.shy, frameHost: tab.fieldFrameHost,
                            passwords: passwords, kept: known.count),
                 .init(appleOn: prefs.applePasswords, fills: prefs.fillsPasswords,
-                      helper: ApplePasswordsOffer.benchHelper ?? ApplePasswordsOffer.helperHere,
+                      helper: helper,
                       testRun: Store.testing, benchAsks: ApplePasswordsOffer.benchAsks))
         }()
         appleAsk += 1
@@ -1486,7 +1497,7 @@ final class Browser: NSObject, ObservableObject {
         if apple.state == .paired, tab.built?.window?.isKeyWindow == true || Store.testing {
             lookUpCodes(appleHost, in: tab, host: host, wide: wide)
         }
-        guard wide, apple.state == .idle, applePairing?.tab != tab.id else {
+        guard wide, apple.state == .idle, !apple.unavailable, applePairing?.tab != tab.id else {
             suggesting = nil
             return
         }

@@ -43,8 +43,14 @@ struct ApplePasswordsCard: View {
         case .idle, .starting:
             // One row for both, its button kept and only greyed while
             // starting: a start that fails at once leaves it as it was (idea 781).
-            if apple.refused {
-                Line(apple.trouble ?? "Not connected", "macOS stops Apple's helper the moment Search starts it. The iCloud Passwords extension needs that helper too.") { EmptyView() }
+            if apple.missingBrowserEntitlement {
+                Line(ApplePasswords.missingEntitlementTitle, ApplePasswords.missingEntitlementDetail) {
+                    Pill("Turn Off") { prefs.applePasswords = false }
+                }
+            } else if apple.refused {
+                Line(apple.trouble ?? "Not connected", "macOS stops Apple's helper the moment Search starts it. The iCloud Passwords extension needs that helper too.") {
+                    Pill("Turn Off") { prefs.applePasswords = false }
+                }
             } else {
                 let timing = prefs.appleStaysConnected ? "Once, and again after a restart of your Mac" : "Once per launch of Search"
                 let suggestions = prefs.fillsPasswords
@@ -130,7 +136,7 @@ struct ApplePairingCard: View {
                     Text(detail)
                         .font(.system(size: 10.5))
                         .foregroundStyle(Palette.muted)
-                        .lineLimit(2)
+                        .lineLimit(apple.unavailable ? 3 : 2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
@@ -144,7 +150,12 @@ struct ApplePairingCard: View {
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
                 Pill("Cancel") { browser.endApplePairing(paired: false) }
-                if !apple.refused, apple.state == .idle {
+                if apple.unavailable {
+                    Pill("Turn Off", filled: true) {
+                        browser.prefs.applePasswords = false
+                        browser.endApplePairing(paired: false)
+                    }
+                } else if apple.state == .idle {
                     Pill("Try again", filled: true) { Task { await apple.connect() } }
                 }
             }
@@ -181,6 +192,8 @@ struct ApplePairingCard: View {
     }
 
     private var detail: String {
+        if apple.missingBrowserEntitlement { return ApplePasswords.missingEntitlementDetail }
+        if apple.refused { return "macOS stopped Apple's Passwords helper for this copy of Search." }
         switch apple.state {
         case .starting: return "Your Mac shows a six-digit code in a moment"
         case .code, .checking: return "Six digits, from the Passwords window. Once per launch of Search."

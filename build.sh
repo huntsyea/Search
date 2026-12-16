@@ -60,6 +60,308 @@
 # under the version line in Settings.
 set -euo pipefail
 
+# Turns a decoded (XML) provisioning profile plist into the entitlements a
+# build signs with, for the team in that profile and never a hardcoded one.
+#   generate_entitlements <profile-plist> <base-entitlements> <output> \
+#                         <signer-team> [bundle-id]
+# Prints the bundle id the profile resolves to on stdout; diagnostics go to
+# stderr. Empty signer-team (or "-") skips the team check (ad-hoc builds).
+# Empty bundle-id means the profile decides (or com.officecommun.search for
+# a wildcard app id).
+generate_entitlements() {
+  local PROFILE_PLIST="$1" BASE="$2" OUTPUT="$3" SIGNER_TEAM="$4" BUNDLE_ID="$5"
+  local RESOLVED
+  RESOLVED="$(python3 - "$PROFILE_PLIST" "$BASE" "$OUTPUT" "$SIGNER_TEAM" "$BUNDLE_ID" <<'PY'
+import os, plistlib, sys
+
+profile_path, base_path, out_path, signer_team, explicit_bundle = sys.argv[1:6]
+DYNAMIC = {
+    "com.apple.application-identifier",
+    "com.apple.developer.team-identifier",
+    "com.apple.developer.web-browser.public-key-credential",
+    "com.apple.developer.icloud-container-identifiers",
+    "com.apple.developer.icloud-services",
+    "com.apple.developer.icloud-container-environment",
+    "com.apple.developer.aps-environment",
+}
+
+def fail(message):
+    print(message, file=sys.stderr)
+    sys.exit(1)
+
+try:
+    with open(profile_path, "rb") as f:
+        profile = plistlib.load(f)
+except Exception as error:
+    fail(f"provisioning: couldn't read decoded profile {profile_path}: {error}")
+
+entitlements_in_profile = profile.get("Entitlements") if isinstance(profile, dict) else None
+if not isinstance(entitlements_in_profile, dict):
+    fail(f"provisioning: {profile_path} has no Entitlements dictionary")
+
+app_id = entitlements_in_profile.get("com.apple.application-identifier")
+if not isinstance(app_id, str) or not app_id:
+    fail(f"provisioning: {profile_path} lacks com.apple.application-identifier")
+if "." not in app_id:
+    fail(f"provisioning: {profile_path} has a malformed com.apple.application-identifier {app_id!r}: expected '<prefix>.<bundle id>'")
+app_id_prefix, profile_bundle_id = app_id.split(".", 1)
+if not app_id_prefix or not profile_bundle_id:
+    fail(f"provisioning: {profile_path} has a malformed com.apple.application-identifier {app_id!r}: expected '<prefix>.<bundle id>'")
+
+team_id = entitlements_in_profile.get("com.apple.developer.team-identifier")
+if not isinstance(team_id, str) or not team_id:
+    team_id = app_id_prefix
+if not team_id:
+    fail(f"provisioning: {profile_path} names no team: neither com.apple.developer.team-identifier nor a prefixed application identifier")
+
+if signer_team and signer_team != "-" and signer_team != team_id:
+    fail(
+        f"provisioning: team mismatch — the profile is for team {team_id} "
+        f"(application identifier {app_id}), but the signing identity is team {signer_team}. "
+        "Signing an app with another team's profile entitlements makes macOS refuse to launch it."
+    )
+
+if profile_bundle_id.endswith("*"):
+    # A wildcard profile (TEAM.* or TEAM.com.example.*) must never be signed
+    # with a literal '*' in com.apple.application-identifier: Apple requires
+    # the resolved bundle id there (TN3125), keeping the exact app id prefix.
+    wildcard_prefix = profile_bundle_id[:-1]
+    if "*" in wildcard_prefix:
+        fail(f"provisioning: {profile_path} has an unsupported wildcard application identifier {app_id!r}")
+    resolved_bundle = explicit_bundle or "com.officecommun.search"
+    if "*" in resolved_bundle or not resolved_bundle.startswith(wildcard_prefix):
+        fail(
+            f"provisioning: bundle id mismatch — SEARCH_BUNDLE_ID is {resolved_bundle}, "
+            f"but the provisioning profile wildcard {profile_bundle_id} only allows bundle ids "
+            f"starting with {wildcard_prefix!r}"
+        )
+    application_identifier = f"{app_id_prefix}.{resolved_bundle}"
+else:
+    if "*" in profile_bundle_id:
+        fail(f"provisioning: {profile_path} has an unsupported wildcard application identifier {app_id!r} — a wildcard must be the trailing character")
+    resolved_bundle = profile_bundle_id
+    if explicit_bundle and explicit_bundle != resolved_bundle:
+        fail(
+            f"provisioning: bundle id mismatch — SEARCH_BUNDLE_ID is {explicit_bundle}, "
+            f"but the provisioning profile is for {resolved_bundle}"
+        )
+    application_identifier = app_id
+
+try:
+    with open(base_path, "rb") as f:
+        base = plistlib.load(f)
+except Exception as error:
+    fail(f"provisioning: couldn't read base entitlements {base_path}: {error}")
+
+entitlements = {k: v for k, v in base.items() if k not in DYNAMIC}
+entitlements["com.apple.application-identifier"] = application_identifier
+entitlements["com.apple.developer.team-identifier"] = team_id
+
+if entitlements_in_profile.get("com.apple.developer.web-browser.public-key-credential") is True:
+    entitlements["com.apple.developer.web-browser.public-key-credential"] = True
+    print("passkeys & Apple Passwords: web-browser entitlement enabled from profile", file=sys.stderr)
+
+containers = entitlements_in_profile.get("com.apple.developer.icloud-container-identifiers")
+services = entitlements_in_profile.get("com.apple.developer.icloud-services")
+grants_cloudkit = (
+    services == "*"
+    or (isinstance(services, list) and ("CloudKit" in services or "*" in services))
+)
+if containers and grants_cloudkit:
+    entitlements["com.apple.developer.icloud-container-identifiers"] = containers
+    entitlements["com.apple.developer.icloud-services"] = ["CloudKit"]
+    for key in ("com.apple.developer.icloud-container-environment", "com.apple.developer.aps-environment"):
+        value = entitlements_in_profile.get(key)
+        if value not in (None, ""):
+            entitlements[key] = value
+
+try:
+    directory = os.path.dirname(os.path.abspath(out_path))
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    with open(out_path, "wb") as f:
+        plistlib.dump(entitlements, f, fmt=plistlib.FMT_XML, sort_keys=False)
+except Exception as error:
+    fail(f"provisioning: couldn't write entitlements {out_path}: {error}")
+
+print(resolved_bundle)
+PY
+)" || return 1
+  printf '%s\n' "$RESOLVED"
+}
+
+# Resolve signing identity: only an *unset* SEARCH_SIGN_IDENTITY triggers
+# auto-discovery. An explicitly empty value ("") or "-" stays ad-hoc even on a
+# Mac with a Developer ID certificate installed.
+resolve_signing_identity() {
+  if [ "${SEARCH_SIGN_IDENTITY+x}" = "x" ]; then
+    printf '%s' "$SEARCH_SIGN_IDENTITY"
+  else
+    security find-identity -v -p codesigning 2>/dev/null \
+      | grep -o '"Developer ID Application: [^"]*"' | head -1 | tr -d '"' || true
+  fi
+}
+
+# Ad-hoc signing: no identity at all, or "-" asked for by name (the tests).
+# Both mean the same signature — no certificate, no team, no profile
+# entitlements.
+is_adhoc_identity() {
+  case "${1:-}" in
+    ""|"-") return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# The OU (team id) from a certificate subject. Reads the unambiguous
+# one-attribute-per-line form (`openssl x509 -nameopt sep_multiline`), and
+# tolerates comma- or slash-separated subjects as input.
+team_from_subject() {
+  local SUBJECT="${1:-}" TEAM
+  SUBJECT="$(printf '%s\n' "$SUBJECT" | sed '1s/^[[:space:]]*subject=[[:space:]]*//')"
+  TEAM="$(printf '%s\n' "$SUBJECT" | awk '
+    !done && /^[[:space:]]*OU=/ {
+      sub(/^[[:space:]]*OU=/, "")
+      sub(/[[:space:]]+$/, "")
+      print
+      done = 1
+    }'
+  )"
+  if [ -n "$TEAM" ]; then
+    printf '%s' "$TEAM"
+    return 0
+  fi
+  TEAM="$(printf '%s\n' "$SUBJECT" | tr ',/' '\n\n' | awk '
+    !done && /^[[:space:]]*OU=/ {
+      sub(/^[[:space:]]*OU=/, "")
+      sub(/[[:space:]]+$/, "")
+      print
+      done = 1
+    }'
+  )"
+  [ -n "$TEAM" ] || return 1
+  printf '%s' "$TEAM"
+}
+
+# Resolve the certificate PEM for an identity string: a 40-hex SHA-1
+# fingerprint selects by hash (security find-certificate -c matches names,
+# not hashes), anything else by certificate name.
+certificate_for_identity() {
+  local IDENTITY="${1:-}" WANT
+  if [[ "$IDENTITY" =~ ^[0-9A-Fa-f]{40}$ ]]; then
+    WANT="$(printf '%s' "$IDENTITY" | tr '[:upper:]' '[:lower:]')"
+    security find-certificate -Z -a -p 2>/dev/null | awk -v want="$WANT" '
+      BEGIN { want = tolower(want); capture = 0; in_pem = 0; found = 0; pem = "" }
+      /^SHA-1 hash: / {
+        capture = (tolower($3) == want)
+        next
+      }
+      /^-----BEGIN CERTIFICATE-----$/ {
+        in_pem = 1
+        pem = $0 "\n"
+        next
+      }
+      in_pem && /^-----END CERTIFICATE-----$/ {
+        pem = pem $0 "\n"
+        if (capture && !found) { printf "%s", pem; found = 1 }
+        in_pem = 0
+        pem = ""
+        next
+      }
+      in_pem { pem = pem $0 "\n" }
+    ' || true
+  else
+    security find-certificate -c "$IDENTITY" -p 2>/dev/null || true
+  fi
+}
+
+certificate_team() {
+  local CERT="${1:-}" SUBJECT TEAM
+  [ -n "$CERT" ] || return 1
+  SUBJECT="$(printf '%s\n' "$CERT" | openssl x509 -noout -subject -nameopt sep_multiline 2>/dev/null || true)"
+  [ -n "$SUBJECT" ] || return 1
+  TEAM="$(team_from_subject "$SUBJECT")" || return 1
+  [ -n "$TEAM" ] || return 1
+  printf '%s' "$TEAM"
+}
+
+# The team a signing identity belongs to: the "(TEAMID)" suffix when the
+# identity is a certificate name, or the certificate's subject OU otherwise.
+identity_team() {
+  local IDENTITY="${1:-}" CERT
+  if is_adhoc_identity "$IDENTITY"; then
+    return 1
+  fi
+  if [[ "$IDENTITY" =~ \(([A-Z0-9]{10})\)[[:space:]]*$ ]]; then
+    printf '%s' "${BASH_REMATCH[1]}"
+    return 0
+  fi
+  CERT="$(certificate_for_identity "$IDENTITY")"
+  [ -n "$CERT" ] || return 1
+  certificate_team "$CERT"
+}
+
+require_ship_identity() {
+  local STEP="$1" IDENTITY="${2:-}"
+  if [ "$STEP" = "ship" ] && is_adhoc_identity "$IDENTITY"; then
+    echo "ship: requires a Developer ID Application signing identity, not ad-hoc (SEARCH_SIGN_IDENTITY=${IDENTITY:-<empty>})" >&2
+    return 1
+  fi
+}
+
+require_passkeys_entitlement() {
+  local FILE="$1" VALUE
+  if [ -n "${SEARCH_ALLOW_NO_PASSKEYS:-}" ]; then
+    return 0
+  fi
+  if [ ! -f "$FILE" ]; then
+    echo "ship: $FILE is missing — can't verify the passkeys entitlement" >&2
+    return 1
+  fi
+  VALUE="$(plutil -extract 'com\.apple\.developer\.web-browser\.public-key-credential' raw -o - "$FILE" 2>/dev/null || true)"
+  if [ "$VALUE" != "true" ]; then
+    echo "ship: $FILE does not grant com.apple.developer.web-browser.public-key-credential = true — the shipped build would lose passkeys and Apple Passwords (set SEARCH_ALLOW_NO_PASSKEYS=1 to ship anyway)" >&2
+    return 1
+  fi
+}
+
+# Testable helper modes: build.sh --generate-entitlements ...
+if [ "${1:-}" = "--generate-entitlements" ]; then
+  [ "$#" -eq 6 ] || { echo "usage: build.sh --generate-entitlements <profile-plist> <base-entitlements> <output-entitlements> <signer-team> <bundle-id>" >&2; exit 2; }
+  generate_entitlements "$2" "$3" "$4" "$5" "$6"
+  exit 0
+fi
+if [ "${1:-}" = "--team-from-subject" ]; then
+  [ "$#" -eq 2 ] || { echo "usage: build.sh --team-from-subject <subject>" >&2; exit 2; }
+  team_from_subject "$2" || exit 1
+  exit 0
+fi
+if [ "${1:-}" = "--identity-team" ]; then
+  [ "$#" -eq 2 ] || { echo "usage: build.sh --identity-team <identity>" >&2; exit 2; }
+  identity_team "$2" || exit 1
+  exit 0
+fi
+if [ "${1:-}" = "--resolve-identity" ]; then
+  [ "$#" -eq 1 ] || { echo "usage: build.sh --resolve-identity" >&2; exit 2; }
+  resolve_signing_identity
+  printf '\n'
+  exit 0
+fi
+if [ "${1:-}" = "--is-adhoc" ]; then
+  [ "$#" -eq 2 ] || { echo "usage: build.sh --is-adhoc <identity>" >&2; exit 2; }
+  if is_adhoc_identity "$2"; then printf 'adhoc\n'; else printf 'developer-id\n'; fi
+  exit 0
+fi
+if [ "${1:-}" = "--check-ship-identity" ]; then
+  [ "$#" -eq 3 ] || { echo "usage: build.sh --check-ship-identity <step> <identity>" >&2; exit 2; }
+  require_ship_identity "$2" "$3" || exit 1
+  exit 0
+fi
+if [ "${1:-}" = "--check-passkeys-entitlement" ]; then
+  [ "$#" -eq 2 ] || { echo "usage: build.sh --check-passkeys-entitlement <entitlements>" >&2; exit 2; }
+  require_passkeys_entitlement "$2" || exit 1
+  exit 0
+fi
+
 cd "$(dirname "$0")"
 CONFIG="${1:-release}"
 STEP="${2:-app}"
@@ -71,6 +373,8 @@ case "$ARCH" in
 esac
 APP="$OUT/Search.app"
 NAME="Search"
+PROVISION_PROFILE="${SEARCH_PROVISION_PROFILE:-Search.provisionprofile}"
+BUNDLE_ID="${SEARCH_BUNDLE_ID:-com.officecommun.search}"
 # Asked for with SEARCH_DEV=1, a dev build, on a yellow plate and named for
 # the feature it's built from: "Search-split-view" in the menu bar, the Dock
 # and ⌘Tab, so it's never taken for the installed app beside it, or for the
@@ -165,8 +469,7 @@ build_devtools() {
 </dict>
 </plist>
 PLIST
-  SIGNER="${SEARCH_SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null \
-    | grep -o '"Developer ID Application: [^"]*"' | head -1 | tr -d '"' || true)}"
+  SIGNER="$(resolve_signing_identity)"
   # A release package is the Developer ID's or nothing: an ad-hoc one only
   # when asked for by name (SEARCH_SIGN_IDENTITY=-, for the tests), never
   # because no certificate was found. (A `release dmg` on a Mac without one
@@ -454,7 +757,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleName</key><string>$NAME</string>
   <key>CFBundleDisplayName</key><string>$NAME</string>
   <key>CFBundleExecutable</key><string>$NAME</string>
-  <key>CFBundleIdentifier</key><string>com.officecommun.search</string>
+  <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$BUILD</string>
@@ -574,54 +877,81 @@ fi
 # runtime Gatekeeper insists on for anything notarised; otherwise ad-hoc,
 # which is enough for the app to run on the machine that built it — and
 # which the updater refuses to swap anything in under.
-IDENTITY="${SEARCH_SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null \
-  | grep -o '"Developer ID Application: [^"]*"' | head -1 | tr -d '"' || true)}"
+IDENTITY="$(resolve_signing_identity)"
+# Ad-hoc signing is both no identity and "-" asked for by name (the tests).
+# Neither names a team or a Developer ID certificate, so neither may embed a
+# profile or carry its restricted entitlements.
+IS_ADHOC=0
+if is_adhoc_identity "$IDENTITY"; then
+  IS_ADHOC=1
+fi
+# ship is a notarised Developer ID release or nothing.
+require_ship_identity "$STEP" "$IDENTITY" || exit 1
 # Passkeys need an entitlement Apple grants to browsers on request, and a
 # Developer ID provisioning profile that carries it. With the profile next to
-# this script, both go in; without it, the app is signed as before, because
-# a restricted entitlement with no profile behind it is an app that won't open.
+# this script (or at SEARCH_PROVISION_PROFILE), both go in; without it, the
+# app is signed as before, because a restricted entitlement with no profile
+# behind it is an app that won't open.
 ENTITLEMENTS="Search.entitlements"
 # A release that ships without it loses passkeys and the keychain items the
 # entitled builds saved (1.0.6, build 202610241534, went out that way from a
 # worktree the git-ignored profile hadn't been copied into): ship refuses.
-if [ "$STEP" = "ship" ] && [ ! -f "Search.provisionprofile" ] && [ -z "${SEARCH_ALLOW_NO_PASSKEYS:-}" ]; then
-  echo "ship: Search.provisionprofile is missing here (it's git-ignored: copy it from the main checkout)" >&2
+if [ "$STEP" = "ship" ] && [ ! -f "$PROVISION_PROFILE" ] && [ -z "${SEARCH_ALLOW_NO_PASSKEYS:-}" ]; then
+  echo "ship: $PROVISION_PROFILE is missing here (it's git-ignored: copy it from the main checkout, or set SEARCH_PROVISION_PROFILE)" >&2
   exit 1
 fi
-if [ -f "Search.provisionprofile" ]; then
-  cp "Search.provisionprofile" "$APP/Contents/embedded.provisionprofile"
-  ENTITLEMENTS="Search.passkeys.entitlements"
+if [ "$IS_ADHOC" = 1 ]; then
+  if [ -f "$PROVISION_PROFILE" ]; then
+    echo "provisioning: $PROVISION_PROFILE is not embedded for ad-hoc signing (${SEARCH_SIGN_IDENTITY:-<empty>}) — restricted profile entitlements require a Developer ID Application identity; signing with Search.entitlements" >&2
+    echo "passkeys: profile skipped for ad-hoc signing"
+  fi
+elif [ -f "$PROVISION_PROFILE" ]; then
+  cp "$PROVISION_PROFILE" "$APP/Contents/embedded.provisionprofile"
   echo "passkeys: profile embedded"
-  # Sync with iCloud (ICloudSync.swift) needs the iCloud entitlements, and
-  # those only open with a profile that carries the container: signed with
-  # them and a profile from before, the app would not start. So they go in
-  # only when the profile names iCloud.com.officecommun.search; otherwise
-  # the build is as before and Settings says it needs a new one. Of the
-  # two keys a profile may or may not carry (the container's environment,
-  # the pushes), only what it does carry is kept.
   PROFILE_PLIST="$(mktemp -t search-profile)"
-  security cms -D -i "Search.provisionprofile" > "$PROFILE_PLIST" 2>/dev/null || true
-  profile_has() { /usr/libexec/PlistBuddy -c "Print :Entitlements:$1" "$PROFILE_PLIST" >/dev/null 2>&1; }
-  if /usr/libexec/PlistBuddy -c "Print :Entitlements:com.apple.developer.icloud-container-identifiers" "$PROFILE_PLIST" 2>/dev/null \
-      | grep -q "iCloud.com.officecommun.search"; then
-    ENTITLEMENTS="build/Search.icloud.entitlements"
-    mkdir -p build
-    cp "Search.icloud.entitlements" "$ENTITLEMENTS"
-    for key in com.apple.developer.icloud-container-environment com.apple.developer.aps-environment; do
-      profile_has "$key" || /usr/libexec/PlistBuddy -c "Delete :$key" "$ENTITLEMENTS" >/dev/null
-    done
-    echo "iCloud: the profile carries iCloud.com.officecommun.search, Sync with iCloud is in"
-  else
-    echo "iCloud: the profile has no iCloud container, built without Sync with iCloud (Settings says it needs a new build)"
+  if ! security cms -D -i "$PROVISION_PROFILE" > "$PROFILE_PLIST"; then
+    echo "provisioning: couldn't decode $PROVISION_PROFILE with security cms -D" >&2
+    rm -f "$PROFILE_PLIST"
+    exit 1
+  fi
+  # The team the signing identity belongs to: from its "(TEAMID)" suffix,
+  # or the certificate itself when the identity was named another way.
+  SIGNER_TEAM="$(identity_team "$IDENTITY" || true)"
+  if [ -z "$SIGNER_TEAM" ]; then
+    echo "provisioning: couldn't read a team ID from signing identity “$IDENTITY” — set SEARCH_SIGN_IDENTITY to a Developer ID Application certificate" >&2
+    rm -f "$PROFILE_PLIST"
+    exit 1
+  fi
+  # Entitlements are generated from the profile itself, for whatever team
+  # and bundle id the profile is for: a fork signs with its own entitlements,
+  # never Office Commun's hardcoded ones.
+  mkdir -p "$OUT"
+  ENTITLEMENTS="$OUT/Search.entitlements"
+  if ! RESOLVED_BUNDLE_ID="$(generate_entitlements "$PROFILE_PLIST" "Search.entitlements" "$ENTITLEMENTS" "$SIGNER_TEAM" "${SEARCH_BUNDLE_ID:-}")"; then
+    rm -f "$PROFILE_PLIST"
+    exit 1
   fi
   rm -f "$PROFILE_PLIST"
+  if [ "$RESOLVED_BUNDLE_ID" != "$BUNDLE_ID" ]; then
+    /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $RESOLVED_BUNDLE_ID" "$APP/Contents/Info.plist"
+  fi
+  BUNDLE_ID="$RESOLVED_BUNDLE_ID"
+  echo "bundle id: $BUNDLE_ID"
+  echo "entitlements: $ENTITLEMENTS (from $PROVISION_PROFILE)"
+fi
+# The profile can be present and still lack the passkeys entitlement (an
+# older profile, or one made without it). A shipped build without it loses
+# passkeys and the keychain items the entitled builds saved; ship refuses,
+# whether the entitlements came from a profile or from Search.entitlements.
+if [ "$STEP" = "ship" ]; then
+  require_passkeys_entitlement "$ENTITLEMENTS" || exit 1
 fi
 # No --deep: it is deprecated, and it earns nothing here. The bundle is the
 # one binary in Contents/MacOS (the engine is its own download, and a devtools
 # package its own) and its resources, with no nested code to sign first; an
 # app that grew a framework or a helper would sign that explicitly, before
 # this line.
-if [ -n "$IDENTITY" ]; then
+if [ "$IS_ADHOC" = 0 ]; then
   codesign --force --timestamp --options runtime \
     --entitlements "$ENTITLEMENTS" \
     --sign "$IDENTITY" "$APP"
@@ -635,6 +965,7 @@ else
   # iCloud entitlements are restricted, granted by Apple to a Developer ID and
   # the provisioning profile that carries them, so a signature with no
   # certificate behind it that claims them is an app AMFI stops at launch.
+  # An explicit "-" is the same ad-hoc signature as no identity at all.
   # Camera, microphone, location and contacts are not restricted, and hold
   # under the hardened runtime with no profile at all.
   codesign --force --options runtime --entitlements Search.entitlements --sign - "$APP"
@@ -675,7 +1006,9 @@ else
   rm -rf "$STAGE"
 fi
 rm -rf "$ART"
-[ -n "$IDENTITY" ] && codesign --force --timestamp --sign "$IDENTITY" "$DMG"
+if [ "$IS_ADHOC" = 0 ]; then
+  codesign --force --timestamp --sign "$IDENTITY" "$DMG"
+fi
 echo "packed: $DMG"
 
 # The ZIP is what the updater fetches, and its hash is what the updater
@@ -788,7 +1121,7 @@ JSON
   # in the ZIP). Builds from 1.0.4 read only this one; older ones read the
   # plain file beside it. No key of its own to keep, or to lose.
   rm -f "$OUT/appcast.json.zip"
-  if [ -n "$IDENTITY" ]; then
+  if [ "$IS_ADHOC" = 0 ]; then
     local SIGNED
     SIGNED="$(mktemp -d)"
     cp "$OUT/appcast.json" "$SIGNED/appcast.json"
@@ -804,7 +1137,7 @@ if [ "$STEP" = "dmg" ]; then write_appcast; exit 0; fi
 # Notarisation: Apple looks both over. The ticket is stapled to the image,
 # so it opens on a Mac that has never seen this app and is offline; the ZIP
 # is fetched by an app that already trusts it, and is left as hashed.
-[ -z "$IDENTITY" ] && { echo "can't ship without a Developer ID certificate" >&2; exit 1; }
+[ "$IS_ADHOC" = 1 ] && { echo "can't ship without a Developer ID certificate" >&2; exit 1; }
 for PACKAGE in "${DEVTOOLS_PACKAGES[@]}"; do build_devtools "$PACKAGE"; done
 for FILE in "$DMG" "$ZIP" "$OUT"/devtools/*.zip; do
   xcrun notarytool submit "$FILE" --keychain-profile "${SEARCH_NOTARY_PROFILE:-search}" --wait

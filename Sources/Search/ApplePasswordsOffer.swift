@@ -39,6 +39,7 @@ struct ApplePasswordsOffer {
     static let helperHere: Bool = {
         guard #available(macOS 15.4, *) else { return false }
         return AppleHelper.program() != nil
+            && (!ApplePasswords.helperRequiresBrowserEntitlement || ApplePasswords.holdsBrowserEntitlement)
     }()
 
     /// What the decision is made from, gathered by the browser for the box

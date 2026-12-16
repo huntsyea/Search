@@ -17,6 +17,20 @@ final class ApplePasswordsRowTests: XCTestCase {
         XCTAssertTrue(on.hasPrefix("Until Search quits."))
     }
 
+    func testICloudContainerPrefersUpstreamAndFallsBackToAForkContainer() {
+        let upstream = "iCloud.com.officecommun.search"
+        XCTAssertEqual(ICloudSync.containerID(from: [upstream]), upstream)
+        XCTAssertEqual(ICloudSync.containerID(from: ["iCloud.com.huntsyea.search", upstream]), upstream,
+                       "an entitled upstream container is kept even alongside another")
+        XCTAssertEqual(ICloudSync.containerID(from: ["iCloud.com.huntsyea.search"]), "iCloud.com.huntsyea.search",
+                       "a fork signed with its own container uses it")
+        XCTAssertEqual(ICloudSync.containerID(from: ["", "iCloud.com.example.search"]), "iCloud.com.example.search",
+                       "the first non-empty container")
+        XCTAssertNil(ICloudSync.containerID(from: []))
+        XCTAssertNil(ICloudSync.containerID(from: [""]))
+        XCTAssertNil(ICloudSync.containerID(from: nil))
+    }
+
     private func titles(of apple: ApplePasswords) -> (AnyCancellable, () -> [String]) {
         var seen: [String] = []
         let watch = Publishers.CombineLatest3(apple.$state, apple.$trouble, apple.$connecting).sink {
@@ -63,6 +77,24 @@ final class ApplePasswordsRowTests: XCTestCase {
         watch.cancel()
         XCTAssertFalse(apple.refused, "a helper that ran a while wasn't stopped by its launch constraint")
         XCTAssertFalse(apple.connecting)
+    }
+
+    func testAnUnentitledBuildOnMacOS26RefusesBeforeSpawningAndExplainsEntitlement() async {
+        var made = 0
+        let apple = ApplePasswords(makeLink: { made += 1; return KilledHelper() }, entitled: false, requiresEntitlement: true)
+        XCTAssertTrue(apple.missingBrowserEntitlement)
+        XCTAssertTrue(apple.unavailable)
+        await apple.connect()
+        XCTAssertEqual(made, 0, "never spawns the doomed helper")
+        XCTAssertTrue(apple.refused)
+        XCTAssertEqual(apple.state, .idle)
+        XCTAssertEqual(apple.trouble, ApplePasswords.missingEntitlementTitle)
+    }
+
+    func testAnEntitledBuildOnMacOS26IsNotMarkedMissingEntitlement() {
+        let apple = ApplePasswords(makeLink: { KilledHelper() }, entitled: true, requiresEntitlement: true)
+        XCTAssertFalse(apple.missingBrowserEntitlement)
+        XCTAssertFalse(apple.unavailable)
     }
 
     /// Over a real pipe: a program killed by signal 9 as it starts, as macOS
