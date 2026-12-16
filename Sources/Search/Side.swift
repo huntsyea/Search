@@ -2653,14 +2653,19 @@ private struct SideFootMoreDoor: View {
             if anchorsDownloads && browser.downloadsHanging { floatDownloads(true) }
         })
         .onChange(of: browser.downloadsHanging) { _, on in
-            floatDownloads(on)
+            if on {
+                floatDownloads(true)
+            } else if anchorsDownloads || browser.doorSpot.view === spot.view {
+                DownloadsFloat.hide(for: browser, animated: true)
+            }
         }
         .onChange(of: anchorsDownloads) { _, now in
             if now {
                 if live { browser.doorSpot.view = spot.view }
                 if browser.downloadsHanging { floatDownloads(true) }
-            } else {
-                if browser.doorSpot.view === spot.view { browser.doorSpot.view = nil }
+            } else if browser.doorSpot.view === spot.view {
+                if !browser.downloadsHanging { DownloadsFloat.hide(for: browser, animated: true) }
+                browser.doorSpot.view = nil
             }
         }
         .onChange(of: live) { _, live in
@@ -2669,8 +2674,10 @@ private struct SideFootMoreDoor: View {
             if live { browser.doorSpot.view = spot.view }
         }
         .onDisappear {
-            if anchorsDownloads { DownloadsFloat.hide(for: browser) }
-            if browser.doorSpot.view === spot.view { browser.doorSpot.view = nil }
+            if browser.doorSpot.view === spot.view {
+                DownloadsFloat.hide(for: browser)
+                browser.doorSpot.view = nil
+            }
         }
         .popover(isPresented: bookmarksPopover, hangingFrom: arrowEdge) {
             if let id = browser.bookmarkCard {
