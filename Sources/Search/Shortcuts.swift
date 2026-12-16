@@ -282,7 +282,9 @@ struct Command: Identifiable {
         // collides with existing shortcuts (⇧⌘T is Reopen Closed Tab); bindable
         // in Settings › Shortcuts.
         Command("view.alwaysOnTop", "Keep Window on Top", .view, nil) { $0.toggleAlwaysOnTop() },
-        Command("view.sitePanel", "Show Side Panel", .view, nil) { $0.toggleSitePanel() },
+        // ⌥⌘S, beside ⌘S (Hide Sidebar) and ⇧⌘S (Show Tabs in Sidebar).
+        Command("view.sitePanel", "Show Side Panel", .view, KeyCombo("s", option: true)) { $0.toggleSitePanel() },
+        Command("view.assistant", "Show Assistant", .view, nil) { $0.showChatPanel() },
         Command("view.dusk", "Darken This Site", .view, KeyCombo("d", shift: true)) { $0.toggleDusk() },
         Command("view.duskPause", "Pause Darkening", .view, KeyCombo("d", shift: true, option: true)) { $0.pauseDusk() },
         Command("view.summarize", "Summarize Page", .view, nil) { $0.summarizePage() },

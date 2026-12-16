@@ -80,7 +80,7 @@ def main():
         sv.setup(sidebar=True, utility=True, **{"panel.sites": True})
         sv.launch()
         menu = sv.cmd({"do": "menus"})["menus"].get("View › Side Panel", [])
-        t.ok("enabling native chat adds only Chat", menu == ["Show Side Panel", "Chat", "This Page"], menu)
+        t.ok("enabling the assistant adds only it", menu == ["Show Side Panel", "Assistant", "This Page"], menu)
         a = sv.page("a")
         panel("site", url=f"{sv.BASE}/panel")
         st = panel()

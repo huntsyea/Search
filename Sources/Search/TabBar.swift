@@ -296,6 +296,8 @@ struct TabBar: View {
                         if !browser.prefs.hidesBookmarksDoor {
                             BookmarkDoor(browser: browser, arrowEdge: .bottom)
                         }
+                        // What the side panel holds, or nothing yet (SidePanel.swift).
+                        if SidePanelDoor.shows(browser.prefs) { SidePanelDoor(browser: browser) }
                         SpaceButtons(browser: browser)
                     }
                     .background {

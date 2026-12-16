@@ -788,12 +788,65 @@ enum PanelFrameFallback {
     }
 }
 
+// MARK: - the door
+
+/// The Side Panel's door, at the foot of the sidebar and at the far end of
+/// the tab bar: a click shows the panel or puts it away, lit while it is
+/// there; a right-click picks what goes in it. Shown only where something
+/// can go in it (Settings › General › Websites in the side panel, or the
+/// Assistant).
+struct SidePanelDoor: View {
+    @ObservedObject var browser: Browser
+
+    /// Whether there is anything for the panel to show and so a door for it.
+    @MainActor static func shows(_ prefs: Preferences) -> Bool {
+        prefs.sitesInPanel || prefs.utilitySidebar
+    }
+
+    var body: some View {
+        Door(icon: "sidebar.right",
+             on: browser.sidePanelShown,
+             help: browser.sidePanelShown ? "Close Side Panel" : "Show Side Panel",
+             shortcut: "view.sitePanel") {
+            browser.toggleSitePanel()
+        }
+        .accessibilityLabel("Side Panel")
+        .contextMenu {
+            if browser.prefs.utilitySidebar {
+                Button("Assistant") { browser.showChatPanel() }
+            }
+            if browser.prefs.sitesInPanel {
+                Button("This Page") {
+                    if let tab = browser.active { browser.openInSidePanel(tab) }
+                }
+                .disabled(browser.active?.isWeb != true || browser.active?.shy == true)
+            }
+            Button("Downloads") { browser.toggleDownloadsPanel(closes: false) }
+            if browser.sidePanelShown {
+                Divider()
+                Button("Close Side Panel") { browser.closeSidePanel() }
+            }
+        }
+    }
+}
+
+extension Browser {
+    /// Settings › the Assistant's section, where it is turned on. By the name
+    /// Settings gives it, so the page and its section always agree.
+    func openAssistantSettings() {
+        show(InternalPage(.settings, "assistant"))
+    }
+}
+
 // MARK: - what the card shows
 
 /// What is in the side panel, filling the card the window gives it.
 struct SidePanelView: View {
     @ObservedObject var browser: Browser
     let liquidChat: Bool
+    /// Read, and watched, for whether the Assistant can be had (the empty
+    /// panel offers it): the switch is turned on in Settings, beside it.
+    @ObservedObject private var prefs = Shared.prefs
 
     var body: some View {
         switch browser.sidePanel {
@@ -828,14 +881,37 @@ struct SidePanelView: View {
         case .chat:
             ChatPanel(browser: browser, liquid: liquidChat)
         case .empty:
-            VStack {
+            // Nothing in it yet: what it is for, and the ways to fill it.
+            VStack(spacing: 8) {
+                Image(systemName: "sidebar.right")
+                    .font(.system(size: 24, weight: .regular))
+                    .foregroundStyle(Palette.muted)
+                    .padding(.bottom, 2)
                 Text("Side Panel")
-                Button("Open Current Page") {
-                    if let tab = browser.active { browser.openInSidePanel(tab) }
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Palette.ink)
+                Text("Keep a page or Assistant beside your tabs.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Palette.muted)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 220)
+                VStack(spacing: 6) {
+                    Quick("Open Current Page") {
+                        if let tab = browser.active { browser.openInSidePanel(tab) }
+                    }
+                    .disabled(browser.active?.isWeb != true || browser.active?.shy == true)
+                    if prefs.utilitySidebar {
+                        Quick("Open Assistant") { browser.showChatPanel() }
+                    } else {
+                        Quick("Turn On Assistant…") { browser.openAssistantSettings() }
+                    }
+                    Quick("Close", tint: Palette.muted) { browser.closeSidePanel() }
                 }
-                .disabled(browser.active?.isWeb != true || browser.active?.shy == true)
-                Button("Close") { browser.closeSidePanel() }
-            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.top, 6)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(20)
         case .downloads:
             // As tall as the panel, as its list is in a tab.
             DownloadsPanel(browser: browser, loot: browser.loot, compact: true,

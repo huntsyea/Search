@@ -1,0 +1,116 @@
+import AppKit
+import XCTest
+@testable import Search
+
+/// The Side Panel's door, in the sidebar's foot and the tab bar: when it is
+/// there, what the foot counts for it, and what a click on it opens. On the
+/// model only: no window is ever shown.
+@MainActor
+final class SidePanelUXTests: XCTestCase {
+    override class func setUp() {
+        TestWorld.enter()
+        super.setUp()
+    }
+
+    override func setUp() async throws {
+        _ = NSApplication.shared
+        NSApp.setActivationPolicy(.prohibited)
+    }
+
+    /// A window with a profile whose last panel site says nothing, so the
+    /// door's first press has only the empty panel to show, and the switches
+    /// as they were left once the test is over.
+    private func staged() -> Browser {
+        let browser = Browser(record: WindowRecord())
+        let prefs = browser.prefs
+        let key = "panel.site.\(browser.profileID)"
+        let saved = (prefs.sitesInPanel, prefs.utilitySidebar, prefs.panelSite,
+                     Store.settings.string(forKey: key))
+        if browser.profileID == Profile.personalID { prefs.panelSite = "" }
+        else { Store.settings.set("", forKey: key) }
+        addTeardownBlock { @MainActor in
+            prefs.sitesInPanel = saved.0
+            prefs.utilitySidebar = saved.1
+            prefs.panelSite = saved.2
+            if let kept = saved.3 { Store.settings.set(kept, forKey: key) }
+            else { Store.settings.removeObject(forKey: key) }
+            browser.closeAll()
+        }
+        return browser
+    }
+
+    // MARK: - the door
+
+    func testTheDoorShowsForWhatThePanelCanHold() {
+        let prefs = staged().prefs
+        for (sites, assistant) in [(false, false), (true, false), (false, true), (true, true)] {
+            prefs.sitesInPanel = sites
+            prefs.utilitySidebar = assistant
+            XCTAssertEqual(SidePanelDoor.shows(prefs), sites || assistant,
+                           "websites \(sites), Assistant \(assistant)")
+        }
+    }
+
+    // MARK: - what the foot counts
+
+    func testTheFootCountsTheDoorAndLeavesRoomForIt() {
+        let browser = staged()
+        let prefs = browser.prefs
+        prefs.sitesInPanel = false
+        prefs.utilitySidebar = false
+        let hidden = SideFoot.doors(prefs, browser.gauge, hanging: false, spaces: 2, dot: true)
+        let hiddenWidth = SideFoot.keptWidth(prefs, spaces: 2, dot: true)
+        // The door is one more of the foot's, and the room it takes: a door
+        // is 26 points with 2 after it, less the last one's 2 (keptWidth).
+        prefs.sitesInPanel = true
+        XCTAssertEqual(SideFoot.doors(prefs, browser.gauge, hanging: false, spaces: 2, dot: true), hidden + 1,
+                       "a website in the panel shows the door")
+        XCTAssertEqual(SideFoot.keptWidth(prefs, spaces: 2, dot: true), hiddenWidth + 26 + 2,
+                       "and the lights' row keeps room for it")
+        // The Assistant's alone shows it, as one more door and one more place.
+        prefs.sitesInPanel = false
+        prefs.utilitySidebar = true
+        XCTAssertEqual(SideFoot.doors(prefs, browser.gauge, hanging: false, spaces: 2, dot: true), hidden + 1,
+                       "the Assistant alone shows the door")
+        XCTAssertEqual(SideFoot.keptWidth(prefs, spaces: 2, dot: true), hiddenWidth + 26 + 2)
+        // Neither, and the foot is as it was before there was a door.
+        prefs.utilitySidebar = false
+        XCTAssertEqual(SideFoot.doors(prefs, browser.gauge, hanging: false, spaces: 2, dot: true), hidden)
+        XCTAssertEqual(SideFoot.keptWidth(prefs, spaces: 2, dot: true), hiddenWidth)
+    }
+
+    // MARK: - what a click opens
+
+    func testAFreshProfileOpensTheEmptyPanel() {
+        let browser = staged()
+        browser.prefs.sitesInPanel = true
+        browser.prefs.utilitySidebar = false
+        XCTAssertFalse(browser.sidePanelShown)
+        browser.toggleSitePanel()
+        XCTAssertTrue(browser.sidePanelShown)
+        XCTAssertEqual(browser.sidePanel, .empty)
+        XCTAssertNil(SidePanelPages.shared.web(in: browser), "nothing was made for it")
+    }
+
+    func testTheAssistantOpensWhenItIsOn() throws {
+        let browser = staged()
+        browser.prefs.sitesInPanel = true
+        browser.prefs.utilitySidebar = true
+        browser.toggleSitePanel()
+        XCTAssertTrue(browser.sidePanelShown)
+        XCTAssertEqual(browser.sidePanel, .chat)
+        XCTAssertNotNil(try XCTUnwrap(browser.chat).browser, "the Assistant is this window's")
+        XCTAssertNil(SidePanelPages.shared.web(in: browser))
+    }
+
+    func testAPressOnAnOpenPanelClosesIt() {
+        let browser = staged()
+        browser.prefs.sitesInPanel = true
+        browser.prefs.utilitySidebar = false
+        browser.toggleSitePanel()
+        XCTAssertTrue(browser.sidePanelShown)
+        browser.toggleSitePanel()
+        XCTAssertFalse(browser.sidePanelShown)
+        XCTAssertNil(browser.sidePanel)
+    }
+}

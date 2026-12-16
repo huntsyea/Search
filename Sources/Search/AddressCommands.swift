@@ -32,6 +32,8 @@ enum AddressCommand: Equatable {
     /// The words, which run on Return when typed whole.
     static let allCases: [AddressCommand] = [
         .settings, .newTab, .newPrivateTab, .newSpace, .bookmarks, .history, .downloads, .passwords, .toggleSidebar,
+        // The side panel's own, which people name by what is in it.
+        .menu("view.sitePanel"), .menu("view.assistant"),
     ]
 
     /// What you'd type to reach it. The first is what the list shows.
@@ -46,7 +48,7 @@ enum AddressCommand: Equatable {
         case .downloads: return ["downloads"]
         case .passwords: return ["passwords"]
         case .toggleSidebar: return ["toggle sidebar", "sidebar"]
-        case .menu(let id): return [Command.named(id)?.title ?? id]
+        case .menu(let id): return [Command.named(id)?.title ?? id] + (Self.nicknames[id] ?? [])
         case .page(let page): return ["\(page.title) Settings"]
         }
     }
@@ -150,6 +152,13 @@ enum AddressCommand: Equatable {
         "view.inspector": "devtools developer tools", "bookmarks.add": "bookmark", "view.hide": "zapper",
         "view.style": "boost css", "view.developerMode": "dev localhost cache inspector",
         "tabs.sleep": "discard suspend hibernate",
+        "view.assistant": "chat assistant",
+    ]
+    /// Multi-word phrases for the side panel's commands that run on Return
+    /// without hijacking single-word searches like "chat" or "assistant".
+    private static let nicknames: [String: [String]] = [
+        "view.sitePanel": ["side panel", "show side panel"],
+        "view.assistant": ["open assistant", "show assistant"],
     ]
 
     /// A menu command, offered only where the menu has it, and enabled.
@@ -167,7 +176,8 @@ enum AddressCommand: Equatable {
         if Command.archive.contains(id), prefs.tabLife == .never { return false }
         if Command.capture.contains(id), !prefs.capturesPages { return false }
         if Command.styles.contains(id), !prefs.sitesStyles || browser.active?.shy == true { return false }
-        if id == "view.sitePanel", !prefs.sitesInPanel { return false }
+        if id == "view.sitePanel", !(prefs.sitesInPanel || prefs.utilitySidebar) { return false }
+        if id == "view.assistant", !prefs.utilitySidebar { return false }
         if id == "tabs.pinRow", !prefs.showsPinRows { return false }
         if id == "tabs.sleep", browser.activeSplit != nil { return false }
         if id == "view.foldGroups", !browser.canFoldAllGroups { return false }

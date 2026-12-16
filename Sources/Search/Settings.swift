@@ -82,7 +82,9 @@ struct SettingsPanel: View {
             case .spaces: return "Spaces & Pins"
             case .passwords: return "Passwords"
             case .privacy: return "Privacy"
-            case .chat: return "Agent Chat"
+            // The chat built into Search: Assistant. The case stays .chat,
+            // as Settings remembers it and as search://settings/chat asks.
+            case .chat: return "Assistant"
             case .ai: return "AI"
             case .extensions: return "Extensions"
             case .keyboard: return "Keyboard & Mouse"
@@ -116,6 +118,7 @@ struct SettingsPanel: View {
             case "downloads": return .general
             case "shortcuts", "mouse": return .keyboard
             case "whatsnew", "new": return .whatsNew
+            case "assistant": return .chat
             default: return Page(rawValue: name.lowercased())
             }
         }
@@ -733,6 +736,9 @@ struct SettingsPanel: View {
         let always = all.filter { $0.kind == .note }
         let byGroup = Dictionary(grouping: found, by: \.group)
         ForEach(SettingsIndex.groups.filter { byGroup[$0.id] != nil }) { group in
+            // Assistant's one group is its page, so its name is said once,
+            // not "Assistant › Assistant".
+            let whole = group.title == group.page.title
             VStack(alignment: .leading, spacing: 8) {
                 Button {
                     let first = byGroup[group.id]?.first
@@ -743,7 +749,7 @@ struct SettingsPanel: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: group.icon).font(.system(size: 10.5, weight: .medium))
-                        Text("\(group.page.title)  ›  \(group.title)".uppercased())
+                        Text((whole ? group.title : "\(group.page.title)  ›  \(group.title)").uppercased())
                             .font(.system(size: 10.5, weight: .semibold))
                             .tracking(0.4)
                         Image(systemName: "arrow.right").font(.system(size: 9, weight: .semibold)).opacity(0.6)
@@ -753,7 +759,7 @@ struct SettingsPanel: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("Open \(group.page.title) at \(group.title)")
+                .help(whole ? "Open \(group.title)" : "Open \(group.page.title) at \(group.title)")
                 Card { rows(byGroup[group.id] ?? [], searched: true) }
             }
         }
@@ -875,6 +881,19 @@ struct SettingsPanel: View {
         case .spaces: spacesControl(item.id)
         case .passwords, .privacy: keptControl(item.id)
         case .keyboard, .about: otherControl(item.id)
+        case .chat: chatControl(item.id)
+        default: EmptyView()
+        }
+    }
+
+    /// Assistant's rows as the find field draws them: found by their words,
+    /// each one's own switch, without leaving the results.
+    @ViewBuilder
+    private func chatControl(_ id: String) -> some View {
+        switch id {
+        case "assistant.panel": AssistantInPanel(prefs: prefs)
+        case "assistant.suggests": Switch(on: $prefs.chatSuggests)
+        case "assistant.sortTabs": Switch(on: $prefs.sortsTabs)
         default: EmptyView()
         }
     }
@@ -2562,10 +2581,25 @@ private struct AgentsCard: View {
     }
 }
 
-/// Settings › AI: everything pi does here — the chat, where it lives, the
-/// models it uses, the suggestions over its box and the sites it may act on
-/// without asking; and Sort Tabs. (The page's case is still `.chat`, as
-/// Settings remembers it.)
+/// Assistant in the Side Panel, wherever it is drawn — its own row or a
+/// find result: turned off, any chat panel open beside a page closes with it.
+private struct AssistantInPanel: View {
+    @ObservedObject var prefs: Preferences
+
+    var body: some View {
+        Switch(on: $prefs.utilitySidebar)
+            .onChange(of: prefs.utilitySidebar) { _, enabled in
+                if !enabled {
+                    for window in Browsers.all where window.sidePanel == .chat { window.closeSidePanel() }
+                }
+            }
+    }
+}
+
+/// Settings › Assistant: the chat built into Search — where it lives, the
+/// agent and models it uses, the suggestions over its box and the sites it
+/// may act on without asking; and Sort Tabs. (The page's case is still
+/// `.chat`, as Settings remembers it and as search://settings/chat asks.)
 private struct ChatSettings: View {
     @ObservedObject var browser: Browser
     @ObservedObject var prefs: Preferences
@@ -2575,66 +2609,88 @@ private struct ChatSettings: View {
     @State private var sideModels: AgentOnce.Models?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Card {
-                Line("Sidebar panel", "Open your agent chat beside a page from View › Side Panel.") {
-                    Switch(on: $prefs.utilitySidebar)
-                        .onChange(of: prefs.utilitySidebar) { _, enabled in
-                            if !enabled {
-                                for window in Browsers.all where window.sidePanel == .chat { window.closeSidePanel() }
+        VStack(alignment: .leading, spacing: 22) {
+            GroupBlock(title: "Side Panel", icon: "sidebar.right") {
+                Card {
+                    Line("Assistant in Side Panel",
+                         "Open Assistant beside a page from View › Side Panel or the Side Panel button.") {
+                        AssistantInPanel(prefs: prefs)
+                    }
+                }
+            }
+            GroupBlock(title: "Agents", icon: "sparkles") {
+                VStack(alignment: .leading, spacing: 8) {
+                    Card {
+                        Line("Default agent for new chats",
+                             "Each chat runs on the agent it was started with. Every agent gets only the browser's tools.") {
+                            agentPicker($prefs.chatAgent)
+                        }
+                        // pi's own models, chosen here; other agents bring
+                        // their own, so the line is pi's alone.
+                        if prefs.chatAgent == "pi" {
+                            Rule()
+                            Line("Model for new chats",
+                                 "pi's model for new chats. Each chat can change it from the menu under its box.") {
+                                picker($prefs.chatModel)
                             }
                         }
-                }
-            }
-            Card {
-                Line("Agent for new chats", "Each chat runs on the agent it was started with. Every agent gets only the browser's tools.") {
-                    agentPicker($prefs.chatAgent)
-                }
-            }
-            AgentsCard()
-            Card {
-                Line("Agent for suggestions, titles and Sort Tabs", "Asked once each time, with no tools: the pills over the chat's box, a chat's title, Sort Tabs") {
-                    agentPicker(sideAgentChoice)
-                }
-                Rule()
-                Line("Model for new chats", "pi's model for new chats. Other agents use their own default; each chat can change its model from the menu under its box.") {
-                    picker($prefs.chatModel)
-                }
-                if prefs.sideAgent == "pi" {
-                    Rule()
-                    Line("Model for suggestions", "Reads the page in front and offers things to do with it, over the chat's box") {
-                        picker($prefs.chatSuggestModel)
                     }
-                    Rule()
-                    Line("Model for titles", "Names each chat in 3 to 5 words from its first message") {
-                        picker($prefs.chatTitleModel)
+                    AgentsCard()
+                    Text("Assistant is the chat built into Search. The agents above are separate programs it can hand a chat to. Let coding agents use Search, in About › Developer, is another thing: it lets Claude Code and Codex browse in tabs of their own.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Palette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 2)
+                }
+            }
+            GroupBlock(title: "Suggestions, Titles & Sort Tabs", icon: "wand.and.stars") {
+                VStack(alignment: .leading, spacing: 8) {
+                    Card {
+                        Line("Agent for suggestions, titles and Sort Tabs",
+                             "Asked once each time, with no tools: the pills over the chat's box, a chat's title, Sort Tabs") {
+                            agentPicker(sideAgentChoice)
+                        }
+                        if prefs.sideAgent == "pi" {
+                            Rule()
+                            Line("Model for suggestions",
+                                 "Reads the page in front and offers things to do with it, over the chat's box") {
+                                picker($prefs.chatSuggestModel)
+                            }
+                            Rule()
+                            Line("Model for titles", "Names each chat in 3 to 5 words from its first message") {
+                                picker($prefs.chatTitleModel)
+                            }
+                        } else {
+                            Rule()
+                            Line("Model", sideModelDetail) { sideModelControl }
+                            if sideKeepsHistory { sideHistoryNote }
+                        }
                     }
-                } else {
-                    Rule()
-                    Line("Model", sideModelDetail) { sideModelControl }
-                    if sideKeepsHistory { sideHistoryNote }
-                }
-            }
-            Card {
-                Line("Suggest things to do with the page", "Each page you look at with a new chat open is read by the suggestions model, on this Mac's pi, with your provider") {
-                    Switch(on: $prefs.chatSuggests)
-                }
-            }
-            ChatSites(browser: browser)
-            Card {
-                Line("Sort tabs", "A button beside the bookmarks puts your tabs in groups by topic, with Undo. Each tab's title and address go to the model's provider; pins and private tabs stay put.") {
-                    Switch(on: $prefs.sortsTabs)
-                }
-                if prefs.sortsTabs {
-                    // The side agent's one model does the sorting too: no
-                    // picker of its own then.
-                    if prefs.sideAgent == "pi" {
-                        Rule()
-                        Line("Model for sorting tabs") {
-                            picker($prefs.sortModel)
+                    Card {
+                        // Named as the agent picked above, whichever it is.
+                        Line("Suggest things to do with the page",
+                             "Reads the page in front when a new chat is open, using \(sideName)") {
+                            Switch(on: $prefs.chatSuggests)
+                        }
+                    }
+                    Card {
+                        Line("Sort tabs",
+                             "A button in the sidebar or tab bar groups your tabs by topic, with Undo. Titles and addresses go to the model's provider; pins and private tabs stay put.") {
+                            Switch(on: $prefs.sortsTabs)
+                        }
+                        // The side agent's one model does the sorting too: no
+                        // picker of its own then.
+                        if prefs.sortsTabs && prefs.sideAgent == "pi" {
+                            Rule()
+                            Line("Model for sorting tabs") {
+                                picker($prefs.sortModel)
+                            }
                         }
                     }
                 }
+            }
+            GroupBlock(title: "Allowed Sites", icon: "hand.raised") {
+                ChatSites(browser: browser)
             }
         }
         .onAppear { pi.load() }
@@ -2831,7 +2887,7 @@ private struct ChatSites: View {
 
     var body: some View {
         Card {
-            Line("Sites the chat acts on without asking", sites.isEmpty ? "None yet. Answer “Always” when pi asks, and the site is listed here." : "Answered “Always”, in every chat") {
+            Line("Sites Assistant can act on without asking", sites.isEmpty ? "None yet. Answer “Always” when it asks, and the site is listed here." : "Answered “Always”, in every chat") {
                 if !sites.isEmpty {
                     Pill("Forget All") {
                         sites.forEach { Chat.forget($0, in: browser.profileID) }

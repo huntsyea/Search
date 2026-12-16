@@ -110,6 +110,9 @@ enum SettingsIndex {
         .init(id: "news", page: .about, title: "News by email", icon: "envelope.open"),
         .init(id: "developer", page: .about, title: "Developer", icon: "hammer"),
 
+        // Drawn by ChatSettings itself; here so the find field reaches it.
+        .init(id: "assistant", page: .chat, title: "Assistant", icon: "bubble.left"),
+
         // Drawn by ExtensionsPage itself; here so the find field reaches it.
         .init(id: "extensions", page: .extensions, title: "Installed", icon: "puzzlepiece.extension"),
     ]
@@ -1058,6 +1061,28 @@ enum SettingsIndex {
               more: "Each time one connects, the window asks you first, unless you ticked “Always allow” for it — offered only for Claude Code's own `claude`, signed by Anthropic; kept 30 days at most and 7 after its last use, never with your tabs, and asked again after you press Stop; forget it here. Nothing is drawn over the page: the tab it works in wears a small dot, and Stop is on the column's foot (or the tab strip) and in File › Stop Agent (⌃⌥⌘.) until it goes. It works in tabs of its own; your tabs it can read only if you tick “Let it see my open tabs”, and never uses. It never sees passwords, card numbers, one-time codes, private tabs, cookies or Settings, and can't download or choose files. It connects through a file on this Mac only, never the network: claude mcp add search -- /path/to/Search/search-mcp.",
               keys: ["agents"],
               words: ["agent", "ai", "claude", "claude code", "codex", "mcp", "automation", "computer use", "developer"]),
+
+        // Assistant: drawn by ChatSettings itself, every row found from here,
+        // and each found row going to the Assistant page.
+        .init(id: "assistant.panel", group: "assistant", icon: "sidebar.right",
+              title: "Assistant in Side Panel", detail: "Open Assistant beside a page from View › Side Panel or the Side Panel button",
+              keys: ["utility"],
+              words: ["assistant", "chat", "agent chat", "side panel", "sidebar panel", "utility", "ai"], findOnly: true),
+        .init(id: "assistant.agents", group: "assistant", icon: "sparkles",
+              title: "Agents for Assistant", detail: "The agent a new chat runs on, the models pi uses, and the agents you can add",
+              keys: ["chat.agent"],
+              words: ["assistant", "agent", "pi", "claude", "codex", "acp", "custom agent", "model", "chat"], findOnly: true),
+        .init(id: "assistant.suggests", group: "assistant", icon: "wand.and.stars",
+              title: "Suggest things to do with the page", detail: "Reads the page in front when a new chat is open, using the agent you picked",
+              keys: ["chat.suggests"],
+              words: ["suggestions", "pills", "titles", "assistant", "chat", "summary", "prompts"], findOnly: true),
+        .init(id: "assistant.sortTabs", group: "assistant", icon: "square.grid.2x2",
+              title: "Sort tabs", detail: "A button in the sidebar or tab bar groups your tabs by topic, with Undo",
+              keys: ["tabs.sort"],
+              words: ["sort tabs", "group tabs", "organize", "topic", "assistant", "undo"], findOnly: true),
+        .init(id: "assistant.sites", group: "assistant", icon: "hand.raised",
+              title: "Sites Assistant can act on", detail: "Answered “Always”, in every chat; each one can be taken back here",
+              words: ["always allow", "permissions", "assistant", "sites", "chat", "act"], findOnly: true),
 
         // Moved to a menu, or always on: only the find field says so.
         .init(id: "autocorrect", group: "pages", icon: "textformat.abc.dottedunderline",

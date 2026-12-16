@@ -2368,7 +2368,9 @@ struct SideBar: View {
 /// overflow off each side (#535). The space's door, the puzzle, bookmarks and
 /// downloads stay put; the pinned extensions that don't fit give way, from
 /// the last, and are still in the puzzle's list.
-private struct SideFoot: View {
+///
+/// Not private, so that tests can ask it what it counts (SidePanelUXTests).
+struct SideFoot: View {
     @ObservedObject var browser: Browser
     @ObservedObject var prefs: Preferences
     @ObservedObject var gauge: FetchGauge
@@ -2392,6 +2394,8 @@ private struct SideFoot: View {
                 FetchDoor(browser: browser, gauge: gauge, arrowEdge: prefs.sidePosition == .right ? .leading : .trailing, live: live)
                 // Sorting the tabs into groups by topic (TabSort.swift).
                 if prefs.sortsTabs { SortDoor(browser: browser) }
+                // What the side panel holds, or nothing yet (SidePanel.swift).
+                if SidePanelDoor.shows(prefs) { SidePanelDoor(browser: browser) }
                 if !prefs.toolbar { ExtensionSlot(browser: browser, edge: prefs.sidePosition == .right ? .leading : .trailing, puzzle: !prefs.hidesExtensionsDoor, live: live, vertical: true) }
                 if !prefs.hidesBookmarksDoor { BookmarkDoor(browser: browser, arrowEdge: prefs.sidePosition == .right ? .leading : .trailing) }
                 SpaceButtons(browser: browser, vertical: true)
@@ -2412,6 +2416,8 @@ private struct SideFoot: View {
                 FetchDoor(browser: browser, gauge: gauge, arrowEdge: .bottom, live: live)
                 // Sorting the tabs into groups by topic (TabSort.swift).
                 if prefs.sortsTabs { SortDoor(browser: browser) }
+                // What the side panel holds, or nothing yet (SidePanel.swift).
+                if SidePanelDoor.shows(prefs) { SidePanelDoor(browser: browser) }
                 if !prefs.hidesBookmarksDoor { BookmarkDoor(browser: browser, arrowEdge: .bottom) }
                 SpaceButtons(browser: browser)
                 if !prefs.toolbar { ExtensionSlot(browser: browser, edge: .bottom, room: prefs.extensionsAtAddressShown ? 0 : room, puzzle: !prefs.hidesExtensionsDoor, live: live) }
@@ -2427,6 +2433,8 @@ private struct SideFoot: View {
                 if !prefs.toolbar { ExtensionSlot(browser: browser, edge: prefs.sidePosition == .right ? .leading : .trailing, room: prefs.extensionsAtAddressShown ? 0 : room, puzzle: !prefs.hidesExtensionsDoor, live: live) }
                 // Sorting the tabs into groups by topic (TabSort.swift).
                 if prefs.sortsTabs { SortDoor(browser: browser) }
+                // What the side panel holds, or nothing yet (SidePanel.swift).
+                if SidePanelDoor.shows(prefs) { SidePanelDoor(browser: browser) }
                 if !prefs.hidesBookmarksDoor { BookmarkDoor(browser: browser, arrowEdge: prefs.sidePosition == .right ? .leading : .trailing) }
                 if buttonsShown { SpaceButtons(browser: browser, squeezes: true) }
                 // Only while a download is running, and a moment after.
@@ -2454,6 +2462,7 @@ private struct SideFoot: View {
         if prefs.footPuzzle { kept += 1 }  // the puzzle
         if !prefs.hidesBookmarksDoor { kept += 1 }
         if prefs.sortsTabs { kept += 1 }  // sorting the tabs (SortDoor)
+        if SidePanelDoor.shows(prefs) { kept += 1 }  // the side panel (SidePanelDoor)
         if dot && prefs.usesSpaces && !prefs.showsSpaceButtons { kept += 1 }  // the dot
         if dot && prefs.showsSpreadDoor { kept += 1 }  // every space side by side
         if prefs.showsProfileDoor { kept += 1 }
@@ -2468,6 +2477,7 @@ private struct SideFoot: View {
         if prefs.footPuzzle { kept += 1 }  // the puzzle
         if !prefs.hidesBookmarksDoor { kept += 1 }
         if prefs.sortsTabs { kept += 1 }  // sorting the tabs (SortDoor)
+        if SidePanelDoor.shows(prefs) { kept += 1 }  // the side panel (SidePanelDoor)
         if dot && prefs.usesSpaces && !prefs.showsSpaceButtons { kept += 1 }  // the dot
         if prefs.showsProfileDoor { kept += 1 }
         return CGFloat(kept) * (26 + 2) - 2
@@ -2486,6 +2496,7 @@ private struct SideFoot: View {
         var doors = 0
         if puzzleDrawn { doors += 1 }
         if !prefs.hidesBookmarksDoor { doors += 1 }
+        if SidePanelDoor.shows(prefs) { doors += 1 }  // the side panel (SidePanelDoor)
         if browser.showsSpaces && prefs.showsSpreadDoor { doors += 1 }  // every space side by side
         if prefs.showsProfileDoor { doors += 1 }
         if FetchDoor.shows(gauge, prefs, hanging: browser.downloadsHanging) { doors += 1 }
@@ -2507,6 +2518,7 @@ private struct SideFoot: View {
         if prefs.footPuzzle { kept += 1 }  // the puzzle
         if !prefs.hidesBookmarksDoor { kept += 1 }
         if prefs.sortsTabs { kept += 1 }  // sorting the tabs (SortDoor)
+        if SidePanelDoor.shows(prefs) { kept += 1 }  // the side panel (SidePanelDoor)
         if browser.showsSpaces && !buttonsShown { kept += 1 }  // the dot
         if !up && browser.showsSpaces && prefs.showsSpreadDoor { kept += 1 }  // every space side by side
         if prefs.showsProfileDoor { kept += 1 }

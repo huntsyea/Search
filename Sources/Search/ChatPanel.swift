@@ -81,10 +81,10 @@ private struct ChatBody: View {
                 .accessibilityLabel("New chat")
                 .help("New chat")
                 Button(action: browser.closeSidePanel) {
-                    Label("Close chat", systemImage: "xmark").frame(width: 28, height: 26)
+                    Label("Close Assistant", systemImage: "xmark").frame(width: 28, height: 26)
                 }
-                .accessibilityLabel("Close chat")
-                .help("Close chat")
+                .accessibilityLabel("Close Assistant")
+                .help("Close Assistant")
             }
             .labelStyle(.iconOnly)
             .controlSize(.small)
@@ -564,7 +564,7 @@ struct AgentPill: View {
         if chat.busy, chat.acting || !chat.asking.isEmpty {
             HStack(spacing: 8) {
                 Circle().fill(chat.paused ? Palette.muted : Palette.unsafe).frame(width: 7, height: 7)
-                Text(!chat.asking.isEmpty ? "\(chat.agentName) is waiting for you in the chat" : chat.paused ? "\(chat.agentName) is paused" : "\(chat.agentName) is working in your tabs")
+                Text(!chat.asking.isEmpty ? "\(chat.agentName) is waiting for you in Assistant" : chat.paused ? "\(chat.agentName) is paused" : "\(chat.agentName) is working in your tabs")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Palette.ink)
                 if chat.asking.isEmpty {

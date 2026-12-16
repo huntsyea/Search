@@ -247,7 +247,8 @@ struct SearchApp: App {
                             .shortcut("view.sitePanel")
                         Divider()
                         if browser.prefs.utilitySidebar {
-                            Button("Chat") { browser.showChatPanel() }
+                            Button("Assistant") { browser.showChatPanel() }
+                                .shortcut("view.assistant")
                         }
                         if browser.prefs.sitesInPanel {
                             Button("This Page") { if let tab = browser.active { browser.openInSidePanel(tab) } }
