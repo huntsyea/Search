@@ -2983,7 +2983,7 @@ struct ExtensionsAtAddress: View {
     static let narrowest: CGFloat = 40
     static let most = 5
     /// 96 pt of address text, its padding, the gaps between its parts and the site card button.
-    static let addressRoom: CGFloat = 96 + 10 + 4 + 3 * 6 + 22
+    static let addressRoom: CGFloat = 150  // 96 + 10 + 4 + 3 × 6 + 22
 
     static func beside(width: CGFloat) -> Int {
         max(0, Int(((width - addressRoom + ExtensionSlot.step - 26) / ExtensionSlot.step).rounded(.down)))

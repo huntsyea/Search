@@ -24,7 +24,8 @@ struct BeyondPage {
 
     /// What the drawing depends on, to draw the map again only when it changed.
     var drawn: [AnyHashable] {
-        [space.id, space.colour, row.active.map(AnyHashable.init), live] + row.tabs.map { AnyHashable($0.id) }
+        let state: [AnyHashable] = [space.id, space.colour, AnyHashable(row.active), live]
+        return state + row.tabs.map { AnyHashable($0.id) }
     }
 }
 

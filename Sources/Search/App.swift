@@ -1298,8 +1298,7 @@ struct ContentView: View {
         }
     }
 
-    var body: some View {
-        let _ = Bench.count("content")
+    private var windowWithOverlays: some View {
         window_
             // The column folded away, and out again at the edge (see Fold.swift).
             .overlay(alignment: sideOnRight ? .trailing : .leading) {
@@ -1365,6 +1364,11 @@ struct ContentView: View {
             .overlay(alignment: .topTrailing) {
                 if let job = browser.fileImport { ImportProgress(browser: browser, job: job) }
             }
+    }
+
+    var body: some View {
+        let _ = Bench.count("content")
+        windowWithOverlays
             .environment(\.tabShortcutNumbers, browser.tabShortcutNumbers)
             // One gradient across the column, the bars and the ground alike.
             .environment(\.washRoom, CGSize(width: across, height: tall))

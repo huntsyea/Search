@@ -231,7 +231,9 @@ struct Command: Identifiable {
     private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
 
     /// The same commands, keys and order as the menus (see App.swift).
-    static let all: [Command] = [
+    static let all: [Command] = menuCommands + navigationCommands
+
+    private static let menuCommands: [Command] = [
         Command("app.settings", "Settings…", .app, KeyCombo(",")) { $0.tuning = true },
         Command("app.welcome", "Welcome…", .app, nil) { $0.welcoming = true },
         Command("app.passwords", "Passwords…", .app, KeyCombo("l", option: true)) { $0.managing = true },
@@ -405,7 +407,9 @@ struct Command: Identifiable {
         Command("history.archive", "Archived Tabs…", .history, nil) { $0.archiving = true },
         Command("history.clearData", "Clear Browsing Data…", .history, KeyCombo("delete", shift: true)) { $0.clearBrowsingData() },
         Command("history.clear", "Clear History…", .history, nil) { $0.clearBrowsingData() },
-    ] + (1...9).map { number in
+    ]
+
+    private static let navigationCommands: [Command] = (1...9).map { number in
         Command("spaces.\(number)", "Space \(number)", .spaces,
                 KeyCombo(String(number), command: false, control: true)) { browser in
             browser.switchSpace(index: number - 1)
