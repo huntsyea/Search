@@ -256,13 +256,29 @@ final class ProvisioningEntitlementsTests: XCTestCase {
         let dmg = try runBuild(["--check-ship-identity", "dmg", "-"])
         XCTAssertEqual(dmg.status, 0, dmg.stderr)
 
-        // Explicitly empty SEARCH_SIGN_IDENTITY="" must stay empty (ad-hoc)
-        // instead of falling through to keychain Developer ID auto-discovery.
-        let resolvedEmpty = try runBuild(["--resolve-identity"], environment: ["SEARCH_SIGN_IDENTITY": ""])
+        // Hermetic PATH fixture so discovery always finds a Developer ID cert
+        // even on CI hosts with an empty keychain: proves unset discovers it
+        // while explicitly empty SEARCH_SIGN_IDENTITY="" stays empty (ad-hoc).
+        let bin = scratch.appendingPathComponent("bin", isDirectory: true)
+        try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+        let fakeSecurity = bin.appendingPathComponent("security")
+        try """
+        #!/bin/sh
+        echo '  1) AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA "Developer ID Application: Test Signer (\(forkTeam))"'
+        """.write(to: fakeSecurity, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: fakeSecurity.path)
+        let pathEnv = bin.path + ":" + (ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin")
+
+        let resolvedUnset = try runBuild(["--resolve-identity"], environment: ["PATH": pathEnv], unset: ["SEARCH_SIGN_IDENTITY"])
+        XCTAssertEqual(resolvedUnset.status, 0, resolvedUnset.stderr)
+        XCTAssertEqual(resolvedUnset.stdout.trimmingCharacters(in: .whitespacesAndNewlines),
+                       "Developer ID Application: Test Signer (\(forkTeam))")
+
+        let resolvedEmpty = try runBuild(["--resolve-identity"], environment: ["PATH": pathEnv, "SEARCH_SIGN_IDENTITY": ""])
         XCTAssertEqual(resolvedEmpty.status, 0, resolvedEmpty.stderr)
         XCTAssertEqual(resolvedEmpty.stdout.trimmingCharacters(in: .whitespacesAndNewlines), "")
 
-        let resolvedDash = try runBuild(["--resolve-identity"], environment: ["SEARCH_SIGN_IDENTITY": "-"])
+        let resolvedDash = try runBuild(["--resolve-identity"], environment: ["PATH": pathEnv, "SEARCH_SIGN_IDENTITY": "-"])
         XCTAssertEqual(resolvedDash.status, 0, resolvedDash.stderr)
         XCTAssertEqual(resolvedDash.stdout.trimmingCharacters(in: .whitespacesAndNewlines), "-")
     }
@@ -321,7 +337,7 @@ final class ProvisioningEntitlementsTests: XCTestCase {
         let stderr: String
     }
 
-    private func runBuild(_ arguments: [String], environment: [String: String] = [:]) throws -> CommandResult {
+    private func runBuild(_ arguments: [String], environment: [String: String] = [:], unset: [String] = []) throws -> CommandResult {
         let process = Process()
         let stdout = Pipe()
         let stderr = Pipe()
@@ -329,6 +345,7 @@ final class ProvisioningEntitlementsTests: XCTestCase {
         process.currentDirectoryURL = repoRoot
         process.arguments = [repoRoot.appendingPathComponent("build.sh").path] + arguments
         var env = ProcessInfo.processInfo.environment
+        for key in unset { env.removeValue(forKey: key) }
         for (key, value) in environment { env[key] = value }
         process.environment = env
         process.standardOutput = stdout
