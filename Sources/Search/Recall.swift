@@ -492,11 +492,11 @@ struct DownloadsPanel: View {
             })
             .mask {
                 VStack(spacing: 0) {
-                    LinearGradient(colors: [.black.opacity(1 - min(1, max(0, -start) / fade)), .black],
+                    LinearGradient(colors: [.black.opacity(1 - Double(min(1, max(0, -start) / fade))), .black],
                                    startPoint: .top, endPoint: .bottom)
                         .frame(height: fade)
                     Rectangle()
-                    LinearGradient(colors: [.black, .black.opacity(1 - min(1, max(0, end - height) / fade))],
+                    LinearGradient(colors: [.black, .black.opacity(1 - Double(min(1, max(0, end - height) / fade)))],
                                    startPoint: .top, endPoint: .bottom)
                         .frame(height: fade)
                 }

@@ -2758,7 +2758,7 @@ private struct PinSquare: View, Equatable {
     /// full strength.
     private var dimmed: Bool { tab.looksAsleep && !colours }
 
-    var body: some View {
+    private var pinContent: some View {
         Group {
             if lettering, !inMap {
                 PinField(browser: browser, tab: tab)
@@ -2780,6 +2780,10 @@ private struct PinSquare: View, Equatable {
                     .foregroundStyle(pinLetter.opacity(dimmed ? 0.45 : 1))
             }
         }
+    }
+
+    private var pinTile: some View {
+        pinContent
         .frame(width: pair == nil ? scale * 16 / 34 : min(width - 6, scale * 30 / 34),
                height: pair == nil ? scale * 16 / 34 : scale * 24 / 34)
         .modifier(SleepMoon(visible: tab.showsSleepMoon && !inMap && !lettering && shortcutNumbers[tab.id] == nil,
@@ -2838,6 +2842,10 @@ private struct PinSquare: View, Equatable {
             if CornerSpeaker.shows(for: tab), !lettering { CornerSpeaker(tab: tab) }
         }
         .animation(Motion.quick, value: CornerSpeaker.shows(for: tab))
+    }
+
+    var body: some View {
+        pinTile
         .contentShape(RoundedRectangle(cornerRadius: scale * 9 / 34, style: .continuous))
         .modifier(TabPress(enabled: !lettering && !pickedAmongOthers, active: live, selected: $selectedOnPress, again: { opened in
             // A double-click: home, from this square or another (PinDouble).
