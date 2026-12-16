@@ -130,4 +130,25 @@ final class SidePanelShortcutsTests: XCTestCase {
         XCTAssertEqual(store.key(for: "view.sitePanel"), KeyCombo("s", option: true))
         XCTAssertNil(store.key(for: "view.reader"))
     }
+
+    func testMovingOptionCommandSFromSavedBrowserCommandToExtensionClearsSuppressedDefault() throws {
+        let settings = Store.settings
+        let saved = settings.object(forKey: "shortcuts")
+        defer {
+            if let saved { settings.set(saved, forKey: "shortcuts") }
+            else { settings.removeObject(forKey: "shortcuts") }
+        }
+        let optionCommandS = KeyCombo("s", option: true)
+        let payload = try JSONEncoder().encode(["view.reader": ["key": optionCommandS]])
+        settings.set(payload, forKey: "shortcuts")
+        let store = ShortcutStore()
+        XCTAssertNil(store.key(for: "view.sitePanel"))
+        // Reassign ⌥⌘S from the saved browser command to an extension command:
+        // Side Panel's suppressed default must NOT revive and block the extension.
+        store.assign(optionCommandS, to: "ext:test-ext:run")
+        XCTAssertNil(store.key(for: "view.reader"))
+        XCTAssertNil(store.key(for: "view.sitePanel"), "suppressed default must be cleared when transferring key to an extension")
+        XCTAssertEqual(store.key(for: "ext:test-ext:run"), optionCommandS)
+        XCTAssertFalse(store.keepsFromExtensions(optionCommandS), "extension must be allowed to receive its reassigned key")
+    }
 }

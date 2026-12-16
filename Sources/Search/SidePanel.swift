@@ -839,6 +839,10 @@ extension Browser {
     /// Settings › the Assistant's section, where it is turned on. By the name
     /// Settings gives it, so the page and its section always agree.
     func openAssistantSettings() {
+        if let existing = pageTab(.settings) {
+            settingsQueries[existing.id] = nil
+        }
+        settingsClearQuery += 1
         let tab = show(InternalPage(.settings, "assistant"))
         settingsQueries[tab.id] = nil
     }

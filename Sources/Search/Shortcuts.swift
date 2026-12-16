@@ -456,15 +456,25 @@ final class ShortcutStore: ObservableObject {
     func key(for id: String) -> KeyCombo? {
         if let override = changed[id] { return override.key }
         guard let combo = defaultKey(for: id) else { return nil }
-        // A saved custom shortcut on another browser command already owns this
-        // default key (for example, a pre-existing ⌥⌘S binding saved before
-        // Show Side Panel got ⌥⌘S as its default). Yield the default so menus
-        // and tooltips don't advertise a chord that runs another command.
-        if !id.hasPrefix("ext:"),
-           Command.all.contains(where: { $0.id != id && changed[$0.id]?.key == combo }) {
+        // A saved custom shortcut on another command already owns this default
+        // key (for example, a pre-existing ⌥⌘S binding saved before Show Side
+        // Panel got ⌥⌘S as its default). Yield the default so menus and
+        // tooltips don't advertise a chord that runs another command.
+        if !id.hasPrefix("ext:"), savedOwnerHolds(combo, except: id) {
             return nil
         }
         return combo
+    }
+
+    private func savedOwnerHolds(_ combo: KeyCombo, except id: String) -> Bool {
+        if Command.all.contains(where: { $0.id != id && changed[$0.id]?.key == combo }) {
+            return true
+        }
+        if #available(macOS 15.4, *),
+           extensionCommands().contains(where: { $0.id != id && changed[$0.id]?.key == combo }) {
+            return true
+        }
+        return false
     }
 
     private func defaultKey(for id: String) -> KeyCombo? {
@@ -603,7 +613,11 @@ final class ShortcutStore: ObservableObject {
             NSSound.beep()
             return
         }
-        if let other = owner(of: combo, except: id) { set(nil, for: other.id) }
+        // Clear every current owner — including a suppressed default that
+        // revives once the saved override holding its key is cleared.
+        while let other = owner(of: combo, except: id) {
+            changed[other.id] = nil == defaultKey(for: other.id) ? nil : Override(key: nil)
+        }
         set(combo, for: id)
     }
 

@@ -2423,28 +2423,29 @@ struct SideFoot: View {
                 if !prefs.toolbar { ExtensionSlot(browser: browser, edge: .bottom, room: prefs.extensionsAtAddressShown ? 0 : room, puzzle: !prefs.hidesExtensionsDoor, live: live) }
             }
         } else {
+            let plan = collapsedPlan
             HStack(spacing: 2) {
                 // Every space side by side: pinned to the foot's first
                 // corner, before the rest and whether they are centred or not.
-                SpreadDoor(browser: browser)
+                if plan.showsInline(.spread) { SpreadDoor(browser: browser) }
                 HStack(spacing: 2) {
                 if prefs.showsProfileDoor { ProfileBadge(browser: browser) }
                 if browser.showsSpaces && !buttonsShown { SpaceDot(browser: browser) }
                 if !prefs.toolbar { ExtensionSlot(browser: browser, edge: prefs.sidePosition == .right ? .leading : .trailing, room: prefs.extensionsAtAddressShown ? 0 : room, puzzle: !prefs.hidesExtensionsDoor, live: live) }
                 // Sorting the tabs into groups by topic (TabSort.swift).
-                if prefs.sortsTabs { SortDoor(browser: browser) }
+                if prefs.sortsTabs && plan.showsInline(.sortTabs) { SortDoor(browser: browser) }
                 // What the side panel holds, or nothing yet (SidePanel.swift).
-                if SidePanelDoor.shows(prefs) { SidePanelDoor(browser: browser) }
-                if !prefs.hidesBookmarksDoor { BookmarkDoor(browser: browser, arrowEdge: prefs.sidePosition == .right ? .leading : .trailing) }
+                if SidePanelDoor.shows(prefs) && plan.showsInline(.sidePanel) { SidePanelDoor(browser: browser) }
+                if !prefs.hidesBookmarksDoor && plan.showsInline(.bookmarks) { BookmarkDoor(browser: browser, arrowEdge: prefs.sidePosition == .right ? .leading : .trailing) }
                 if buttonsShown { SpaceButtons(browser: browser, squeezes: true) }
                 // Only while a download is running, and a moment after.
                 FetchDoor(browser: browser, gauge: gauge, arrowEdge: prefs.sidePosition == .right ? .leading : .trailing, live: live)
+                if plan.showsMore { SideFootMoreDoor(browser: browser, items: plan.overflow) }
                 // With a button per space the row is centred under the
                 // column: at one side, a row of spaces read as a toolbar
                 // that had slid off. Otherwise at the side, as it always was.
-                if !buttonsShown { Spacer(minLength: 0) }
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, alignment: buttonsShown ? .center : .leading)
             }
             // The column's width and never more: wider, with a button per
             // space, the column took the row's width, and centred slid its
@@ -2504,6 +2505,60 @@ struct SideFoot: View {
         return CGFloat(doors) * (26 + 2) + CGFloat(spaces) * (20 + 2) - 2 <= width - 2 * 10
     }
 
+    /// Controls that move into the footer's compact overflow menu when the
+    /// collapsed horizontal row still exceeds the Sidebar's width. Ordered
+    /// from highest priority (stays inline longest) to lowest (spills first).
+    enum OverflowItem: String, Equatable, CaseIterable {
+        case spread, bookmarks, sortTabs, sidePanel
+    }
+
+    struct CollapsedPlan: Equatable {
+        /// Items moved into the overflow menu, in display order.
+        let overflow: [OverflowItem]
+        /// Total 26-pt doors drawn in the horizontal foot (inline doors + More button if any).
+        let drawnDoors: Int
+        var showsMore: Bool { !overflow.isEmpty }
+        func showsInline(_ item: OverflowItem) -> Bool { !overflow.contains(item) }
+        /// Exact width in points required by `drawnDoors` 26-pt doors with 2-pt gaps.
+        var requiredWidth: CGFloat { drawnDoors > 0 ? CGFloat(drawnDoors) * (26 + 2) - 2 : 0 }
+    }
+
+    /// Computes which overflow-capable doors stay inline vs move into a single
+    /// 26-pt "More" menu when the collapsed horizontal footer (without space
+    /// buttons) would otherwise clip past `width - 20`.
+    @MainActor static func collapsedPlan(_ prefs: Preferences, _ gauge: FetchGauge, width: CGFloat,
+                                         puzzle: Bool, showsSpaces: Bool, hanging: Bool = false,
+                                         showsProfile: Bool? = nil) -> CollapsedPlan {
+        var fixed = 0
+        if showsProfile ?? prefs.showsProfileDoor { fixed += 1 }
+        if showsSpaces { fixed += 1 }  // SpaceDot
+        if puzzle { fixed += 1 }  // ExtensionSlot puzzle
+        if FetchDoor.shows(gauge, prefs, hanging: hanging) { fixed += 1 }
+
+        var candidates: [OverflowItem] = []
+        if showsSpaces && prefs.showsSpreadDoor { candidates.append(.spread) }
+        if !prefs.hidesBookmarksDoor { candidates.append(.bookmarks) }
+        if prefs.sortsTabs { candidates.append(.sortTabs) }
+        if SidePanelDoor.shows(prefs) { candidates.append(.sidePanel) }
+
+        let inner = max(0, width - 2 * 10)
+        let slots = max(0, Int(((inner + 2) / (26 + 2)).rounded(.down)))
+        let total = fixed + candidates.count
+        guard total > slots, !candidates.isEmpty else {
+            return CollapsedPlan(overflow: [], drawnDoors: total)
+        }
+        let direct = max(0, slots - 1 - fixed)
+        let overflow = Array(candidates.dropFirst(min(direct, candidates.count)))
+        let inline = candidates.count - overflow.count
+        return CollapsedPlan(overflow: overflow, drawnDoors: fixed + inline + (overflow.isEmpty ? 0 : 1))
+    }
+
+    private var collapsedPlan: CollapsedPlan {
+        guard !vertical, !up, !buttonsShown else { return CollapsedPlan(overflow: [], drawnDoors: 0) }
+        return Self.collapsedPlan(prefs, gauge, width: width, puzzle: puzzleDrawn,
+                                  showsSpaces: browser.showsSpaces, hanging: browser.downloadsHanging)
+    }
+
     private var buttonsShown: Bool {
         guard prefs.showsSpaceButtons else { return false }
         guard !vertical, !up else { return true }
@@ -2535,6 +2590,56 @@ struct SideFoot: View {
         if up || FetchDoor.shows(gauge, prefs, hanging: browser.downloadsHanging) { kept += 1 }
         let free = (up ? width : width - 2 * 10) + 2 - CGFloat(kept) * door
         return max(0, Int((free / door).rounded(.down)))
+    }
+}
+
+/// Compact overflow menu in the horizontal Sidebar foot when the collapsed
+/// row has more doors than fit in the column's width.
+private struct SideFootMoreDoor: View {
+    @ObservedObject var browser: Browser
+    let items: [SideFoot.OverflowItem]
+    @State private var hovering = false
+
+    var body: some View {
+        Menu {
+            ForEach(items, id: \.self) { item in
+                menuEntries(for: item)
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(hovering ? Palette.ink : Palette.muted)
+                .frame(width: 26, height: 26)
+                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(hovering ? Palette.hover : .clear))
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .onHover { hovering = $0 }
+        .help("More Sidebar Controls")
+        .accessibilityLabel("More Sidebar Controls")
+    }
+
+    @ViewBuilder
+    private func menuEntries(for item: SideFoot.OverflowItem) -> some View {
+        switch item {
+        case .spread:
+            Button(browser.spacesSpread ? "Close Spaces Overview" : "Spaces Overview") {
+                browser.toggleSpacesSpread()
+            }
+        case .bookmarks:
+            Button("Bookmarks") { browser.openBookmarksTab() }
+        case .sortTabs:
+            Button("Sort Tabs") { TabSorter.shared.sort(browser) }
+                .disabled(TabSorter.shared.isSorting(browser))
+        case .sidePanel:
+            Button(browser.sidePanelShown ? "Close Side Panel" : "Show Side Panel") {
+                browser.toggleSitePanel()
+            }
+            if browser.prefs.utilitySidebar {
+                Button("Open Assistant") { browser.showChatPanel() }
+            }
+        }
     }
 }
 

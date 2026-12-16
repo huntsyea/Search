@@ -822,6 +822,9 @@ final class Browser: NSObject, ObservableObject {
 
     /// ⌘F on the Settings tab: its Find a setting field takes the keys.
     @Published var settingsFind = 0
+    /// Explicit section navigation (e.g. "Turn On Assistant…"): clears any live Settings search query
+    /// without clearing per-tab search state on ordinary tab switches.
+    @Published var settingsClearQuery = 0
 
     func openFind() {
         if active?.page?.kind == .settings {

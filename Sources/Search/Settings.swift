@@ -146,17 +146,16 @@ struct SettingsPanel: View {
             if asTab { tabbed } else { card }
         }
         .onChange(of: browser.settingsFind) { _, _ in finding = true }
+        .onChange(of: browser.settingsClearQuery) { _, _ in
+            if !query.isEmpty { query = "" }
+            if let tabID { browser.settingsQueries[tabID] = nil }
+        }
         // Find a setting takes the keys as Settings opens, as System
         // Settings' search does: type a setting's name at once (#1611).
         // A turn later, once the tab has taken the window's keys.
         .onAppear {
             if let found {
                 query = found
-            } else if asked != nil {
-                // An explicit section link (such as "Turn On Assistant…") must
-                // reveal that section instead of restoring stale search results.
-                query = ""
-                if let tabID { browser.settingsQueries[tabID] = nil }
             } else if let tabID, let kept = browser.settingsQueries[tabID] {
                 query = kept
             }
@@ -164,9 +163,6 @@ struct SettingsPanel: View {
         }
         .onChange(of: query) { _, words in
             if let tabID { browser.settingsQueries[tabID] = words.isEmpty ? nil : words }
-        }
-        .onChange(of: tabID.flatMap { browser.settingsQueries[$0] }) { _, kept in
-            if kept == nil, !query.isEmpty { query = "" }
         }
         // Advanced open in a tab stays open when the tab is gone back to,
         // so the place kept in it is still there.
@@ -219,10 +215,8 @@ struct SettingsPanel: View {
     }
 
     private func follow(_ asked: String?) {
-        guard let asked, let wanted = Page.named(asked), wanted != .ai || AI.shipped else { return }
-        if !query.isEmpty { query = "" }
-        if let tabID { browser.settingsQueries[tabID] = nil }
-        if wanted != page { page = wanted }
+        guard let asked, let wanted = Page.named(asked), wanted != .ai || AI.shipped, wanted != page else { return }
+        page = wanted
     }
 
     private var card: some View {

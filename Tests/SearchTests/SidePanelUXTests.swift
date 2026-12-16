@@ -142,9 +142,72 @@ final class SidePanelUXTests: XCTestCase {
         let browser = staged()
         let tab = browser.show(InternalPage(.settings, "assistant"))
         browser.settingsQueries[tab.id] = "privacy"
+        let before = browser.settingsClearQuery
         browser.openAssistantSettings()
         XCTAssertNil(browser.settingsQueries[tab.id], "explicit section link clears saved search")
+        XCTAssertEqual(browser.settingsClearQuery, before + 1, "explicit section link signals live Settings view to clear query")
         XCTAssertEqual(browser.settingsPage, .chat)
+    }
+
+    func testReturningToSettingsTabPreservesSavedSearchQuery() {
+        let browser = staged()
+        let settingsTab = browser.show(InternalPage(.settings, "general"))
+        browser.settingsQueries[settingsTab.id] = "sidebar"
+        let before = browser.settingsClearQuery
+        // Switch away to a normal tab and come back to Settings: search query must stay intact.
+        let other = browser.newTab()
+        XCTAssertEqual(browser.activeID, other.id)
+        browser.select(settingsTab)
+        XCTAssertEqual(browser.settingsQueries[settingsTab.id], "sidebar")
+        XCTAssertEqual(browser.settingsClearQuery, before)
+    }
+
+    func testCollapsedFooterOverflowsIntoMoreMenuInsteadOfClipping() {
+        let browser = staged()
+        let prefs = browser.prefs
+        let saved = (prefs.usesSpaces, prefs.spaceButtons, prefs.hidesBookmarksDoor, prefs.sortsTabs,
+                     prefs.sitesInPanel, prefs.utilitySidebar, prefs.spreadDoor, prefs.hidesProfileDoor)
+        defer {
+            (prefs.usesSpaces, prefs.spaceButtons, prefs.hidesBookmarksDoor, prefs.sortsTabs,
+             prefs.sitesInPanel, prefs.utilitySidebar, prefs.spreadDoor, prefs.hidesProfileDoor) = saved
+        }
+        prefs.usesSpaces = true
+        prefs.spaceButtons = true
+        prefs.spreadDoor = true
+        prefs.hidesBookmarksDoor = false
+        prefs.sortsTabs = true
+        prefs.sitesInPanel = true
+        prefs.utilitySidebar = false
+        prefs.hidesProfileDoor = true
+
+        // At 162pt (142pt inner = 5 slots), Spaces (dot) + Spread + Bookmarks + Sort + Side Panel = 5 doors -> fits directly.
+        let withoutDownloads = SideFoot.collapsedPlan(prefs, browser.gauge, width: 162, puzzle: false, showsSpaces: true, hanging: false)
+        XCTAssertFalse(withoutDownloads.showsMore)
+        XCTAssertEqual(withoutDownloads.drawnDoors, 5)
+        XCTAssertLessThanOrEqual(withoutDownloads.requiredWidth, 142)
+
+        // With Downloads active (hanging: true), 6 doors would need 166pt > 142pt -> overflows lowest-priority controls into More.
+        let withDownloads = SideFoot.collapsedPlan(prefs, browser.gauge, width: 162, puzzle: false, showsSpaces: true, hanging: true)
+        XCTAssertTrue(withDownloads.showsMore)
+        XCTAssertEqual(withDownloads.overflow, [.sortTabs, .sidePanel])
+        XCTAssertEqual(withDownloads.drawnDoors, 5)
+        XCTAssertLessThanOrEqual(withDownloads.requiredWidth, 142)
+
+        // Worst case: all 8 doors enabled at 162pt (Profile + SpaceDot + Puzzle + Downloads + 4 overflowable) -> still 5 doors (138pt <= 142pt).
+        let worst = SideFoot.collapsedPlan(prefs, browser.gauge, width: 162, puzzle: true, showsSpaces: true, hanging: true, showsProfile: true)
+        XCTAssertTrue(worst.showsMore)
+        XCTAssertEqual(worst.overflow, [.spread, .bookmarks, .sortTabs, .sidePanel])
+        XCTAssertEqual(worst.drawnDoors, 5)
+        XCTAssertLessThanOrEqual(worst.requiredWidth, 142)
+
+        // Minimum column width (120pt -> 100pt inner = 3 slots) with SpaceDot + Bookmarks + Sort + Side Panel.
+        prefs.hidesProfileDoor = true
+        prefs.spreadDoor = false
+        let narrow = SideFoot.collapsedPlan(prefs, browser.gauge, width: Metrics.sideMin, puzzle: false, showsSpaces: true, hanging: false)
+        XCTAssertTrue(narrow.showsMore)
+        XCTAssertEqual(narrow.overflow, [.sortTabs, .sidePanel])
+        XCTAssertEqual(narrow.drawnDoors, 3)
+        XCTAssertLessThanOrEqual(narrow.requiredWidth, Metrics.sideMin - 20)
     }
 
     func testShowChatPanelWhenAlreadyOpenDoesNotTeardownChat() {
