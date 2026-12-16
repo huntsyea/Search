@@ -277,13 +277,31 @@ final class ApplePasswordsOfferTests: XCTestCase {
 
     func testAnExplicitBenchNoHelperStillSuppressesTheOffer() throws {
         ApplePasswordsOffer.benchAsks = true
-        ApplePasswordsOffer.benchHelper = false
         let browser = browser()
         defer { browser.closeAll(); browser.prefs.applePasswords = false }
         browser.prefs.applePasswords = false
         let (tab, spot) = try signInPage(in: browser, "https://accounts.example.com/login")
+        // First show the offer through the stand-in helper.
+        tab.onField?(tab, spot, true, false, true, false, nil)
+        XCTAssertEqual(browser.suggesting?.appleOffer, "example.com")
+        // Flipping benchHelper = false must clear the visible offer on the same tab and site
+        // (both on a same-box recompute and when moving to another box on the same page).
+        ApplePasswordsOffer.benchHelper = false
         tab.onField?(tab, spot, true, false, true, false, nil)
         XCTAssertNil(browser.suggesting?.appleOffer)
+
+        // And when moving from username box (name: true) to password box (name: false) on a fresh browser:
+        ApplePasswordsOffer.benchHelper = nil
+        let second = self.browser()
+        defer { second.closeAll(); second.prefs.applePasswords = false }
+        second.prefs.applePasswords = false
+        second.applePasswordsOffer.forget()
+        let (tab2, spot2) = try signInPage(in: second, "https://accounts.example.com/login")
+        tab2.onField?(tab2, spot2, true, false, true, false, nil)
+        XCTAssertEqual(second.suggesting?.appleOffer, "example.com")
+        ApplePasswordsOffer.benchHelper = false
+        tab2.onField?(tab2, spot2, false, false, true, false, nil)
+        XCTAssertNil(second.suggesting?.appleOffer)
     }
 
     private func signInPage(in browser: Browser, _ address: String) throws -> (Tab, CGRect) {

@@ -1361,8 +1361,10 @@ final class Browser: NSObject, ObservableObject {
         // a box with no accounts stays without, and the keychain isn't
         // asked again until the caret leaves.
         let frameKey = Self.gateFrame(tab.fieldFrame)?.origin ?? "page"
-        if let looked, looked.tab == tab.id, looked.host == host, looked.clear == inTheClear, looked.name == name,
-           looked.wide == wide, looked.code == code, looked.fill == fill, lookedFrame == frameKey {
+        let offerInvalidated = suggesting?.appleOffer != nil
+            && (applePasswords.unavailable || ApplePasswordsOffer.benchHelper == false)
+        if !offerInvalidated, let looked, looked.tab == tab.id, looked.host == host, looked.clear == inTheClear,
+           looked.name == name, looked.wide == wide, looked.code == code, looked.fill == fill, lookedFrame == frameKey {
             if var up = suggesting, up.tab == tab.id, up.spot != spot {
                 up.spot = spot
                 suggesting = up
@@ -1408,15 +1410,17 @@ final class Browser: NSObject, ObservableObject {
             // refused it) is never offered: turning Apple Passwords on would
             // only fail, and the offer would return on the next site.
             if apple.unavailable { return nil }
-            if let up = suggesting, up.tab == tab.id, let site = up.appleOffer, site == Vault.registrable(host) { return site }
             // The bench's stand-in helper counts as "here" while its offer is
             // asked for, even on a test build macOS won't let run Apple's own.
             let benchHelp = ApplePasswordsOffer.benchAsks && apple.standIn != nil
+            let helper = ApplePasswordsOffer.benchHelper ?? (benchHelp || ApplePasswordsOffer.helperHere)
+            if !helper { return nil }
+            if let up = suggesting, up.tab == tab.id, let site = up.appleOffer, site == Vault.registrable(host) { return site }
             return applePasswordsOffer.site(
                 for: .init(page: tab.pageAddress, privateTab: tab.shy, frameHost: tab.fieldFrameHost,
                            passwords: passwords, kept: known.count),
                 .init(appleOn: prefs.applePasswords, fills: prefs.fillsPasswords,
-                      helper: ApplePasswordsOffer.benchHelper ?? (benchHelp || ApplePasswordsOffer.helperHere),
+                      helper: helper,
                       testRun: Store.testing, benchAsks: ApplePasswordsOffer.benchAsks))
         }()
         appleAsk += 1

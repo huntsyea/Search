@@ -162,7 +162,12 @@ if entitlements_in_profile.get("com.apple.developer.web-browser.public-key-crede
     print("passkeys & Apple Passwords: web-browser entitlement enabled from profile", file=sys.stderr)
 
 containers = entitlements_in_profile.get("com.apple.developer.icloud-container-identifiers")
-if containers:
+services = entitlements_in_profile.get("com.apple.developer.icloud-services")
+grants_cloudkit = (
+    services == "*"
+    or (isinstance(services, list) and ("CloudKit" in services or "*" in services))
+)
+if containers and grants_cloudkit:
     entitlements["com.apple.developer.icloud-container-identifiers"] = containers
     entitlements["com.apple.developer.icloud-services"] = ["CloudKit"]
     for key in ("com.apple.developer.icloud-container-environment", "com.apple.developer.aps-environment"):
@@ -183,6 +188,18 @@ print(resolved_bundle)
 PY
 )" || return 1
   printf '%s\n' "$RESOLVED"
+}
+
+# Resolve signing identity: only an *unset* SEARCH_SIGN_IDENTITY triggers
+# auto-discovery. An explicitly empty value ("") or "-" stays ad-hoc even on a
+# Mac with a Developer ID certificate installed.
+resolve_signing_identity() {
+  if [ "${SEARCH_SIGN_IDENTITY+x}" = "x" ]; then
+    printf '%s' "$SEARCH_SIGN_IDENTITY"
+  else
+    security find-identity -v -p codesigning 2>/dev/null \
+      | grep -o '"Developer ID Application: [^"]*"' | head -1 | tr -d '"' || true
+  fi
 }
 
 # Ad-hoc signing: no identity at all, or "-" asked for by name (the tests).
@@ -323,6 +340,12 @@ if [ "${1:-}" = "--identity-team" ]; then
   identity_team "$2" || exit 1
   exit 0
 fi
+if [ "${1:-}" = "--resolve-identity" ]; then
+  [ "$#" -eq 1 ] || { echo "usage: build.sh --resolve-identity" >&2; exit 2; }
+  resolve_signing_identity
+  printf '\n'
+  exit 0
+fi
 if [ "${1:-}" = "--is-adhoc" ]; then
   [ "$#" -eq 2 ] || { echo "usage: build.sh --is-adhoc <identity>" >&2; exit 2; }
   if is_adhoc_identity "$2"; then printf 'adhoc\n'; else printf 'developer-id\n'; fi
@@ -446,8 +469,7 @@ build_devtools() {
 </dict>
 </plist>
 PLIST
-  SIGNER="${SEARCH_SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null \
-    | grep -o '"Developer ID Application: [^"]*"' | head -1 | tr -d '"' || true)}"
+  SIGNER="$(resolve_signing_identity)"
   # A release package is the Developer ID's or nothing: an ad-hoc one only
   # when asked for by name (SEARCH_SIGN_IDENTITY=-, for the tests), never
   # because no certificate was found. (A `release dmg` on a Mac without one
@@ -855,8 +877,7 @@ fi
 # runtime Gatekeeper insists on for anything notarised; otherwise ad-hoc,
 # which is enough for the app to run on the machine that built it — and
 # which the updater refuses to swap anything in under.
-IDENTITY="${SEARCH_SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null \
-  | grep -o '"Developer ID Application: [^"]*"' | head -1 | tr -d '"' || true)}"
+IDENTITY="$(resolve_signing_identity)"
 # Ad-hoc signing is both no identity and "-" asked for by name (the tests).
 # Neither names a team or a Developer ID certificate, so neither may embed a
 # profile or carry its restricted entitlements.

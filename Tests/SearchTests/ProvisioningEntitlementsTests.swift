@@ -32,6 +32,7 @@ final class ProvisioningEntitlementsTests: XCTestCase {
             "com.apple.developer.team-identifier": upstreamTeam,
             "com.apple.developer.web-browser.public-key-credential": true,
             "com.apple.developer.icloud-container-identifiers": ["iCloud.com.officecommun.search"],
+            "com.apple.developer.icloud-services": ["CloudKit"],
             "com.apple.developer.icloud-container-environment": "Production",
             "com.apple.developer.aps-environment": "production",
         ])
@@ -254,6 +255,40 @@ final class ProvisioningEntitlementsTests: XCTestCase {
         XCTAssertEqual(ship.status, 0, ship.stderr)
         let dmg = try runBuild(["--check-ship-identity", "dmg", "-"])
         XCTAssertEqual(dmg.status, 0, dmg.stderr)
+
+        // Explicitly empty SEARCH_SIGN_IDENTITY="" must stay empty (ad-hoc)
+        // instead of falling through to keychain Developer ID auto-discovery.
+        let resolvedEmpty = try runBuild(["--resolve-identity"], environment: ["SEARCH_SIGN_IDENTITY": ""])
+        XCTAssertEqual(resolvedEmpty.status, 0, resolvedEmpty.stderr)
+        XCTAssertEqual(resolvedEmpty.stdout.trimmingCharacters(in: .whitespacesAndNewlines), "")
+
+        let resolvedDash = try runBuild(["--resolve-identity"], environment: ["SEARCH_SIGN_IDENTITY": "-"])
+        XCTAssertEqual(resolvedDash.status, 0, resolvedDash.stderr)
+        XCTAssertEqual(resolvedDash.stdout.trimmingCharacters(in: .whitespacesAndNewlines), "-")
+    }
+
+    func testDocumentsOnlyICloudProfileDoesNotClaimCloudKit() throws {
+        let profile = try writeProfile([
+            "com.apple.application-identifier": "\(forkTeam).com.huntsyea.search",
+            "com.apple.developer.team-identifier": forkTeam,
+            "com.apple.developer.web-browser.public-key-credential": true,
+            "com.apple.developer.icloud-container-identifiers": ["iCloud.com.huntsyea.search"],
+            "com.apple.developer.icloud-services": ["CloudDocuments"],
+            "com.apple.developer.icloud-container-environment": "Production",
+            "com.apple.developer.aps-environment": "production",
+        ])
+        let result = try generate(profile: profile, signerTeam: forkTeam)
+        XCTAssertEqual(result.status, 0, result.stderr)
+        let generated = try entitlements(result.output)
+        XCTAssertEqual(generated["com.apple.developer.web-browser.public-key-credential"] as? Bool, true)
+        for key in [
+            "com.apple.developer.icloud-container-identifiers",
+            "com.apple.developer.icloud-services",
+            "com.apple.developer.icloud-container-environment",
+            "com.apple.developer.aps-environment",
+        ] {
+            XCTAssertNil(generated[key], "Documents-only iCloud profile must not emit \(key)")
+        }
     }
 
     // MARK: - helpers
